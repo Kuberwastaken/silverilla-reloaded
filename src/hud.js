@@ -1,7 +1,7 @@
 import {belt} from './inventory.js'
 import {Vector3} from 'three'
 import { sprite } from './sprites.js'
-import { clock, dayTime, weapons } from './rules.js'
+import { escapeRadius, clock, dayTime, weapons } from './rules.js'
 import './hud.css'
 
 const $ = (id) => document.getElementById(id)
@@ -26,12 +26,12 @@ const rarity = { mythic:'#ff384f',common: '#ffca41', rare: '#45f7ff', legendary:
 function makeMap(world) {
   const base = document.createElement('canvas')
   const ctx = $('map').getContext('2d')
-  base.width = base.height = 330
+  base.width = base.height = (2*escapeRadius)
   const b = base.getContext('2d')
-  for (let z = -165; z < 165; z++)
-    for (let x = -165; x < 165; x++) {
+  for (let z = -escapeRadius; z < escapeRadius; z++)
+    for (let x = -escapeRadius; x < escapeRadius; x++) {
       b.fillStyle = colors[world.biome(x, z)] || colors.water
-      b.fillRect(x + 165, z + 165, 1, 1)
+      b.fillRect(x + escapeRadius, z + escapeRadius, 1, 1)
       const slope = world.height(x, z) - world.height(x - 1, z - 1)
       b.fillStyle =
         slope > 0.3
@@ -41,7 +41,7 @@ function makeMap(world) {
             : world.height(x, z) < -2
               ? '#07286566'
               : '#00000000'
-      b.fillRect(x + 165, z + 165, 1, 1)
+      b.fillRect(x + escapeRadius, z + escapeRadius, 1, 1)
     }
   const chests = world.items.filter((o) => o.kind === 'chest')
   let next = 0
@@ -51,7 +51,7 @@ function makeMap(world) {
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.drawImage(base, 0, 0, 282, 282)
     ctx.translate(141, 141)
-    ctx.scale(.855,.855)
+    ctx.scale(141/escapeRadius,141/escapeRadius)
     function dot(o, r, color) {
       ctx.fillStyle = '#101322'
       ctx.fillRect(o.x - r - 1, o.z - r - 1, r * 2 + 2, r * 2 + 2)
@@ -99,6 +99,7 @@ export function createHud(p) {
   const handIcons = ['wood', 'rock', 'berry', 'heart', 'man']
   for (const key of handIcons) document.querySelector('#hud [data-icon=' + key + ']').innerHTML = sprite(key)
   $('hud').classList.remove('vanish')
+  $('ironIcon').innerHTML=sprite('iron')
   $('bossFace').innerHTML = sprite('gorilla')
   $('notices').replaceChildren()
   $('radio').hidden = true
@@ -115,6 +116,11 @@ export function createHud(p) {
   }
   function animate(text, kind) {
     const node = document.createElement('span')
+    if(kind==='gain'){
+      const existing=$('numbers').querySelectorAll('.gain')
+      existing.forEach((other,i)=>other.style.translate='0 -'+(existing.length-i)*1.18+'em')
+      if(existing.length>2)existing[0].remove()
+    }
     node.className = kind
     node.textContent = text
     $('numbers').append(node)
@@ -228,10 +234,10 @@ export function createHud(p) {
         hint = chest ? 'Open ' + contact.rarity + ' chest' + (contact.cut?'':'  •  Attack to break') : 'Pick up ' + contact.kind
         enable = true
         label = chest ? 'OPEN' : 'TAKE'
-        if (chest) tint = rarity[contact.rarity]
+        if (chest){tint = rarity[contact.rarity];if(contact.cut&&cool>0)hint=''}
       }
     }
-    if (!touch && enable) hint = '[F]  ' + hint
+    if (hint&&!touch && enable) hint = '[F]  ' + hint
     set('prompt', hint)
     $('prompt').style.color = tint
     use.textContent = label
@@ -241,7 +247,10 @@ export function createHud(p) {
     if(key!==lastBelt){
       lastBelt=key
       $('belt').innerHTML=belt(p)
-      $('belt').style.setProperty('--count',$('belt').childElementCount)
+      const occupied=$('belt').querySelectorAll('.socket:not(.empty)').length
+      $('belt').style.setProperty('--count',touch?occupied:$('belt').childElementCount)
+      $('belt').classList.toggle('crowded',occupied>7)
+      $('iron').hidden=$('ironIcon').hidden=!p.iron
     }
     $('belt').style.setProperty('--progress', Math.min(1, Math.max(0, cool / weapons[p.weapon].time)))
     radar(p, battle, t)

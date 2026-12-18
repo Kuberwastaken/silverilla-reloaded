@@ -3,7 +3,7 @@ import {MathUtils} from 'three'
 const {hypot,min,max,abs,sin,cos,atan2,PI}=Math
 const {clamp,damp}=MathUtils
 const dashLength=.235
-const radius=165
+import {escapeRadius as radius} from './rules.js'
 
 // Distances are in metres. Subdivide travel, not camera interpolation, so a
 // fast dash can't skip a thin trunk or a ledge when rendering gets expensive.
@@ -11,7 +11,7 @@ export function runner(p,world,boss,boat,camera,settings,audio,damage,finish){
   let yaw=world.fall?.x!==undefined?.68*atan2(p.x-world.fall.x,p.z-world.fall.z):0
   let pitch=.012, roll=0, run=0, crouch=0, stride=0, kick=0
   let jumpBuffer=0,coyote=.115, dash=0,dashX=0,dashZ=0,queued=false
-  let vault=0,wet=false,step=0,lag=0,contactTime=0
+  let vault=0,wet=false,step=0,lag=0
   const pose={}
   p.dashCool=0
   function launch(){
@@ -29,7 +29,7 @@ export function runner(p,world,boss,boat,camera,settings,audio,damage,finish){
     const lateral=input.x/max(1,mag), forward=input.z/max(1,mag)
     const x=cos(yaw)*lateral-sin(yaw)*forward,z=-sin(yaw)*lateral-cos(yaw)*forward
     const wind=p.charms.includes('wind')?1.25:1
-    const speed=(p.boat?10.6:wet?4.8:6.8+run*4.7)*wind
+    const speed=(p.boat?9:wet?4.8:6.8+run*4.7)*wind
     p.dashCool=max(0,p.dashCool-dt)
     if(queued&&!p.dashCool){
       dash=dashLength;p.dashCool=1.45
@@ -123,7 +123,7 @@ export function runner(p,world,boss,boat,camera,settings,audio,damage,finish){
     kick=damp(kick,0,12,dt);lag=damp(lag,0,17,dt)
     const bob=sin(2*stride)*.032*p.speed*(p.grounded?1:.22)-kick
     const pulse=sin(PI*dash/dashLength)
-    crouch=damp(crouch,boostHeight(pulse),16,dt)
+    crouch=damp(crouch,.23*pulse,16,dt)
     roll=damp(roll,-lateral*(.027+.065*pulse)-input.dx*.16,9,dt)
     const jiggle=settings.motion?shake:0
     camera.position.set(p.x,p.y+1.62+lag+(settings.motion?bob-crouch:0)+jiggle*.18*sin(t*48),p.z)
@@ -137,5 +137,4 @@ export function runner(p,world,boss,boat,camera,settings,audio,damage,finish){
   camera.fov=settings.fov
   return {launch,move,jump(){if(!p.boat)jumpBuffer=.16},dash(){queued=true},get wet(){return wet}}
 }
-function boostHeight(pulse){return .23*pulse}
 function dist(a,b){return hypot(a.x-b.x,a.z-b.z)}

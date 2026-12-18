@@ -228,10 +228,17 @@ export function createEngine(canvas, settings) {
     center.lerp(focus.set(b.x, b.y - jump * 0.36, b.z), 1 - Math.exp(-dt * 8))
     const floor = world.height(center.x, center.z) + jump * 0.29
     const high = mix(4.65, 9.3, wide) + aerial * 34
-    const py = max(floor + high, world.height(center.x + x * radius, center.z + z * radius) + 2.8)
+    // Keep the camera and the segment to the subject above the new ridges.
+    let py=floor+high
+    for(let d=radius;d>radius*.18;d-=1.6){
+      const terrain=world.height(center.x+x*d,center.z+z*d)+2.65
+      const eye=center.y+4.1
+      py=max(py,eye+(terrain-eye)*radius/d)
+    }
+    const safe=world.height(center.x+x*radius,center.z+z*radius)+2.1
     camera.position.set(
       center.x + x * radius,
-      elapsed === dt ? py : mix(camera.position.y, py, 1 - Math.exp(-dt * 4.4)),
+      elapsed===dt?py:max(safe,mix(camera.position.y,py,1-Math.exp(-dt*(py>camera.position.y?8:3)))),
       center.z + z * radius
     )
     const fov = portrait ? 68 : 52 + wide * 4

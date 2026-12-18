@@ -390,8 +390,8 @@ occccccccccbbb
 function recolor(key,map){
  return paint(art[key].replace(/[a-zA-Z]/g,k=>map[k]||k))
 }
-atlas.woodSword=recolor('sword',{d:'o',e:'n',f:'m',g:'c',w:'p',h:'b',i:'a'})
-atlas.stoneSword=recolor('sword',{d:'f',e:'g',f:'h',w:'d',o:'g',Y:'e',y:'g'})
+atlas.woodSword=recolor('sword',{d:'m',e:'n',f:'m',g:'c',w:'o',h:'b',i:'a',D:'c',C:'b',B:'a',E:'p',Y:'c',y:'m'})
+atlas.stoneSword=recolor('sword',{d:'f',e:'g',f:'h',w:'d',o:'g',Y:'e',y:'g',D:'g',C:'h',B:'i',E:'e'})
 atlas.ironSword=atlas.sword
 for(const kind of ['Bow','Sword','Axe']){
  const src=atlas[kind.toLowerCase()]

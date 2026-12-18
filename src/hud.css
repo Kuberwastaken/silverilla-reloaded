@@ -651,3 +651,9 @@ body[data-mode='paused'] #notices {
 .mobile #prompt{font-size:.85em}
 .mobile #touch [data-press=jump]{bottom:calc(var(--safeB) + var(--tap)*1.57)}
 @media(max-width:680px){.mobile #belt .socket{width:min(33px,calc(35vw / var(--count)))}.mobile #belt{max-width:39vw}.mobile #belt .socket strong{right:1px;font-size:13px}}
+#numbers .gain{animation:gainFade 1.3s forwards;transition:translate .13s}
+@keyframes gainFade{0%{opacity:0}12%,75%{opacity:1}100%{opacity:0}}
+.mobile #belt.crowded .material{display:none}
+.mobile #belt.crowded .socket{width:min(var(--slot),5.05vw)}
+.mobile #belt.crowded{max-width:46vw;gap:1px}
+@media(max-width:680px){.mobile #belt.crowded .socket{width:min(34px,4.28vw)}.mobile #belt.crowded{max-width:40vw}}

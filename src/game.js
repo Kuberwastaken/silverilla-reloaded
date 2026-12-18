@@ -1,6 +1,6 @@
 import {runner} from './traversal.js'
 import * as T from 'three'
-import {hotbar,selectWeapon,relics,labels,weapons, charms, craft, startPhase, timeOfDay, makePlayer, clearChannel, warning } from './rules.js'
+import {escapeRadius,hotbar,selectWeapon,relics,labels,weapons, charms, craft, startPhase, timeOfDay, makePlayer, clearChannel, warning } from './rules.js'
 import { createHud } from './hud.js'
 import { randomStream } from './worldTexture.js'
 const { max, min, sin, cos, hypot, abs, random, PI } = Math
@@ -35,6 +35,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     alert = '',
     bossFight = false,
     nightTip = false
+  let lastMineHint=-5
   let ending,
     meleeHits = 0,
     tip
@@ -70,7 +71,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   const enchanted = (k) => p.charms.includes(k)
   function soundFx(type, x, y, z, hitPower, sourceKind) {
     let near = clamp(1 - hypot(x - p.x, z - p.z) / 68, 0, 1)
-    if(type==='rage'){near=max(.45,near);shake=max(shake,.55*near)}
+    if(type==='rage'){near=max(.45,near);shake=max(shake,.55*near);notice('Silverback gorilla enraged!')}
     if(type==='tremor')shake=max(shake,.37)
     if(type==='roar')near=max(.13,near)
     if (type === 'slam') shake = max(shake, 0.32 * near)
@@ -218,7 +219,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   }
   function breakObject(a){
     const ore=a.kind==='ore'
-    if(ore&&p.weapon!=='pickaxe'){notice('Use a pickaxe to mine iron');return}
+    if(ore&&p.weapon!=='pickaxe'){if(t-lastMineHint>3){notice('Use a pickaxe to mine iron');lastMineHint=t}return}
     const power=ore?1:p.weapon==='enchantedAxe'?5:p.weapon==='axe'?3:p.weapon==='hand'?1:2
     const total=ore?3:8
     a.cut=(a.cut||0)+power
@@ -366,7 +367,8 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     const sea = has('boat')
     if(p.climbing==='ready')objective='Look up and move to climb'
     else if(p.climbing) objective='Climbing'
-    else if (p.boat) objective = 'Dodge & sail • ' + Math.ceil(165 - radius) + ' m'
+    else if (p.boat) objective = 'Dodge & sail • ' + Math.ceil(escapeRadius - radius) + ' m'
+    else if(sea&&canLaunch())objective='Clear water • Launch now'
     else if (sea) objective = 'Launch your boat at the coast'
     else if (bossFight) objective = 'Bring down the silverback'
     else if (daylight < 0.32 && !p.lit)

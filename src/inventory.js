@@ -17,7 +17,7 @@ export function belt(p){
  const slots=[...tools]
  while(slots.length<6)slots.push(null)
  return slots.map((k,i)=>tile(k,undefined,'data-press="slot" data-index="'+i+'"',k===p.weapon?'selected':'').replace('</button>','<small>'+(i+1)+'</small></button>')).join('')+
- supplies.filter(k=>p[k]>0).map(k=>tile(k,p[k],k==='berries'?'data-press="heal"':'data-go="craft"')).join('')+
+ supplies.filter(k=>p[k]>0).map(k=>tile(k,p[k],k==='berries'?'data-press="heal"':'data-go="craft"','material')).join('')+
  ['torch','boat'].filter(k=>p.owned.includes(k)).map(k=>tile(k,undefined,'data-press="'+(k==='torch'?'torch':'use')+'"',k==='torch'&&p.lit?'lit':'')).join('')
 }
 export function bag(p,selected){
@@ -45,7 +45,7 @@ export function bag(p,selected){
      remaining-=amount
    })
  }
- const detail=p.weapon==='hand'?'Punch wood or chests':weapons[p.weapon].damage+' damage'
+ const detail=p.weapon==='hand'?'Punch wood or chests':(relics.includes(p.weapon)?'Enchanted • ':'')+weapons[p.weapon].damage+' damage'
  return `<div class="workbench">
  <div class="backpack"><h3>Backpack</h3><div class="packGrid">${items.join('')}</div>
  <div class="equipped">${sprite(p.weapon)}<div>${labels[p.weapon]}<span>${detail}</span></div></div>

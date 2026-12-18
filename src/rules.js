@@ -1,3 +1,4 @@
+export const escapeRadius=181
 const arm=(damage,time,range,wood=1,bow=false)=>({damage,time,range,wood,bow})
 export const weapons = {
   hand:arm(5,.33,2.4,.65), rock:arm(10,.48,2.55), axe:arm(27,.43,3.1,3),
