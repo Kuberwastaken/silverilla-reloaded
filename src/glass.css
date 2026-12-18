@@ -77,10 +77,3 @@
 @media(prefers-reduced-transparency:reduce){
  #intro .dialogue,#radio,#boss,.pill,#keys,#alert,#prompt,#mission,#voices .callout,#notices div,#numbers .gain,#sunTime,.panel:not([data-sheet=craft]){background:rgb(var(--glass-tone) / .94);backdrop-filter:none}
 }
-.prizes,.receipt,.winnings span{display:flex;align-items:center;gap:.42em}
-.prizes button{width:50%;min-height:2.4em;padding:.18em;background:#fff2;box-shadow:var(--glass-depth);border:1px solid #fff6;border-radius:.4em}
-.prizes button:hover{background:#ffd36144}
-.prizes svg,.winnings svg{width:1.79em;height:1.79em}
-.receipt{margin:.5em 0}
-.receipt svg{width:3em;height:3em;flex-shrink:0}
-#prize p{font-size:.92em;margin-bottom:.38em}

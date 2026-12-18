@@ -56,7 +56,7 @@ try {
     document.querySelector('#speech').textContent.includes('THIS SILVERBACK GORILLA')
   )
   await desktop.click(button('advance'))
-  await desktop.waitForFunction(()=>document.querySelector('#speech').textContent.includes('$1 MILLION OR A BRAND NEW TESLA'))
+  await desktop.waitForFunction(()=>document.querySelector('#speech').textContent.includes('1 MILLION DOLLARS... or a brand new Tesla'))
   await desktop.click(button('advance'))
   await desktop.waitForFunction(
     () =>

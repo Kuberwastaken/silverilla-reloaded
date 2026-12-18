@@ -114,7 +114,7 @@ function showMenu(newSeed) {
 }
 const lines = [
  'I TRAPPED OVER 100 MEN IN A REMOTE ISLAND WITH THIS SILVERBACK GORILLA TO SEE WHO WOULD WIN!',
- 'EVERY SINGLE SURVIVOR GETS $1 MILLION OR A BRAND NEW TESLA!',
+ 'EVERY SINGLE SURVIVOR GETS 1 MILLION DOLLARS... or a brand new Tesla!',
  'BEAT THE GORILLA OR ESCAPE BY BOAT. WAIT… WHO TURNED THE VOLCANO ON?!'
 ]
 const readRate=30
@@ -224,7 +224,7 @@ function over({ win, cause, t, p, alive, boss }) {
     win ? (cause === 'Sea escape' ? 'Escaped!' : 'Gorilla down!') : 'Game over',
     `
     <small>Island seed ${seed}${record ? '  ★  Personal best' : ''}</small>
-    ${win?'<div id="prize"><p><strong>MRBEST</strong>  YOU MADE IT! PICK YOUR PRIZE.</p><div class="prizes"><button data-go="cash">'+sprite('cash')+'$1 MILLION</button><button data-go="car">'+sprite('car')+'NEW TESLA</button></div></div>':'<p>Eliminated by <strong>'+cause.toLowerCase()+'</strong></p>'}
+    <p>${win ? (cause==='Sea escape'?'You made it past the sharks. The camera crew didn’t.':'The other 99 men will never hear the end of this.'):'Eliminated by <strong>'+cause.toLowerCase()+'</strong>'}</p>
     <div class="stats">
       <div class="row">Time survived <strong>${clock(t)}</strong></div>
       <div class="row">Gorilla HP <strong>${Math.ceil((boss.hp / boss.maxHp) * 100)}%</strong></div>
@@ -295,8 +295,6 @@ function guide() {
   )
 }
 function book() {
-  const prizes=storage.read('prizes',{cash:0,car:0})
-  const shelf=prizes.cash+prizes.car?'<div class="row winnings"><span>'+sprite('cash')+' $'+prizes.cash+'M</span><span>'+sprite('car')+' × '+prizes.car+'</span></div>':''
   const best = (label, key) =>
     records[key] ? '<div class="row">' + label + '<strong>' + clock(records[key]) + '</strong></div>' : ''
 
@@ -304,7 +302,7 @@ function book() {
     'awards',
     'Achievements',
     `<small>${trophies.length} / ${Object.keys(awards).length} unlocked</small>` +
-      shelf+best('Fastest escape', 'escape') +
+      best('Fastest escape', 'escape') +
       best('Fastest gorilla defeat', 'fight') +
       Object.entries(awards)
         .map(([key, [name, desc]]) => {
@@ -362,18 +360,8 @@ function action(name, value) {
   if (name === 'craft') return crafting()
   if (active()) game.interact(name, value)
 }
-function prize(k){
- const el=$('#prize')
- if(!el||!el.querySelector('.prizes'))return
- const cash=k==='cash'
- const previous=storage.read('prizes',{cash:0,car:0})
- previous[k]++
- storage.save('prizes',previous)
- el.innerHTML='<div class="receipt">'+sprite(k)+'<div><strong>'+(cash?'$1 MILLION':'A BRAND NEW TESLA')+'</strong><br>'+(cash?'MrBest paid you in pennies. All 100 million of them.':'Battery at 1%. The nearest charger is on the mainland.')+'</div></div>'
- audio.fx('award')
-}
 const handlers = {
- cash:()=>prize('cash'),car:()=>prize('car'),
+
   guide,
   skip: drop,
   advance,
