@@ -60,3 +60,16 @@
  #frame .panel[data-sheet=end] .stats{grid-template-columns:1fr 1fr}
  #frame .panel[data-sheet=end] .stats strong{white-space:nowrap}
 }
+
+#hud.receiving #radio{padding-right:1em}
+#hud.sailing #alert{top:30%}
+#hud.sailing #dash:after{content:'BOOST';position:absolute;bottom:-1.25em;font-size:15px;color:#e2ffff}
+.mobile #hud.sailing #dash{clip-path:none;border-radius:8px;bottom:calc(var(--safeB) + 1.42em)}
+@media(max-width:690px) {
+  .mobile #hud.receiving #radio{width:44vw;left:47.5%;font-size:14px;padding:.36em .54em .36em .06em}
+  .mobile #hud #impactTime{font-size:.92em}
+  .mobile #hud.sailing #radio{bottom:calc(var(--safeB) + 5em)}
+  .mobile #hud.receiving #radio img{width:2.55em;height:2.55em}
+  .mobile #hud .callout{max-width:30vw;white-space:normal}
+  .mobile #hud.receiving #wreckInfo{visibility:hidden}
+}

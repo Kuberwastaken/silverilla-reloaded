@@ -225,6 +225,7 @@ export function createFinale(scene) {
     }
     const t = left / 7
     path(t, bomb.position)
+    bomb.scale.setScalar(1.45)
     path(t + 0.002, direction)
       .sub(bomb.position)
       .normalize()

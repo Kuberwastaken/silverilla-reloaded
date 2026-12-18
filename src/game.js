@@ -158,7 +158,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       if (deadline - t <= 5) award('clutch')
       if(t<85)award('ghost')
       if(p.voyage?.passed===6)award('navigator')
-      if (p.hp <= 15) award('lucky')
+      if(p.hp<=15||p.hull<=15)award('lucky')
       if (!p.trees) award('eco')
     }
     if (cause === 'Gorilla defeated') award('king')
@@ -621,11 +621,11 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (Math.floor(t * 4) !== Math.floor((t - dt) * 4))
       audio.ambience(daylight, clamp((hypot(p.x, p.z) - 89) / 32, 0, 1), true)
     if (p.lit && random() < dt * 4) audio.fx('embers', 1, -0.4)
-    if (p.hp <= 30 && Math.floor(t) > Math.floor(t - dt)) audio.fx('heart')
+    if (!p.boat&&p.hp <= 30 && Math.floor(t) > Math.floor(t - dt)) audio.fx('heart')
     daylight = engine.environment(dt, t, phase, p.lit)
     if (daylight < 0.3 && p.lit) award('night')
     if(daylight>.53)nightTip=false
-    if(daylight<.3&&!nightTip&&!p.lit&&!p.boat){
+    if(daylight<.3&&!nightTip&&!p.lit&&!p.boat&&deadline-t>12){
       nightTip=true
       ui.unlocks.tip('torch',"It's dark • Visibility is low",has('torch')?'Light your torch to see farther.':'Craft a torch with 1 wood to see farther.',()=>daylight<.4&&!p.lit&&!p.boat)
     }
@@ -633,7 +633,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       shipTip=true
       ui.unlocks.tip('boat','Escape by sea','Follow the gold ship. Bring 18 wood, 3 iron and 3 food.',()=>!p.boat&&!nuked)
     }
-    if(!cliffTip&&p.climbing==='cliff'){
+    if(!cliffTip&&p.climbing==='cliff'&&!p.boat){
       cliffTip=true
       ui.unlocks.tip('pickaxe','Sheer rock face','Find a gentler slope. Look up and hold jump to climb.')
     }

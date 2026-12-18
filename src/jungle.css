@@ -89,3 +89,21 @@
 #coastName{color:#cced79}
 @media(max-height:500px){#chart{width:22%}.landings{grid-template-columns:repeat(3,1fr)}.chartDetails p{margin:.2em 0}#frame .panel[data-sheet=seed] form{margin:.36em 0}}
 @media(max-height:390px){.seed{font-size:.029em}}
+
+/* Use the same boards as the island menus on the landing screen. */
+#home .big:not(.primary),#home .square,#home #trophyCount,#hud .tools .square,#intro .skip{
+  background:linear-gradient(#3616227d,#22111a9e),var(--bark) center/358px 214px;
+  image-rendering:pixelated;box-shadow:inset 0 3px #cf854d,inset 3px 0 #965129,inset 0 -5px #37191c;
+  border-color:#180f18;
+}
+#home .big.primary{background:linear-gradient(#ffe870f7,#ffb526e8),var(--bark) center/352px 208px}
+#home .big:not(.primary) b{filter:drop-shadow(0 3px #280e12)}
+#home .seed{background:#29151bc7}
+#frame .panel[data-sheet=seed] form input{min-width:0}
+@media(max-height:360px){
+ #frame .panel[data-sheet=end] .stats{column-gap:8px}
+ #frame .panel[data-sheet=end] .row{font-size:.86em;gap:.2em}
+ #frame .panel[data-sheet=end] .action{font-size:.92em;min-height:30px}
+ #frame .panel[data-sheet=end] small{font-size:10px}
+ #frame .panel[data-sheet=end] p{font-size:.93em}
+}

@@ -261,9 +261,10 @@ function over({ win, cause, t, p, alive, boss, follow }) {
     <small>Island seed ${seed}${record ? '  ★  Personal best' : ''}</small>
     <p>${win ? (cause === 'Sea escape' ? 'You made it past the sharks. The camera crew didn’t.' : 'The other 99 men will never hear the end of this.') : 'Eliminated by <strong>' + cause.toLowerCase() + '</strong>'}</p>
     <div class="stats">
-      <div class="row">Time survived <strong>${clock(t)}</strong></div>
+      <div class="row">Survived <strong>${clock(t)}</strong></div>
       <div class="row">Gorilla HP <strong>${Math.ceil((boss.hp / boss.maxHp) * 100)}%</strong></div>
       <div class="row">Your damage <strong>${p.damage}</strong></div>
+      ${p.voyage?'<div class="row">Gates <strong>'+p.voyage.passed+'/6</strong></div><div class="row">Hull <strong>'+p.hull+'</strong></div>':''}
       <div class="row">Men left <strong>${cause === 'Nuclear blast' ? 0 : alive - (p.hp <= 0 ? 1 : 0)}</strong></div>
     </div>
     ${button('new', 'New island', true)}${button('play', 'Retry this seed')}${button('home', 'Main menu')}`,
