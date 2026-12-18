@@ -1,4 +1,8 @@
-# Sound recordings
+# Silverilla Reloaded
+
+Created by [Kuber Mehta](https://x.com/kuberwastaken) for **YC Astra Games** and **OpenAI Astra Worlds**.
+
+## Sound recordings
 
 These [CC0](https://creativecommons.org/publicdomain/zero/1.0/) Freesound clips were trimmed, converted to mono, level-matched and combined in `island-fx.mp3`. The game mixes the clips with original Web Audio cues.
 

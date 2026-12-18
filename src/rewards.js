@@ -160,6 +160,8 @@ export function showCredits(sheet) {
     `<div class="roll">
     <h3>Created by</h3>
     <a href="https://x.com/kuberwastaken" target="_blank" rel="noopener noreferrer">Kuber Mehta</a>
+    <h3>Built for</h3>
+    <p>YC Astra Games<br>OpenAI Astra Worlds</p>
     <h3>Music</h3>
     <p>8bit game menu by Suenobu<br>Game Over by MB Music<br>Donkey Kong Bananza Chiptune Remix by FusionTunes<br>
     <a target="_blank" rel="noopener noreferrer" href="https://incompetech.com/">Volatile Reaction by Kevin MacLeod</a>
