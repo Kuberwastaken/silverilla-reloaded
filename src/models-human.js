@@ -15,7 +15,7 @@ const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.84 })
 
 // Rigid skinning keeps an entire articulated contestant in one draw call.
 // The same bind pose and pivots work on both levels of detail.
-function sculpt(index, close) {
+function sculpt(index, close, armored = false) {
   const b = new Sculpt(),
     joints = [],
     weights = []
@@ -64,7 +64,7 @@ function sculpt(index, close) {
     )
     .box(dye, 0, 0.859, 0.147, 0.143, 0.391, 0.044, 0, -0.16, 0, 0.08)
   bind(0)
-  b.box(hide, 0, 1.168, 0, 0.094, 0.623, 0.286, 0, 0, 0, -0.668)
+  if (!armored) b.box(hide, 0, 1.168, 0, 0.094, 0.623, 0.286, 0, 0, 0, -0.668)
   if (close) {
     b.oval(gold, 0, 0.878, 0.168, 0.064, 0.061, 0.026)
       .oval(leather, 0, 0.878, 0.19, 0.035, 0.037, 0.011)
@@ -83,14 +83,15 @@ function sculpt(index, close) {
         bind(0)
       }
     }
-    for (let i = 0; i < 5; i++)
-      b.shard(
-        bone,
-        [0.061 - i * 0.05, 1.237 - i * 0.069, 0.168],
-        [0.086 - i * 0.05, 1.156 - i * 0.074, 0.189],
-        0.019,
-        0.015
-      )
+    if (!armored)
+      for (let i = 0; i < 5; i++)
+        b.shard(
+          bone,
+          [0.061 - i * 0.05, 1.237 - i * 0.069, 0.168],
+          [0.086 - i * 0.05, 1.156 - i * 0.074, 0.189],
+          0.019,
+          0.015
+        )
   }
   bind(10)
 
@@ -296,12 +297,13 @@ function sculpt(index, close) {
   return g
 }
 
-export function createHuman(index = 0) {
+export function createHuman(index = 0, onRig) {
   const id = index % 24
   if (!variants.has(id)) variants.set(id, [sculpt(id, false), sculpt(id, true)])
   const [far, near] = variants.get(id)
   const root = group(),
-    figure = new T.SkinnedMesh(near, mat)
+    material = onRig ? mat.clone() : mat,
+    figure = new T.SkinnedMesh(near, material)
   figure.receiveShadow = figure.castShadow = true
   root.add(figure)
   const bones = []
@@ -339,17 +341,18 @@ export function createHuman(index = 0) {
   figure.boundingSphere = new T.Sphere(new T.Vector3(0, 0.86, 0), 1.58)
   const release = () => {
     rig.dispose()
-    mat.removeEventListener('dispose', release)
+    material.removeEventListener('dispose', release)
   }
-  mat.addEventListener('dispose', release)
+  material.addEventListener('dispose', release)
   const grip = group(sides[0].elbow, 0, -0.398, 0.012)
+  if (onRig) onRig({ figure, spine, head, sides, grip, armored: sculpt(id, true, true) })
   let item, weapon
   root.userData.equip = (kind) => {
     if (item === kind) return
     item = kind
     grip.clear()
     weapon = null
-    if (!kind) return
+    if (!kind || kind === 'hand') return
     weapon = createWeapon(kind, true)
     weapon.rotation.y = Math.PI
     weapon.scale.setScalar(kind === 'rock' ? 0.667 : 0.83)
