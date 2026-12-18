@@ -428,32 +428,36 @@ function loot(type, part = 'closed') {
   return geometry()
 }
 
-function notches(root, maxCount) {
-  const { quad, geometry } = shape()
-  // Jagged outer bark, peeled inner wood and the dark core of the split.
-  for (let i = 0; i < 14; i++) {
-    const a = (i * tau) / 14,
-      b = ((i + 1) * tau) / 14
-    const point = (t, h, r = 1) => [r * cos(t), h + 0.18 * sin(4 * t) + 0.09 * cos(6 * t), r * sin(t)]
-    const rim = 0.58 + 0.32 * cos(3 * a)
-    quad(point(a, -rim), point(a, rim), point(b, rim), point(b, -rim), 0xf2b477)
-    quad(
-      point(a, -0.19, 1.014),
-      point(a, 0.15, 1.014),
-      point(b, 0.13, 1.014),
-      point(b, -0.21, 1.014),
-      0x321811
-    )
-  }
-  const mesh = new T.InstancedMesh(
-    geometry(),
-    new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
-    maxCount
-  )
-  mesh.frustumCulled = false
-  mesh.visible = false
-  root.add(mesh)
-  return mesh
+// Project a jagged cut directly on the bark. Every hit drives the central
+// split further up the grain and opens smaller forks along its edges.
+function crackedBark(shader) {
+  const varying = 'varying vec3 localBark; varying float damage;\n'
+  shader.vertexShader = varying + 'attribute float chopProgress;\n' +
+    shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      localBark=position;
+      damage=chopProgress;
+    `)
+  shader.fragmentShader = varying + shader.fragmentShader.replace('#include <color_fragment>', `
+    #include <color_fragment>
+    if(damage>0. && localBark.y<2.78) {
+      float arc=atan(localBark.x+.00001,localBark.z)*.63662;
+      float u=fract(arc+.5)-.5;
+      float y=localBark.y-1.28;
+      float grain=floor(y*22.)/22.;
+      float jagged=.108*sin(grain*9.)+.036*cos(grain*27.)+.024*sin(grain*53.);
+      float width=.026+.075*damage;
+      float cut=abs(u-jagged)+max(0.,abs(y)-.21-damage*.99)*2.;
+      float forkA=abs(u-.56*y-.053*sin(grain*22.))+max(0.,abs(y)-.14-.59*damage)*2.;
+      float forkB=abs(u+.62*y+.057*sin(grain*26.)-.12)+max(0.,abs(y)-.085-.70*damage)*2.;
+      float cutArc=floor(arc*36.)/36.;
+      float split=abs(y-.083*cos(cutArc*13.)-.044*sin(cutArc*36.));
+      float edge=min(min(cut,min(forkA*1.72,forkB*1.48)),split*.82);
+      if(edge<width*1.38) diffuseColor.rgb=vec3(1.,.52,.14);
+      if(edge<width*.82) diffuseColor.rgb=vec3(.045,.012,.004);
+      if(edge<width*.42) diffuseColor.rgb=vec3(.009,.003,.001);
+    }
+  `)
 }
 
 export function populate(root, land, seed) {
@@ -598,6 +602,7 @@ export function populate(root, land, seed) {
     const mat = painted(style)
     if (moving)
       mat.onBeforeCompile = (shader) => {
+        crackedBark(shader)
         shader.uniforms.breeze = wind
         shader.vertexShader =
           'uniform float breeze;\n' +
@@ -635,6 +640,7 @@ export function populate(root, land, seed) {
     const key = style + (tree ? '-wind' : '')
     const material = (materials[key] ??= paint(style, tree))
     function batch(geometry, near) {
+      if (tree) geometry.setAttribute('chopProgress',new T.InstancedBufferAttribute(new Float32Array(entries.length),1))
       const mesh = new T.InstancedMesh(geometry, material, entries.length)
       mesh.name = type + (near ? '' : '-far')
       mesh.castShadow = near && (tree || chest)
@@ -702,10 +708,8 @@ export function populate(root, land, seed) {
   let centerX = Infinity,
     centerZ = Infinity,
     dirty = true
-  const cuts = notches(root, trees.length)
   const motion = new Set(),
-    pose = new T.Matrix4(),
-    local = new T.Matrix4()
+    pose = new T.Matrix4()
   let playerX = spawn.x,
     playerZ = spawn.z
   function chop(obj, progress) {
@@ -719,7 +723,6 @@ export function populate(root, land, seed) {
     motion.add(slot)
   }
   function stepTrees(dt) {
-    cuts.count = 0
     for (const slot of motion) {
       slot.age += dt
       const { age, progress, axis, object, mesh, index } = slot
@@ -737,13 +740,10 @@ export function populate(root, land, seed) {
       pose.scale(scaleVector.setScalar(scale)).setPosition(slot.x, slot.y - (1 - scale) * 0.9, slot.z)
       mesh.setMatrixAt(index, pose)
       mesh.instanceMatrix.needsUpdate = true
-      const palm = object.species === 'palm'
-      const radius = palm ? 0.43 : 0.53
-      local.makeScale(radius, 0.065 + 0.19 * progress, radius).setPosition(palm ? 0.088 : 0, 1.03, 0)
-      cuts.setMatrixAt(cuts.count++, pose.multiply(local))
+      const attr = mesh.geometry.attributes.chopProgress
+      attr.setX(index,progress)
+      attr.needsUpdate = true
     }
-    cuts.visible = cuts.count > 0
-    if (cuts.visible) cuts.instanceMatrix.needsUpdate = true
   }
   // A cinematic camera can fly through a crown. Keep combat collisions and
   // harvesting intact, hiding only the instance along the current sightline.
@@ -795,6 +795,9 @@ export function populate(root, land, seed) {
         if (far) {
           entry.mesh = mesh
           entry.index = mesh.count
+          const attr = mesh.geometry.attributes.chopProgress
+          attr.setX(mesh.count,entry.progress || 0)
+          attr.needsUpdate = true
         }
         mesh.setMatrixAt(mesh.count++, entry.matrix)
       }
