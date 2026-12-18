@@ -26,6 +26,7 @@ export function createEngine(canvas, settings){
   const handSky=new T.HemisphereLight(0xffffff,0xc39b8c,1.8)
   const handSun=new T.DirectionalLight(0xffedc0,2.25)
   handSun.position.set(-3,4,1)
+  hands.position.set(.046,-.04,-.065)
   fg.add(hands,torch,handSky,handSun)
   scene.add(lamp,sunLight,sunLight.target,hemi,rim,rim.target,boat)
   const shadow=sunLight.shadow
@@ -122,7 +123,7 @@ export function createEngine(canvas, settings){
     if(!demo){
       const flicker=.93+.07*sin(t*33)+.045*cos(t*16)
       torch.visible=hasTorch
-      torch.userData.advance(t,player.speed)
+      if(hasTorch)torch.userData.advance(t,player.speed)
       lamp.position.set(-.48,.15,-.87).applyQuaternion(camera.quaternion).add(camera.position)
       lamp.intensity=hasTorch?17*flicker:0
       handSky.intensity=.62+daylight*1.3
@@ -160,12 +161,7 @@ export function createEngine(canvas, settings){
     const jump=Math.max(0,b.y-world.height(b.x,b.z))
     center.lerp(focus.set(b.x,b.y-jump*.36,b.z),1-Math.exp(-dt*8))
     const floor=world.height(center.x,center.z)
-    let high=mix(4.65,9.3,wide)+aerial*34
-    for(const tree of world.trees){
-      const dx=tree.x-center.x,dz=tree.z-center.z,d=x*dx+z*dz
-      if(d>3.5 && d<radius+1 && abs(dx*z-dz*x)<2.8)
-        high=max(high,min(18, (tree.y+7-floor)*radius/d))
-    }
+    const high=mix(4.65,9.3,wide)+aerial*34
     const py=max(floor+high,world.height(center.x+x*radius,center.z+z*radius)+2.8)
     camera.position.set(center.x+x*radius,elapsed===dt?py:mix(camera.position.y,py,1-Math.exp(-dt*4.4)),center.z+z*radius)
     const fov=portrait?68:52

@@ -56,3 +56,37 @@ export function makePlayer(){
     weapon:'rock',owned:['rock'],wood:0,stone:0,berries:0,lit:false,speed:0,
     charms:[],damage:0,trees:0,chests:0,grounded:true}
 }
+
+// A good launch has open water ahead, even on seeds with an inland lagoon
+// or a sandbar between the shallows and the ocean.
+export function clearChannel(height,x,z){
+  const r=Math.hypot(x,z)
+  if(r<=66 || height(x,z)>.34)return false
+  for(let d=r+.3;d<=98;d+=.3){
+    if(height(x*d/r,z*d/r)>.32)return false
+  }
+  return true
+}
+
+export function warning(p,w,waves){
+  const distance=o=>Math.hypot(o.x-p.x,o.z-p.z)
+  for(const pulse of waves){
+    const d=distance(pulse)
+    if(d>4&&d<=pulse.radius&&d>pulse.r&&(d-pulse.r)/21<=.46&&!p.boat)return 'JUMP!'
+  }
+  if(!w)return ''
+  if(w.type==='charge'){
+    const dx=w.x-w.fromX,dz=w.z-w.fromZ
+    const u=((p.x-w.fromX)*dx+(p.z-w.fromZ)*dz)/(dx*dx+dz*dz||1)
+    if(u>=0&&u<=1&&distance({x:w.fromX+u*dx,z:w.fromZ+u*dz})<w.radius+.6)return 'CHARGE • SIDESTEP!'
+  }
+  const d=distance(w)
+  if(d>w.radius+.7)return ''
+  if(w.type==='slam'||w.type==='drum'||w.type==='jump'){
+    if(d<4.25||p.boat)return 'MOVE AWAY!'
+    const impact=w.type==='drum' ? w.left-w.duration*(1-.29-w.beats*.22) : w.left
+    if(impact>=0&&impact+d/21<=.46)return 'JUMP!'
+    return w.type==='drum'?'DRUMS • GET READY':w.type==='jump'?'LEAP • GET READY':'SLAM • GET READY'
+  }
+  return {charge:'CHARGE!',boulder:'BOULDER!',swipe:'SWIPE!'}[w.type]||''
+}

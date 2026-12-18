@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {weapons,charms,craft,startPhase,timeOfDay,makePlayer} from './rules.js'
+import {weapons,charms,craft,startPhase,timeOfDay,makePlayer,clearChannel,warning} from './rules.js'
 import {createHud} from './hud.js'
 import {randomStream} from './worldTexture.js'
 const {max,min,sin,cos,hypot,abs,random,PI}=Math
@@ -16,7 +16,7 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
   let yaw=0,pitch=-.026,move=0,step=0,landed=0,hunger=0,invulnerable=0
   let contact,attack=null,cool=0,eruption=6+random()*38,volcanoWarning=0,done=false
   let swimming=false,objective='',alert='',bossFight=false,nightTip=false
-  let ending,meleeHits=0
+  let ending,meleeHits=0,tip
   const {world,battle,fx,camera,hands,boat}=engine.start(seed,p,{
     damage,fx:soundFx,
     kill(actor,source){
@@ -35,7 +35,7 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
     if(type==='slam')shake=max(shake,.32*near)
     if(type==='hit'&&hitPower>0){
       hud.hit(hitPower)
-      if(enchanted('leech'))p.hp=min(100,p.hp+4)
+      if(p.hp>0&&enchanted('leech'))p.hp=min(100,p.hp+4)
       if(dist(boss,{x,z})<1){
         p.damage+=hitPower
         if(p.damage>=1000)award('solo')
@@ -75,8 +75,8 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
     attack=null
     hands.userData.equip(p.weapon)
     audio.fx('craft')
-    if(kind==='boat')notice('Boat ready! Head for the outer coast.')
-    if(kind==='spear')notice(ui.touch()?'Use THROW to launch your spear':'Right-click to throw your spear')
+    if(kind==='boat')tip='Boat ready! Head for the outer coast.'
+    if(kind==='spear')tip=ui.touch()?'Use THROW to launch your spear':'Right-click to throw your spear'
     return true
   }
   function heal(){
@@ -131,14 +131,14 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
     }
   }
   function canLaunch(){
-    return has('boat')&&!p.boat&&hypot(p.x,p.z)>62&&world.height(p.x,p.z)<.35
+    return has('boat')&&!p.boat&&clearChannel(world.height,p.x,p.z)
   }
   function use(){
     if(canLaunch()){
       p.boat=true;p.y=.27
-      yaw=Math.atan2(-p.x,-p.z);pitch=-.15
+      yaw=Math.atan2(-p.x,-p.z);pitch=-.265
       p.vx=p.vz=p.vy=0
-      audio.fx('splash');notice('Sail out! Dodge the red circles.')
+      audio.fx('splash')
     }else if(contact&&!contact.removed){
       if(contact.kind==='tree')swing()
       else pickup(contact)
@@ -198,6 +198,10 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
     const prevX=p.x,prevZ=p.z
     p.x+=p.vx*dt;p.z+=p.vz*dt
     if(!p.boat){
+      if(dist(boss,p)<3.43 && boss.y-p.y<2.5 && boss.hp>0){
+        const bearing=Math.atan2(p.x-boss.x,p.z-boss.z)
+        p.x=boss.x+3.43*sin(bearing);p.z=boss.z+3.43*cos(bearing)
+      }
       if(hypot(p.x,p.z)>99){
         const factor=99/hypot(p.x,p.z)
         p.x*=factor;p.z*=factor
@@ -285,7 +289,7 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
   function objectives(){
     const radius=hypot(p.x,p.z)
     const sea=has('boat')
-    if(p.boat)objective='Open sea • '+Math.ceil(114-radius)+' m'
+    if(p.boat)objective='Dodge & sail • '+Math.ceil(114-radius)+' m'
     else if(sea)objective='Launch your boat at the coast'
     else if(bossFight)objective='Bring down the silverback'
     else if(daylight<.32&&!p.lit)objective=has('torch')?'Light your torch':'Craft a torch • 1 wood'
@@ -294,15 +298,16 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
     else if(t<8)objective='Gather supplies or fight the silverback'
     else objective='Boat  •  '+p.wood+'/20 wood   '+p.stone+'/5 stone'
     const w=boss.telegraph
-    alert=''
-    if(w&&dist(w,p)<w.radius+1)alert=({jump:'LEAP • DODGE!',charge:'CHARGE!',boulder:'BOULDER!',swipe:'SWIPE!',slam:'SLAM • JUMP!',drum:'DRUMS • JUMP!'})[w.type]
-    else if(sharks.some(a=>a.telegraph&&dist(a.telegraph,p)<5))alert='SHARK • TURN!'
+    alert=warning(p,w,battle.waves)
+    if(alert)return
+    if(sharks.some(a=>a.telegraph&&dist(a.telegraph,p)<5))alert='SHARK • TURN!'
     else if(t<volcanoWarning)alert='ERUPTION • KEEP MOVING!'
     else if(nuked&&deadline-t<10)alert='NUCLEAR IMPACT'
     bossFight=dist(p,boss)<16&&p.damage>0
   }
   function tick(dt,input){
     t+=dt
+    if(done)return
     if(ending){
       ending.delay-=dt
       if(ending.cause==='Nuclear blast'){
@@ -320,6 +325,7 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
       }
       return
     }
+    if(tip){notice(tip);tip=null}
     phase=timeOfDay(start,t)
     pain=max(0,pain-1.9*dt);invulnerable-=dt;cool-=dt;hunger-=dt
     if(hunger<=0&&p.hp>0&&p.hp<100)p.hp=min(100,p.hp+dt*.6)
@@ -335,7 +341,7 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
       if(u>=1)attack=null
     }else hands.userData.animate(t,p.speed?'run':'idle',0,p.speed)
     if(t>=eruption)erupt()
-    if(!p.grounded&&p.vy!==0&&battle.waves.some(w=>abs(dist(w,p)-w.r)<.78&&p.y-world.height(p.x,p.z)>.72))award('drum')
+    if(!p.grounded&&p.vy!==0&&battle.waves.some(w=>dist(w,p)>4&&abs(dist(w,p)-w.r)<.78&&p.y-world.height(p.x,p.z)>.72))award('drum')
     battle.update(dt,t)
     if(boss.hp<=0&&p.hp>0)finish('Silverback defeated',true)
     if(!nuked&&(alive<=20||t>=120)){
@@ -352,7 +358,7 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
     if(daylight>.48&&random()<dt*.12)audio.fx('birds')
     daylight=engine.environment(dt,t,phase,p.lit)
     if(daylight<.3&&p.lit)award('night')
-    if(daylight<.3&&!nightTip&&!p.lit){nightTip=true;notice('After dark • Light a torch to see farther')}
+    if(daylight<.3&&!nightTip&&!has('torch')){nightTip=true;notice('After dark • Light a torch to see farther')}
     if(left<=7)engine.finale(camera,p,left)
     objectives()
     hud.update({world,battle,t,phase,left,nuked,alive,pain,objective,alert,contact,canLaunch:canLaunch(),daylight,cool})
