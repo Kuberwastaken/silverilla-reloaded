@@ -1,19 +1,42 @@
-import { Blocks, group, mesh, PI, sin, cos, mix, ease } from './models-mesh.js'
+import { Sculpt, group, mesh, PI, sin, cos, tint, ease } from './models-mesh.js'
 
 const leather=0x793d26, hide=0xad6033, wood=0xbb7140, twine=0xe1ba75
 const steel=0x91a3ba, edge=0xdfebff, flint=0x454057
 const cache = new Map()
 
 // All weapons have their grip at the origin and point up.
-function forge(kind) {
-  const b=new Blocks()
+function forge(kind,compact) {
+  const b=new Sculpt()
+  if(compact){
+    if(kind==='rock') b.oval(0x797887,0,.117,0,.168,.166,.182,0,.211,.527,5)
+    if(kind==='spear'){
+      b.box(wood,0,.177,0,.081,1.92,.081)
+       .shard(steel,[0,1.11,0],[0,1.56,0],.063,.137)
+       .shard(0xde3421,[0,1.072,0],[0,.864,.23],.061,.04)
+    }
+    if(kind==='axe'){
+      b.box(wood,0,.177,0,.088,.998,.088)
+       .box(flint,0,.588,-.057,.147,.216,.515)
+       .box(steel,0,.559,-.267,.086,.261,.166,0,-.261)
+    }
+    if(kind==='sword'){
+      b.box(leather,0,0,0,.077,.432,.081)
+       .box(0xffac34,0,.184,0,.109,.126,.426)
+       .box(steel,0,.659,0,.079,.939,.171)
+       .shard(edge,[0,1.126,0],[0,1.283,0],.041,.088)
+    }
+    return b.geometry()
+  }
   if(kind==='rock') {
-    b.box(0x535064,0,.101,0,.31,.283,.31,.56,.3,.1,-.2)
-     .box(0x858399,.028,.157,-.04,.306,.234,.259,.62,.15,.23,-.22)
-     .box(0xb6b0b8,.064,.247,-.023,.193,.103,.17,.46,.13,.32,-.21)
-     .box(0x716e80,-.085,.118,.085,.163,.189,.125,.48,-.2,.19,-.34)
-     .box(0x9694a2,-.091,.178,.126,.053,.072,.023,.08,-.2,.19,-.34)
-     .box(0xa6a2b3,.046,.176,.116,.07,.043,.022,.06,-.2,.19,-.34)
+    b.shape(0x64606b,[[-.054,.101,.116,.018],[.045,.191,.18],[.174,.199,.177,-.03],[.247,.141,.136,-.026,.016],[.297,.101,.075,-.028,.041]],8,null,.339)
+     .oval(0x7c7780,-.067,.171,.049,.107,.1,.112,0,-.272,.146)
+     .shard(0xb7aa99,[-.067,.116,.156],[-.088,.25,.112],.014,.009)
+     .shard(0xb7aa99,[-.146,.106,.112],[-.055,.13,.159],.012,.008)
+     .shard(0x46404c,[-.109,.136,.152],[-.087,.221,.134],.009,.007)
+    for(let i=0;i<12;i++) {
+      const x=b.rand()*.176-.098, y=.015+b.rand()*.133
+      b.oval(tint(0xa39d96,.346+b.rand()),x,y,.163-x*x*1.618,.009,.006,.007,0,0,0,4)
+    }
   } else if(kind==='sword') {
     b.box(leather,0,0,0,.075,.419,.088,.35)
      .box(0x875330,0,.171,0,.123,.09,.439,.29)
@@ -37,13 +60,17 @@ function forge(kind) {
       b.box(leather,0,.128-.102*i,0,.098,.042,.096,.25,-.2)
        .box(twine,0,(spear?1.07:.595)-.058*i,0,.116,.056,.123,.21,i*.18)
     }
+    for(let i=0;i<10;i++){
+      const x=-.036+b.rand()*.051, y=.212+b.rand()*(spear?.612:.19)
+      b.shard(tint(hide,.57+b.rand()),[x,y,.037],[x+.004,y+.111,.037],.006,.004)
+    }
     if(spear){
-      b.box(flint,0,1.208,0,.084,.235,.185,.31)
-       .box(steel,0,1.342,0,.06,.225,.108,.28)
-       .box(edge,0,1.476,0,.048,.139,.047)
+      b.shape(steel,[[1.052,.057,.038],[1.214,.069,.162],[1.546,.001,.001]],6)
+       .shard(flint,[0,1.128,0],[0,1.506,0],.081,.037,6)
        .box(0xe14429,0,.925,0,.115,.075,.108,.18)
-       .box(0xda3524,0,.875,.155,.054,.111,.285,0,.276)
-      for(const s of [-1,1]) b.box(edge,0,1.352,s*.071,.052,.364,.046,.1,-s*.31)
+       .shard(0xda3524,[0,.941,0],[.213,.709,.141],.073,.038)
+       .shard(0xfb5425,[0,.942,0],[.248,.758,.105],.058,.024)
+      for(const s of [-1,1]) b.shard(edge,[0,1.202,s*.136],[0,1.552,0],.025,.033)
     } else {
       b.box(flint,0,.57,0,.158,.213,.423,.36)
        .box(steel,0,.539,-.212,.121,.278,.219,.4,-.178)
@@ -55,42 +82,61 @@ function forge(kind) {
   return b.geometry()
 }
 
-export function createWeapon(kind='rock') {
+export function createWeapon(kind='rock',compact=false) {
   const g=group()
-  if(!cache.has(kind)) cache.set(kind,forge(kind))
-  mesh(g,cache.get(kind))
+  const key=compact?'npc-'+kind:kind
+  if(!cache.has(key)) cache.set(key,forge(kind,compact))
+  mesh(g,cache.get(key))
   return g
 }
 
-export function createHands(){
-  const root=group(), arm=group(root)
+export function createForearm(){
+  const arm=group()
   const skin=0xc7784e, lit=0xe39862, crease=0x9f593c
-  const b=new Blocks()
-  b.box(skin,.044,-.099,.266,.194,.227,.612,.34,.398,.16,-.15)
-   .box(crease,.018,-.034,.13,.215,.209,.193,.28,.41,.16,-.15)
-   .box(leather,.015,-.023,.117,.225,.229,.151,.31,.38,.16,-.15)
-   .box(hide,.009,-.001,.097,.236,.241,.056,.32,.41,.16,-.15)
-   .box(twine,.006,.015,.061,.231,.236,.024,.3,.41,.16,-.15)
-   .box(skin,.043,.022,-.058,.177,.193,.181,.29)
+  const b=new Sculpt()
+  b.oval(skin,.067,-.144,.366,.128,.128,.388,-.156,.414,.235,11)
+   .oval(crease,.042,-.077,.235,.137,.138,.169,-.153,.392,.236,11)
+   .box(leather,.041,-.071,.214,.243,.254,.203,.629,.401,.167,-.15)
+   .box(hide,.023,-.031,.142,.243,.248,.062,.574,.41,.16,-.15)
+   .box(twine,.013,-.004,.085,.221,.209,.034,.488,.41,.16,-.15)
+   .oval(skin,.042,.022,-.061,.099,.111,.091,0,.066,.094)
   for(let i=0;i<4;i++){
-    b.box(i===0?lit:skin,-.025,.091-i*.047,-.083,.125,.049,.105,.31,0,.079,.081)
+    b.oval(i===0?lit:skin,-.024,.094-i*.045,-.096,.083,.027,.059,.048,0,.111)
+     .oval(i===0?lit:skin,-.071,.09-i*.045,-.069,.029,.027,.059,.096,-.113,.126)
   }
-  b.box(lit,-.071,.055,-.015,.063,.092,.151,.27,.431,-.255,-.25)
-   .box(0xf5b87d,-.088,.083,-.049,.053,.034,.052,.29,.431,-.255,-.25)
-  b.build(arm)
+  for(let i=0;i<4;i++){
+    const z=.144+i*.048, x=.023+i*.009, y=-.031-i*.019
+    b.box([hide,0x552e23,0x8f462a,twine][i],x,y,z,.276,.279,.049,.406,.42,.162,-.155)
+     .oval(0xe9a743,x-.076,y+.134,z+.041,.013,.011,.012)
+  }
+  for(let i=0;i<3;i++){
+    const z=.321+i*.024
+    b.shard(0xdb9379,[-.034,-.071-i*.009,z],[.043,-.015-i*.012,z+.04],.007,.008)
+  }
+  b.oval(lit,-.074,.065,-.021,.038,.044,.079,0,.516,-.32)
+   .oval(0xf3b97d,-.095,.09,-.04,.019,.016,.031,0,.431,-.308)
+  b.build(arm).castShadow=false
+  return arm
+}
+
+export function createHands(){
+  const root=group(), arm=createForearm()
+  root.add(arm)
   const grip=group(arm,0,.004,-.059)
   let weapon, item
   root.userData.equip = kind => {
     if(item===kind) return
     item=kind
     grip.clear()
+    weapon=null
+    if(!kind) return
     weapon=createWeapon(kind)
     grip.add(weapon)
     weapon.traverse(o=>o.castShadow=false)
     weapon.position.set(-.035,.055,-.074)
-    weapon.rotation.x=kind==='spear'?-.974:kind==='rock'?-.718:-.774
-    weapon.rotation.z=kind==='sword'?.22:.079
-    weapon.rotation.y=kind==='axe'?.161:0
+    weapon.rotation.x=kind==='spear'?-.809:kind==='rock'?-.718:-.774
+    weapon.rotation.z=kind==='sword'?.22:kind==='spear'?-.018:.079
+    weapon.rotation.y=kind==='axe'?.47:kind==='spear'?-.83:0
     weapon.scale.setScalar(kind==='rock'?.84:1)
   }
   root.userData.animate = (t,action='idle',phase=0,speed=0)=>{
@@ -109,11 +155,9 @@ export function createHands(){
       -.646+.042*run*sin(step)+.095*wind-.184*swing-.399*stab-.238*toss)
     arm.rotation.set(.037*bob+.118*run*sin(step)+.617*wind-.544*swing-.267*stab-.76*toss,
       .079+.203*run*cos(step)+.179*stab+.774*swing,-.046+.049*bob-.156*run-.33*wind+.918*swing-.223*toss)
-    weapon.visible=action!=='throw'||phase<.434||phase>.885
+    if(weapon) weapon.visible=action!=='throw'||phase<.434||phase>.885
   }
   root.userData.equip('rock')
   root.userData.animate(0)
-  // The first person mesh never casts an enormous camera-relative shadow.
-  arm.children.find(o=>o.isMesh).castShadow=false
   return root
 }

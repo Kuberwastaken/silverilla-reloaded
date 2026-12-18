@@ -137,7 +137,7 @@ export function createHuman(index=0) {
     grip.clear()
     weapon=null
     if(!kind) return
-    weapon=createWeapon(kind)
+    weapon=createWeapon(kind,true)
     weapon.rotation.y=Math.PI
     weapon.scale.setScalar(kind==='rock'?.667:.83)
     grip.add(weapon)

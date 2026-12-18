@@ -169,6 +169,7 @@ export function createGorilla() {
   torso(body)
   const {head,jaw,throat}=face(body)
   const limbs=[limb(body,-1),limb(body,1)]
+  limbs[0].fist.name='throwGrip'
   root.userData.animate = function(t,action='idle',phase=0,speed=0){
     const hero=action==='hero', running=action==='run'
     const p=phase, arch=sin(p*PI), breath=sin(t*2.67)
