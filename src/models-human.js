@@ -1,3 +1,4 @@
+import { workPoses } from './models-work.js'
 import { gait, paw, plant, arc, envelope } from './models-motion.js'
 import * as T from 'three'
 import { Sculpt, group, sin, cos, PI, ease, tint, blendActions } from './models-mesh.js'
@@ -368,6 +369,7 @@ export function createHuman(index = 0, onRig) {
   const stride = 2.48 * height
   const palm = group(sides[1].elbow, 0, -0.401, 0)
   const apple = new T.Vector3()
+  const work = workPoses(root, hips, spine, head, sides, grip, palm, style)
   const { max } = Math
   let lastCall = 0,
     calledAt = -Infinity
@@ -611,6 +613,7 @@ export function createHuman(index = 0, onRig) {
       weapon.visible = distance < 51 && !(throwing && p > 0.476) && !panic && !dead
       weapon.children[0].castShadow = distance < 15
     }
+    work(action, p, actor, item, weapon, distance)
   }
   root.userData.animate(0)
   root.userData.animate = blendActions(root.userData.animate, [...bones, grip], 0.121)
