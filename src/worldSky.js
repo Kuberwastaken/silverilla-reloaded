@@ -145,6 +145,7 @@ export function makeSky(root,scene,random) {
       cloud.setColorAt(i*7+j,cloudTint.set(0xffffff).lerp(new T.Color(0x99e2ff),Math.min(1,1-(y-cy)/6)*.6))
     }
   }
+  cloud.name='Clouds'
   root.add(cloud)
   const night=new T.Color(0x343270),noon=new T.Color(0xb1effe),dusk=new T.Color(0xff9064)
   const dawn=new T.Color(0xffb17d)
