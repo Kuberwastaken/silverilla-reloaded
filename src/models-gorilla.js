@@ -1,4 +1,14 @@
-import { Vector3, Quaternion } from 'three'
+import { plant, arc, envelope, gait, paw } from './models-motion.js'
+import {
+  Vector3,
+  Quaternion,
+  Sprite,
+  SpriteMaterial,
+  AdditiveBlending,
+  DataTexture,
+  LinearFilter,
+  MeshBasicMaterial,
+} from 'three'
 import { group, Sculpt, PI, sin, cos, ease, max, tint, blendActions } from './models-mesh.js'
 
 const ink = 0x100e17,
@@ -14,7 +24,10 @@ const gum = 0x953440,
 
 function face(body) {
   const head = group(body, 0, 2.55, 1.15)
-  const b = new Sculpt()
+  const b = new Sculpt(),
+    eyes = new Sculpt(),
+    canines = new Sculpt(),
+    brows = []
   // The sagittal crest, temporal muscles and a backward-swept mane.
   b.shape(
     fur,
@@ -58,13 +71,19 @@ function face(body) {
       b.oval(i % 2 ? shadow : dark, s * 0.487, y, 1.163, 0.221, 0.037, 0.084, s * 0.232)
     }
     // Deep-set amber eyes, black pupils and a pinprick of reflected sun.
-    b.oval(0xa6381c, s * 0.394, 0.925, 1.212, 0.127, 0.089, 0.064, s * 0.354)
+    eyes
+      .oval(0xa6381c, s * 0.394, 0.925, 1.212, 0.127, 0.089, 0.064, s * 0.354)
       .oval(0xf88325, s * 0.391, 0.925, 1.24, 0.075, 0.071, 0.048)
       .oval(0x210f0b, s * 0.387, 0.929, 1.266, 0.039, 0.054, 0.031)
       .oval(0xfef8d2, s * 0.371, 0.955, 1.296, 0.018, 0.019, 0.008)
-      .oval(dark, s * 0.422, 1.154, 1.092, 0.493, 0.196, 0.239, s * 0.351, 0, s * 0.226, 12)
-      .oval(skin, s * 0.38, 1.205, 1.172, 0.401, 0.114, 0.192, s * 0.352, 0, s * 0.249, 11)
-      .oval(dark, s * 0.18, 1.247, 1.121, 0.093, 0.279, 0.153, -s * 0.403)
+    const brow = group(head, s * 0.414, 1.166, 1.147)
+    new Sculpt()
+      .oval(shadow, 0, 0, -0.05, 0.55, 0.233, 0.264, s * 0.383, 0, s * 0.22, 12)
+      .oval(skin, -s * 0.036, 0.056, 0.036, 0.438, 0.132, 0.219, s * 0.384, 0, s * 0.263, 11)
+      .oval(dark, s * 0.13, 0.084, -0.041, 0.341, 0.141, 0.249, s * 0.381, 0, s * 0.263, 11)
+      .build(brow)
+    brows.push(brow)
+    b.oval(dark, s * 0.18, 1.247, 1.121, 0.093, 0.279, 0.153, -s * 0.403)
       .oval(shadow, s * 0.113, 1.284, 1.148, 0.036, 0.193, 0.128, -s * 0.354)
       .oval(skin, s * 0.222, 1.33, 1.098, 0.068, 0.178, 0.072, -s * 0.459)
       .oval(fur, s * 0.612, 1.461, 0.726, 0.28, 0.316, 0.312, s * 0.356)
@@ -113,10 +132,10 @@ function face(body) {
         6
       )
     }
-    b.shape(
+    canines.shape(
       tooth,
       [
-        [-0.47, 0.014, 0.014, 1.478, s * 0.394],
+        [-0.522, 0.012, 0.012, 1.468, s * 0.394],
         [-0.343, 0.047, 0.051, 1.51, s * 0.436],
         [-0.112, 0.096, 0.088, 1.527, s * 0.47],
         [0.036, 0.103, 0.106, 1.497, s * 0.475],
@@ -137,6 +156,9 @@ function face(body) {
     )
   }
   b.build(head)
+  const teeth = canines.build(head)
+  const pupils = eyes.build(head)
+  pupils.material = pupils.material.clone()
   const throat = group(head, 0, 0.121, 1.011)
   new Sculpt()
     .oval(ink, 0, -0.573, 0.021, 0.695, 0.861, 0.388, 0, 0, 0, 14)
@@ -166,7 +188,7 @@ function face(body) {
   }
   lower.build(jaw)
   head.scale.set(0.898, 0.884, 0.869)
-  return { head, jaw, throat }
+  return { head, jaw, throat, pupils, teeth, brows }
 }
 
 function torso(body) {
@@ -298,184 +320,391 @@ function beatChest(shoulder, elbow, fist, s, power, beat) {
   fist.rotation.x += power * (0.25 + beat * 0.63)
 }
 
-// Two-bone contact solve in the body's moving frame. Poles bend the
-// elbows outward/back and the knees forward as the silverback changes stance.
-const target = new Vector3(),
-  pole = new Vector3(),
-  axis = new Vector3(),
-  local = new Quaternion()
-function plant(body, a, b, c, x, y, z, poleX, poleZ, power) {
-  if (power <= 0) return
-  const lengthA = -b.position.y,
-    lengthB = -c.position.y
-  local.copy(body.quaternion).invert()
-  target.set(x, y, z).sub(body.position).applyQuaternion(local).sub(a.position)
-  const d = Math.min(target.length(), lengthA + lengthB - 0.002)
-  target.normalize()
-  pole.set(poleX, 0, poleZ).applyQuaternion(local)
-  pole.addScaledVector(target, -target.dot(pole)).normalize()
-  const projection = (d * d + lengthA * lengthA - lengthB * lengthB) / (2 * d)
-  axis
-    .copy(target)
-    .multiplyScalar(projection)
-    .addScaledVector(pole, Math.sqrt(max(0, lengthA * lengthA - projection * projection)))
-  lower.setFromUnitVectors(down, target.multiplyScalar(d).sub(axis).normalize())
-  upper.setFromUnitVectors(down, axis.normalize())
-  a.quaternion.slerp(upper, power)
-  b.quaternion.slerp(aimRotation.copy(upper).invert().multiply(lower), power)
-  c.quaternion.slerp(lower.invert().multiply(local), power)
+// Separate materials keep the boss's firelight off all other contestants.
+// The glowing pupils are actual geometry. Their soft halo is depth tested,
+// so it can't be seen through the back of the head or terrain.
+function firelight(body, { head, pupils, teeth, brows }, limbs) {
+  const coat = body.children[0].material.clone()
+  body.traverse((o) => {
+    if (o.isMesh && o !== pupils && o !== teeth && o.parent !== head && o.parent.parent !== head)
+      o.material = coat
+  })
+  const data = new Uint8Array(32 * 32 * 4)
+  for (let i = 0; i < 32 * 32; i++) {
+    const x = ((i % 32) - 15.5) / 16,
+      y = ((i >> 5) - 15.5) / 16
+    const v = Math.max(0, 1 - Math.hypot(x, y))
+    data.set([255, 201 * v, 63 * v, 255 * v ** 2], i * 4)
+  }
+  const map = new DataTexture(data, 32, 32)
+  map.magFilter = LinearFilter
+  map.needsUpdate = true
+  const glow = new SpriteMaterial({ map, blending: AdditiveBlending, color: 0xff7834, depthWrite: false })
+  glow.addEventListener('dispose', () => map.dispose())
+  const halos = []
+  const streaks = []
+  const ember = new MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+  })
+  for (const { s, shoulder, elbow } of limbs) {
+    const halo = new Sprite(glow)
+    halo.position.set(s * 0.394, 0.924, 1.332)
+    head.add(halo)
+    halos.push(halo)
+    for (const [parent, radius, y] of [
+      [shoulder, 0.955, 0.14],
+      [elbow, 0.757, -0.467],
+    ]) {
+      const b = new Sculpt()
+      for (let i = 0; i < 32; i++) {
+        const a = ((i + 0.42 * b.rand()) * PI) / 16
+        const dx = sin(a) * radius,
+          dz = cos(a) * radius
+        const j = y + b.rand() * 0.51
+        const k = 1.04 + b.rand() * 0.23
+        b.shard(
+          i % 2 ? 0xf83a09 : 0xff8927,
+          [dx * 0.88, j, dz * 0.88],
+          [dx * k, j - 0.56 - b.rand() * 0.64, dz * k],
+          0.063,
+          0.084,
+          3
+        )
+      }
+      const m = b.build(parent)
+      m.material = ember
+      m.castShadow = m.receiveShadow = false
+      streaks.push(m)
+    }
+  }
+  return (t, fury, threat, roar, hit, dead) => {
+    const pulse = 0.84 + 0.09 * sin(t * 11) + 0.07 * sin(t * 19.5)
+    const heat = fury * pulse,
+      alert = threat * (1 - dead)
+    const intensity = 0.26 + 0.21 * roar + 0.55 * alert + heat
+    pupils.material.emissive.setRGB(0.027 + 0.13 * alert + 1.73 * heat, 0.004 + 0.22 * heat, 0.006 * heat)
+    glow.opacity = intensity * (1 - dead)
+    for (const halo of halos) halo.scale.set(1.05 + 0.31 * alert + heat, 0.48 + 0.74 * heat, 1)
+    for (let i = 0; i < 2; i++) {
+      const brow = brows[i]
+      brow.rotation.z =
+        (2 * i - 1) * (0.012 + 0.031 * roar + 0.071 * alert - 0.1 * hit + 0.018 * sin(t * 4 + i))
+      brow.position.y = 1.169 - 0.036 * alert + 0.025 * roar + 0.038 * hit
+    }
+    teeth.scale.y = 1 + 0.13 * alert + 0.26 * fury
+    coat.emissive.setRGB(0.105 * heat + 0.154 * hit, 0.004 * heat + 0.026 * hit, 0.007 * heat + 0.009 * hit)
+    coat.color.setRGB(1 + 0.29 * fury, 1 - 0.51 * fury, 1 - 0.5 * fury)
+    ember.opacity = heat * 0.92
+    for (const mesh of streaks) mesh.visible = fury > 0.015
+  }
 }
-const aimRotation = new Quaternion()
 
 export function createGorilla() {
   const root = group(),
-    body = group(root, 0, 1.654, -0.521)
+    body = group(root)
   root.scale.setScalar(1.58)
   torso(body)
-  const { head, jaw, throat } = face(body)
+  const features = face(body)
+  const { head, jaw, throat } = features
+  const chest = body.children[0]
   const limbs = [limb(body, -1), limb(body, 1)]
   limbs[0].fist.name = 'throwGrip'
-  root.userData.animate = function (t, action = 'idle', phase = 0, speed = 0) {
-    const hero = action === 'hero',
-      running = action === 'run'
-    const p = phase,
-      arch = sin(p * PI),
-      breath = sin(t * 2.67)
-    const drum = action === 'drum' ? ease(p, 0, 0.242) * ease(p, 1, 0.791) : 0
-    const roar = hero
-      ? 0.92 + 0.075 * sin(t * 4.6)
-      : drum
-        ? drum * (0.86 + 0.134 * cos(p * PI * 14))
-        : action === 'roar'
-          ? ease(p, 0, 0.2) * ease(p, 1, 0.72)
-          : 0
-    const jump = action === 'jump' ? arch : 0,
-      hurt = action === 'hurt' ? arch : 0,
-      dead = action === 'dead' ? ease(p, 0, 0.81) : 0
-    const swing =
-      action === 'attack' ? ease(p, 0, 0.29) - 2.25 * ease(p, 0.29, 0.55) + 1.25 * ease(p, 0.55, 1) : 0
-    const launch = action === 'throw' ? ease(p, 0, 0.32) * ease(p, 0.755, 0.45) : 0
-    const raise = action === 'slam' ? ease(p, 0, 0.357) * ease(p, 0.64, 0.444) : 0
-    const land = action === 'slam' ? ease(p, 0.485, 0.644) * ease(p, 1, 0.774) : 0
-    const pound = drum * ease(p, 0.123, 0.257) * ease(p, 0.876, 0.758)
-    // The heavy strikes at .29, .51 and .73 release the combat waves.
+  for (const limb of limbs) {
+    limb.front = paw()
+    limb.back = paw()
+  }
+  const light = firelight(body, features, limbs)
+  const walk = gait()
+  let aggression = 0,
+    requested = 0,
+    previousAction,
+    lastLand = -Infinity,
+    recoil = 0
+  root.userData.rage = (level) => {
+    requested = Math.min(1, max(0, level))
+  }
+  root.userData.animate = (t, action = 'idle', phase = 0, speed = 0, distance = 0, actor) => {
+    const p = phase
+    const stride = 6.45
+    const moving = action === 'run'
+    const motion = walk.advance(t, actor, moving ? max(0.38, speed) : 0, stride, 8.4)
+    const dt = motion.dt,
+      run = motion.run,
+      cycle = motion.step * 2 * PI
+    const dead = action === 'dead' ? ease(p, 0.04, 0.83) : 0
+    const rage = Math.max(requested, actor?.raging ? 1 : 0) * (1 - dead)
+    aggression += (rage - aggression) * (dt ? 1 - Math.exp(-dt * 9) : 1)
+    const threat = max(aggression, actor?.rage || 0)
+    const hit = motion.damage,
+      flinch = hit * hit
+    const breath = sin(t * 3.1) + 0.37 * sin(t * 5.1) + 0.24 * aggression * sin(t * 11)
+    const drum = action === 'drum' ? envelope(p, 0, 0.241, 0.77, 1) : 0
+    const pound = drum * envelope(p, 0.106, 0.25, 0.763, 0.879)
+    // Every second blow launches the expanding rings in the simulation.
     const rhythm = ((p - 0.235) * PI) / 0.11
-    const stride = running ? max(0.28, speed) : 0,
-      cycle = t * 6.11
-    const stand = max(drum, raise, launch * 0.823)
+    const thud = sin(rhythm) ** 8 * pound
+    const charge = actor?.telegraph?.type === 'charge'
+    const roar =
+      action === 'hero'
+        ? 0.92 + 0.075 * sin(t * 4.6)
+        : action === 'roar'
+          ? envelope(p, 0, 0.157, 0.69, 0.966) * (1 - 0.115 * arc(p, 0.317, 0.487, 0.605))
+          : drum * (0.83 + 0.145 * cos(p * PI * 14))
+    // Crouch before the 18% takeoff cue. Gather the hips to the chest at
+    // the apex and lead the descent with the entire weight of both fists.
+    const leap = action === 'jump'
+    const coil = leap ? arc(p, 0, 0.132, 0.217) : 0
+    const airborne = leap ? envelope(p, 0.151, 0.262, 0.887, 0.998) : 0
+    const apex = leap ? arc(p, 0.211, 0.598, 0.928) : 0
+    const dive = leap ? envelope(p, 0.624, 0.891, 0.935, 1) : 0
+    const push = leap ? arc(p, 0.144, 0.227, 0.414) : 0
+    if (previousAction === 'jump' && !leap) lastLand = t
+    previousAction = action
+    // The simulation may leave phase=1 during cooldown, so trigger the
+    // compression on the contact edge rather than integrating by frame.
+    if (leap && p >= 0.99 && t - lastLand > 0.8) lastLand = t
+    const touchdown = leap ? ease(p, 0.921, 0.994) : 0
+    const quake = Math.max(touchdown, ease(t - lastLand, 0.36, 0.06))
+    const bounce = arc(t - lastLand, 0.118, 0.372, 0.64)
+    const slam = action === 'slam',
+      throwing = action === 'throw'
+    const raise = slam ? envelope(p, 0, 0.349, 0.439, 0.638) : 0
+    const land = slam ? envelope(p, 0.498, 0.655, 0.704, 0.967) : 0
+    const toss = throwing ? envelope(p, 0, 0.32, 0.392, 0.644) : 0
+    const release = throwing ? arc(p, 0.413, 0.586, 0.902) : 0
+    const attacking = action === 'attack'
+    const wind = attacking ? arc(p, 0, 0.28, 0.47) : 0
+    const strike = attacking ? arc(p, 0.279, 0.523, 0.963) : 0
+    const follow = attacking ? arc(p, 0.441, 0.661, 0.943) : 0
+    const pressure = charge ? ease(p, 0.05, 0.94) : 0
+    recoil += (flinch - recoil) * (dt ? 1 - Math.exp(-dt * 31) : 1)
+    const stagger = max(recoil * 0.55, action === 'hurt' ? sin(p * PI) : 0)
+    const stand = max(drum, raise, toss * 0.875)
+    const crush = max(land, quake)
+    const pelvisWave = cos(2 * cycle - 0.39) * run
+    const headLag = sin(2 * cycle - 0.933) * run
     const tilt =
-      0.613 -
-      0.814 * stand +
-      0.018 * breath +
-      0.062 * stride -
-      0.082 * roar +
-      0.215 * land -
-      0.106 * hurt -
-      0.471 * jump -
-      2.251 * dead
+      0.63 -
+      0.832 * stand +
+      0.024 * breath +
+      0.068 * run -
+      0.116 * roar +
+      0.222 * crush -
+      0.166 * stagger -
+      0.44 * airborne -
+      0.392 * push +
+      0.41 * dive +
+      0.165 * coil +
+      0.093 * pressure +
+      0.144 * strike +
+      0.126 * release +
+      0.075 * pelvisWave +
+      0.052 * thud -
+      0.111 * bounce -
+      2.24 * dead
     body.position.set(
-      0,
-      2.087 + 0.039 * breath + 0.117 * stride * cos(2 * cycle) + 0.182 * stand - 0.396 * land - 0.932 * dead,
-      -1.085 + 0.684 * stand
+      -0.19 * run * sin(cycle + 0.2) - 0.17 * wind + 0.28 * strike + 0.084 * pound * sin(rhythm),
+      2.078 +
+        0.057 * breath +
+        0.146 * pelvisWave +
+        0.185 * stand -
+        0.528 * crush -
+        0.7 * coil +
+        0.342 * push -
+        0.285 * pressure -
+        0.197 * strike -
+        0.069 * thud +
+        0.171 * bounce -
+        0.946 * dead,
+      -1.085 +
+        0.699 * stand +
+        0.411 * strike +
+        0.257 * crush -
+        0.386 * coil -
+        0.235 * pressure +
+        0.132 * roar -
+        0.097 * recoil
     )
     body.rotation.set(
       tilt,
-      -0.44 * swing + 0.139 * stride * cos(cycle) - 0.33 * launch,
-      0.064 * stride * sin(cycle) + 0.106 * hurt + 0.068 * pound * sin(rhythm)
+      -0.659 * wind +
+        0.645 * strike +
+        0.24 * follow +
+        0.19 * run * cos(cycle) -
+        0.425 * toss +
+        0.415 * release +
+        0.136 * thud * sin(rhythm) +
+        0.154 * stagger * motion.hitSide,
+      0.116 * run * sin(cycle) +
+        0.121 * stagger +
+        0.091 * pound * sin(rhythm) +
+        0.195 * wind -
+        0.21 * strike +
+        0.132 * airborne -
+        0.073 * motion.turn
     )
+    chest.scale.x = 1 + 0.036 * breath + 0.084 * roar + 0.04 * aggression - 0.064 * thud
+    chest.scale.z = 1 + 0.044 * breath + 0.053 * roar - 0.119 * thud
+    // Keep the eyes locked on the selected contestant, including on the dive.
+    const target = actor?.target
+    const range = target ? Math.hypot(target.x - actor.x, target.z - actor.z) : 34
+    const hunt = target
+      ? Math.min(0.546, Math.atan2(actor.y + 4.291 - target.y, Math.max(3, range - 1.45)))
+      : 0
+    const scan = target ? 0.044 : 0.19
     head.rotation.set(
       -tilt * (1 - dead) +
-        0.122 +
-        0.017 * breath -
-        0.111 * roar +
-        0.048 * roar * sin(t * 8) -
-        0.214 * hurt +
-        0.281 * land +
-        0.147 * jump +
-        0.157 * stand,
-      0.076 * cos(t * 1.9) - 0.057 * stride * cos(cycle) + 0.296 * swing,
-      0.031 * sin(t * 4) * roar - 0.084 * hurt
+        0.117 +
+        0.034 * breath -
+        0.109 * roar +
+        0.066 * roar * sin(t * 9) -
+        0.284 * stagger +
+        0.262 * crush +
+        0.119 * stand +
+        0.057 * headLag +
+        0.213 * dive +
+        0.14 * coil +
+        0.085 * pressure +
+        Math.max(0, hunt) * 0.76,
+      scan * cos(t * 1.86) + 0.072 * sin(t * 3.927) - body.rotation.y * 0.63 + 0.051 * thud,
+      0.062 * sin(t * 4) * roar -
+        0.157 * stagger * motion.hitSide -
+        0.059 * run * sin(cycle - 0.54) +
+        0.051 * hit
     )
-    const open =
-      0.09 +
-      0.021 * breath +
-      0.998 * roar +
-      0.438 * raise +
-      0.54 * jump +
-      0.556 * hurt +
-      0.341 * Math.abs(swing) +
-      0.242 * stride
-    jaw.rotation.x = 0.48 * open
-    jaw.position.y = 0.01 - 0.542 * open
-    jaw.position.z = 0.622 + 0.293 * open
+    head.position.z = 1.15 + 0.144 * roar + 0.123 * strike - 0.138 * recoil + 0.069 * sin(cycle) * run
+    head.position.y = 2.55 + 0.063 * breath - 0.065 * thud - 0.056 * pelvisWave
+    const open = Math.min(
+      1.14,
+      0.075 +
+        0.024 * breath +
+        0.94 * roar +
+        0.48 * raise +
+        0.71 * airborne +
+        0.481 * stagger +
+        0.497 * strike +
+        0.242 * run +
+        0.236 * aggression +
+        0.083 * thud +
+        0.025 * sin(t * 21)
+    )
+    jaw.rotation.x = 0.483 * open
+    jaw.position.set(0.048 * stagger * motion.hitSide, 0.01 - 0.541 * open, 0.622 + 0.293 * open)
     throat.scale.y = 0.22 + 0.728 * sin(open)
-    for (const { s, shoulder, elbow, fist, hip, knee, foot } of limbs) {
-      const step = sin(cycle) * stride * s,
-        lift = cos(cycle) * stride * s
-      const hit = s < 0 ? swing : 0,
-        toss = s < 0 ? launch : 0
+    light(t, aggression, threat, roar, flinch, dead)
+    for (const limb of limbs) {
+      const { s, shoulder, elbow, fist, hip, knee, foot } = limb
+      const step = sin(cycle) * run * s
+      const attackArm = s < 0
+      const swing = attackArm ? wind - strike : 0
+      const pitching = attackArm ? toss : 0
+      const pitchEnd = attackArm ? release : 0
+      shoulder.position.set(
+        s * (1.674 + 0.092 * aggression),
+        2.196 + 0.165 * step + 0.125 * raise + 0.051 * breath,
+        0.666 - 0.3 * step + 0.24 * thud - 0.241 * wind * s
+      )
+      const hand = limb.front.step(motion.step + (s < 0 ? 0.5 : 0), 0.418)
+      const toes = limb.back.step(motion.step + (s > 0 ? 0.5 : 0) + 0.094, 0.386)
+      const lope = (run * stride) / 1.58
+      const knuckleLift = hand.lift * run
+      const free = max(stand, airborne, stagger, dead, Math.abs(swing), pitchEnd, attackArm ? follow : 0)
       shoulder.rotation.set(
         -tilt * (1 - dead) -
-          0.12 +
-          0.683 * step -
-          0.74 * jump +
-          0.188 * roar -
-          0.29 * hurt -
-          2.57 * (raise + toss) -
-          0.35 * land +
-          0.793 * hit -
-          0.46 * dead,
-        s * (0.14 - 0.47 * hit),
+          0.18 +
+          0.72 * step +
+          0.169 * roar -
+          0.36 * stagger -
+          2.64 * (raise + pitching) -
+          1.74 * pitchEnd +
+          0.6 * swing -
+          0.461 * dead -
+          0.655 * airborne -
+          1.47 * apex -
+          0.773 * dive -
+          0.53 * follow,
+        s * (0.136 - 0.417 * swing + 0.14 * airborne + 0.245 * pitchEnd),
         s *
-          (0.371 +
-            0.029 * breath +
-            0.143 * step +
-            0.287 * roar +
-            0.065 * roar * sin(t * 5) +
-            0.363 * jump +
-            0.188 * raise +
-            0.868 * dead)
+          (0.328 +
+            0.044 * breath +
+            0.151 * step +
+            0.227 * roar +
+            0.073 * roar * sin(t * 5) +
+            0.473 * airborne +
+            0.311 * apex +
+            0.133 * raise +
+            0.823 * dead +
+            0.461 * swing)
       )
       elbow.rotation.set(
-        -0.466 - 0.25 * step - 0.356 * roar - 0.71 * (raise + toss) + 0.24 * land + 0.27 * hit - 0.51 * jump,
+        -0.48 -
+          0.257 * step -
+          0.269 * roar -
+          0.68 * (raise + pitching) +
+          0.484 * pitchEnd +
+          0.156 * swing -
+          0.653 * apex +
+          0.291 * dive,
         0,
-        -s * (0.47 + 0.053 * breath + 0.118 * roar)
+        -s * (0.432 + 0.096 * breath + 0.149 * roar + 0.29 * follow)
       )
-      fist.rotation.set(0.354 + 0.221 * step + 0.247 * roar - 0.38 * raise, 0, 0)
-      const free = max(stand, jump, hurt, dead, Math.abs(hit))
+      fist.rotation.set(
+        0.35 + 0.221 * step + 0.22 * roar - 0.318 * raise + 0.39 * apex - 0.38 * dive,
+        0.19 * s * airborne,
+        0
+      )
       plant(
         body,
         shoulder,
         elbow,
         fist,
-        s * 2.084,
-        0.682 + 0.617 * max(0, lift),
-        1.766 + 1.001 * step,
+        s * (2.084 + 0.282 * knuckleLift + 0.207 * crush) + hand.shift * lope * motion.x,
+        0.682 + 0.826 * knuckleLift,
+        1.742 + hand.shift * lope * motion.z + 0.554 * crush - 0.269 * coil,
         s,
         -0.71,
         1 - free
       )
-      if (pound > 0) beatChest(shoulder, elbow, fist, s, pound, ease(s * sin(rhythm), -0.87, 0.973))
-      hip.rotation.set(-tilt * (1 - dead) - 0.463 - 0.684 * step - 0.84 * jump - 0.316 * land, 0, s * 0.102)
-      knee.rotation.set(0.834 + 0.53 * max(step, 0) + 1.016 * jump + 0.447 * land - 0.622 * dead, 0, 0)
-      foot.rotation.set(-0.328, 0, 0)
+      fist.rotation.x += hand.roll * run * 0.671
+      if (pound > 0) beatChest(shoulder, elbow, fist, s, pound, ease(s * sin(rhythm), -0.75, 0.988))
+      hip.rotation.set(
+        -tilt * (1 - dead) -
+          0.463 -
+          0.66 * step -
+          0.48 * airborne -
+          1.029 * apex +
+          0.36 * push -
+          0.324 * crush,
+        0,
+        s * (0.102 + 0.219 * apex)
+      )
+      knee.rotation.set(
+        0.834 + 0.53 * max(step, 0) + 1.152 * apex + 0.285 * airborne + 0.461 * crush - 0.622 * dead,
+        0,
+        0
+      )
+      foot.rotation.set(-0.32 - 0.45 * airborne, 0, 0)
       plant(
         body,
         hip,
         knee,
         foot,
-        s * 0.948,
-        0.244 + 0.382 * max(0, -lift),
-        -1.369 + 0.574 * stand - 0.852 * step,
+        s * 0.946 + toes.shift * lope * motion.x,
+        0.244 + 0.556 * toes.lift * run,
+        -1.352 + 0.552 * stand + toes.shift * lope * motion.z,
         s * 0.23,
         1,
-        1 - max(dead, jump)
+        1 - max(dead, airborne)
       )
+      foot.rotation.x += toes.roll * run * 0.55
     }
   }
   root.userData.animate(0)
   const joints = [body, head, jaw]
   for (const limb of limbs) joints.push(limb.shoulder, limb.elbow, limb.fist, limb.hip, limb.knee, limb.foot)
-  root.userData.animate = blendActions(root.userData.animate, joints, 0.119)
+  root.userData.animate = blendActions(root.userData.animate, joints, 0.126)
   return root
 }
