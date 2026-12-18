@@ -157,7 +157,11 @@ let shot = 0,
   shotTime = 0,
   spoken = 0,
   face = ''
-const frames = { closed: '/mc.png', open: '/mo.png', tongue: '/to.png' }
+const frames = {
+  closed: `${import.meta.env.BASE_URL}mc.png`,
+  open: `${import.meta.env.BASE_URL}mo.png`,
+  tongue: `${import.meta.env.BASE_URL}to.png`,
+}
 function portraitFrame(next) {
   if (face === next) return
   face = next

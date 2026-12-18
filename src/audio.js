@@ -4,10 +4,10 @@ export function soundSystem(options) {
   // Reuse the same unlocked media element on touch browsers. Stream the
   // current score rather than retaining four fully decoded PCM buffers.
   const tracks = {
-    menu: ['/game-menu.mp3', 0.55],
-    island: ['/game-island.mp3', 0.39],
-    chase: ['/game-chase.mp3', 0.68],
-    end: ['/game-end.mp3', 0.55],
+    menu: [`${import.meta.env.BASE_URL}game-menu.mp3`, 0.55],
+    island: [`${import.meta.env.BASE_URL}game-island.mp3`, 0.39],
+    chase: [`${import.meta.env.BASE_URL}game-chase.mp3`, 0.68],
+    end: [`${import.meta.env.BASE_URL}game-end.mp3`, 0.55],
   }
   const music = new Audio(tracks.menu[0])
   let ctx,
@@ -18,7 +18,7 @@ export function soundSystem(options) {
     current = 'menu',
     paused = false,
     output
-  const asset = fetch('/island-fx.mp3')
+  const asset = fetch(`${import.meta.env.BASE_URL}island-fx.mp3`)
     .then((r) => r.arrayBuffer())
     .catch(() => null)
   const next = takePicker()

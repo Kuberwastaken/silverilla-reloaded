@@ -367,7 +367,8 @@ export function createHud(p) {
     if (t >= until) $('radio').hidden = true
     else if (talkFrame !== Math.floor(t * 7)) {
       talkFrame = Math.floor(t * 7)
-      $('radio').querySelector('img').src = talkFrame % 2 ? '/mc.png' : '/mo.png'
+      $('radio').querySelector('img').src =
+        talkFrame % 2 ? `${import.meta.env.BASE_URL}mc.png` : `${import.meta.env.BASE_URL}mo.png`
     }
     $('hurt').style.opacity = pain
     $('vignette').style.opacity = 0.28 + 0.58 * (1 - daylight)

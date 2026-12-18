@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/portable.mjs",
+    "build:pages": "npm run build && vite build --base=/silverilla-reloaded/ --outDir dist/pages && node scripts/pages.mjs",
     "preview": "vite preview",
     "test": "node --test",
     "test:browser": "node scripts/browser.mjs"
