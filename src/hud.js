@@ -70,12 +70,28 @@ function makeMap(world) {
       ctx.arc(w.x, w.z, w.r, 0, 2 * Math.PI)
       ctx.stroke()
     }
-    if (boss.hp > 0) {
-      ctx.fillStyle = '#ff39277e'
+    const pin=$('gorillaPin')
+    show(pin,boss.hp>0)
+    if(boss.hp>0){
+      const dx=boss.x-p.x,dz=boss.z-p.z
+      // Displace the face from the player's arrow when they are close.
+      // A leader line connects its badge to the exact location.
+      const d=Math.hypot(dx,dz)||1
+      const offset=Math.max(0,48-d)
+      const px=boss.x+dx/d*offset,pz=boss.z+dz/d*offset
+      const fit=Math.max(1,Math.hypot(px,pz)/(escapeRadius-21))
+      const x=px/fit,z=pz/fit
+      pin.style.left=(50+50*x/escapeRadius)+'%'
+      pin.style.top=(50+50*z/escapeRadius)+'%'
+      pin.classList.toggle('hot',boss.raging)
       ctx.beginPath()
-      ctx.arc(boss.x, boss.z, 11 + 3 * Math.sin(t * 5), 0, Math.PI * 2)
-      ctx.fill()
-      dot(boss, 8, '#ff2a28')
+      ctx.moveTo(boss.x,boss.z);ctx.lineTo(x,z)
+      ctx.strokeStyle='#411320';ctx.lineWidth=6;ctx.stroke()
+      ctx.strokeStyle='#ff7c43';ctx.lineWidth=3;ctx.stroke()
+      dot(boss,4,'#ff493a')
+      ctx.beginPath()
+      ctx.moveTo(p.x,p.z);ctx.lineTo(boss.x,boss.z)
+      ctx.setLineDash([4,7]);ctx.lineWidth=2.6;ctx.strokeStyle='#fff8bfcd';ctx.stroke();ctx.setLineDash([])
     }
     ctx.save()
     ctx.translate(p.x, p.z)
@@ -102,8 +118,13 @@ export function createHud(p) {
   const handIcons = ['wood', 'rock', 'berry', 'heart', 'man']
   for (const key of handIcons) document.querySelector('#hud [data-icon=' + key + ']').innerHTML = sprite(key)
   $('hud').classList.remove('vanish')
+  $('resources').querySelector('[data-icon=rock]').innerHTML=sprite('stone')
   $('ironIcon').innerHTML = sprite('iron')
   $('bossFace').innerHTML = sprite('gorilla')
+  $('gorillaPin').innerHTML=sprite('gorilla')
+  $('radar').classList.remove('zoomed')
+  const mapBtn=$('radar').querySelector('button')
+  mapBtn.setAttribute('aria-expanded','false');mapBtn.setAttribute('aria-label','Expand map')
   $('notices').replaceChildren()
   $('radio').hidden = true
   $('numbers').replaceChildren()
@@ -199,7 +220,13 @@ export function createHud(p) {
     const boss = battle.boss
     $('boss').classList.toggle('enraged', !!boss.raging)
     $('rageFill').style.width = 100 * boss.rage + '%'
-    set('bossTitle', boss.raging ? 'RAGE  ' + Math.ceil(boss.rageLeft) + 's' : 'GORILLA')
+    const amount=Math.round(boss.rage*100)
+    $('rageMeter').setAttribute('aria-valuenow',amount)
+    set('rageValue',boss.raging?Math.ceil(boss.rageLeft)+'s':amount+'%')
+    const dx=boss.x-p.x,dz=boss.z-p.z
+    set('bossTitle',boss.raging?'GORILLA ×'+Math.round(boss.size||1):'GORILLA')
+    set('distance',Math.round(Math.hypot(dx,dz))+'m')
+    $('direction').style.transform='rotate('+(Math.atan2(dx,-dz)+p.yaw)+'rad)'
     $('dashFill').style.transform = 'scaleX(' + Math.max(0, 1 - (p.dashCool || 0) / 1.45) + ')'
     $('dash').classList.toggle('charging', p.dashCool > 0 || p.exhausted || p.stamina < dashCost)
     $('dashGauge').classList.toggle('waiting', p.exhausted || p.stamina < dashCost)

@@ -1,7 +1,7 @@
 import nipplejs from 'nipplejs'
 
 const keys = {
-  KeyE: 'craft',
+  KeyM:'map',KeyE: 'craft',
   KeyF: 'use',
   KeyQ: 'heal',
   KeyT: 'torch',

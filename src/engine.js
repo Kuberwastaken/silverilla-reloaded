@@ -195,7 +195,14 @@ export function createEngine(canvas, settings) {
       handSky.color.copy(hemi.color)
       handSun.color.copy(hasTorch ? warm : sunLight.color)
       handSun.intensity = hasTorch ? 2.9 * flicker : sunLight.intensity
-      scene.fog.density = 0.0039 + (1 - daylight) ** 3 * (hasTorch ? 0.027 : 0.057)
+      const boss=battle.boss
+      const reveal=boss.telegraph?.reveal?1:boss.sightTime!=null?1-smooth(3,7,t-boss.sightTime):0
+      scene.fog.density = 0.0039 + (1-daylight)**3 * (hasTorch ? .027 : .057)*(1-reveal*.89)
+      if(reveal>.2&&!boss.engaged&&!player.boat)world.clearSight(camera.position,{
+        x:boss.x+Math.sin(boss.yaw)*3*(boss.size||1),
+        y:boss.y+5.4*(boss.size||1)-4.85,
+        z:boss.z+Math.cos(boss.yaw)*3*(boss.size||1)
+      })
     } else {
       lamp.intensity = 0
       scene.fog.density = 0.0041
@@ -229,18 +236,19 @@ export function createEngine(canvas, settings) {
     const wide = smooth(3, 13, t) * (1 - smooth(31, 43, t))
     const aerial = smooth(13, 23, t) * (1 - smooth(24, 32, t))
     const theta = 0.22 - elapsed * 0.151
-    const radius = (portrait ? 18 : 14.85) + wide * 7 + aerial * 59
+    const size=b.size||1
+    const radius = (portrait ? 18 : 14.85)*size + wide * 7 + aerial * 59
     const x = sin(theta),
       z = cos(theta)
     const jump = Math.max(0, b.y - world.height(b.x, b.z))
     center.lerp(focus.set(b.x, b.y - jump * 0.36, b.z), 1 - Math.exp(-dt * 8))
     const floor = world.height(center.x, center.z) + jump * 0.29
-    const high = mix(4.65, 9.3, wide) + aerial * 34
+    const high = mix(4.65, 9.3, wide)*size + aerial * 34
     // Keep the camera and the segment to the subject above the new ridges.
     let py = floor + high
     for (let d = radius; d > radius * 0.18; d -= 1.6) {
       const terrain = world.height(center.x + x * d, center.z + z * d) + 2.65
-      const eye = center.y + 4.1
+      const eye = center.y + 4.1*size
       py = max(py, eye + ((terrain - eye) * radius) / d)
     }
     const safe = world.height(center.x + x * radius, center.z + z * radius) + 2.1
@@ -255,7 +263,7 @@ export function createEngine(canvas, settings) {
     camera.fov = fov
     camera.updateProjectionMatrix()
     focus.copy(center)
-    focus.y += portrait ? 4.8 : 4.85 + aerial * 3
+    focus.y += (portrait ? 4.8 : 4.85)*size + aerial * 3
     side.subVectors(focus, camera.position).cross(up).normalize()
     if (!portrait)
       focus.addScaledVector(
@@ -284,9 +292,10 @@ export function createEngine(canvas, settings) {
     } else if (shot === 1) {
       if (previousShot !== 1) shotAngle = b.yaw
       const angle = shotAngle + 0.39 - t * 0.13
-      camera.position.set(b.x + sin(angle) * 17, b.y + 3.7, b.z + cos(angle) * 17)
+      const size=b.size||1
+      camera.position.set(b.x + sin(angle) * 17*size, b.y + 3.7*size, b.z + cos(angle) * 17*size)
       camera.position.y = max(camera.position.y, world.height(camera.position.x, camera.position.z) + 2)
-      camera.lookAt(b.x, b.y + 3.25, b.z)
+      camera.lookAt(b.x, b.y + 3.25*size, b.z)
     } else {
       const angle = 0.82 - 0.08 * min(4, t)
       camera.position.set(v.x + sin(angle) * 85, v.y + 26, v.z + cos(angle) * 83)

@@ -226,3 +226,43 @@
     top: calc(var(--safeT) + 5.2em);
   }
 }
+
+/* The arrow next to the range is camera-relative. The island chart is north-up. */
+#boss{padding:.16em .56em .22em 3.18em}
+#bossFace{width:3.15em;height:3.15em;left:0}
+#bossInfo,#rageMeter,.tracker{display:flex;align-items:center;gap:.35em;line-height:1}
+#bossInfo{justify-content:space-between}
+#bossTitle{letter-spacing:.02em}
+.tracker{font-size:.81em;letter-spacing:0;color:#ffedbc;gap:.21em}
+#direction{color:#ffbc53;width:.79em;height:.79em;filter:drop-shadow(0 1px 1px #181102)}
+#rageMeter{color:#ffe198;letter-spacing:.04em;font-size:.83em;margin-top:.1em}
+#rageMeter .bar{flex:1;height:.48em;margin:0;border:1px solid #120c26;}
+#rageFill{position:static;max-width:none;border-radius:0;transition:width .1s linear;background:linear-gradient(90deg,#ffc132 0%,#ff7c19 67%,#ff4b2d)}
+.enraged #rageFill{background:linear-gradient(90deg,#ff2933,#ff8b31,#fff49e)}
+.enraged #rageValue,.enraged #bossTitle{color:#fff1a6}
+#mission{top:calc(var(--safeT) + 3.61em)}
+#radar .mapArea{position:absolute;inset:3px;pointer-events:none}
+#gorillaPin{position:absolute;transform:translate(-50%,-50%);width:22%;height:22%;min-height:21px;min-width:21px;border:2px solid #ffd780;outline:2px solid #6c1126;border-radius:50%;background:#e34729;box-shadow:0 0 0 4px #ff523361,0 1px 6px #170c16;}
+#gorillaPin svg{width:115%;height:115%;margin:-7.5%}
+#gorillaPin.hot{animation:mapRage .56s infinite alternate}
+@keyframes mapRage{from{box-shadow:0 0 0 2px #ff7138}to{box-shadow:0 0 0 7px #ff2e3988;filter:brightness(1.32)}}
+#radar button{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
+#radar button:focus-visible{outline-color:#ffca4f}
+#hud #radar.zoomed{width:min(52vw,65dvh);right:var(--safeR);bottom:auto;top:52%;transform:translateY(-50%);z-index:4}
+#radar.zoomed #gorillaPin{width:13%;height:13%}
+@media(max-width:930px){
+ #boss{width:32vw;padding-left:2.74em;padding-right:.32em}
+ #bossFace{width:2.6em;height:2.6em}
+ #bossInfo{letter-spacing:0}
+ #rageMeter{font-size:.85em}
+ #mission{top:calc(var(--safeT) + 3.72em)}
+ .mobile[data-mode=play] #unlock{top:calc(var(--safeT) + 5em)}
+}
+@media(max-width:690px){
+ #boss{width:33vw}
+ #bossInfo{font-size:.91em}
+ #bossTitle{letter-spacing:0}
+ #bossFace{width:2.36em;height:2.36em}
+ .mobile #mission{font-size:13px;top:calc(var(--safeT) + 3.36em)}
+ .mobile[data-mode=play] #unlock{top:calc(var(--safeT) + 4.75em)}
+}

@@ -22,6 +22,9 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
     crouch = 0,
     stride = 0,
     kick = 0
+  // Ease the lens up as the giant lands for the first time. Any look input
+  // gives the player immediate control of the framing again.
+  let glance=0,glanceZoom=0,lookedAway=false
   let jumpBuffer = 0,
     coyote = 0.115,
     dash = 0,
@@ -110,10 +113,11 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
         if (hypot(p.x, p.z) >= radius) finish('Sea escape', true)
         continue
       }
-      if (dist(boss, p) < 3.53 && boss.y - p.y < 2.55 && boss.hp > 0) {
+      const clearance=3.53*(boss.size||1)
+      if (dist(boss, p) < clearance && boss.y - p.y < 2.55 && boss.hp > 0) {
         const a = atan2(p.x - boss.x, p.z - boss.z)
-        p.x = boss.x + 3.53 * sin(a)
-        p.z = boss.z + 3.53 * cos(a)
+        p.x = boss.x + clearance * sin(a)
+        p.z = boss.z + clearance * cos(a)
       }
       const bound = max(1, hypot(p.x, p.z) / 146)
       p.x /= bound
@@ -216,13 +220,28 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
       p.y + 1.62 + lag + (settings.motion ? bob - crouch : 0) + jiggle * 0.18 * sin(t * 48),
       p.z
     )
+    const firstLeap=boss.telegraph?.reveal?boss.telegraph:null
+    const since=boss.sightTime==null?Infinity:t-boss.sightTime
+    const nearReveal=(firstLeap&&firstLeap.left<.85)||since<4
+    if(nearReveal&&(Math.abs(input.dy)>.008||Math.abs(input.dx)>.035))lookedAway=true
+    const frameReveal=nearReveal&&!boss.engaged&&!lookedAway&&!p.boat&&settings.motion
+    let target=0
+    if(frameReveal){
+      const anchor=firstLeap||boss, size=boss.size||1
+      const d=hypot(anchor.x-p.x,anchor.z-p.z)
+      const eye=atan2(anchor.y+6.55*size-camera.position.y,max(4,d-size*3.6))
+      const facing=(-sin(yaw)*(anchor.x-p.x)-cos(yaw)*(anchor.z-p.z))/max(d,1)
+      if(facing>.7)target=clamp(eye-.26-pitch,0,.65)
+    }
+    glance=damp(glance,target,target>0?6:3.8,dt)
+    glanceZoom=damp(glanceZoom,frameReveal?9:0,5,dt)
     camera.rotation.set(
-      pitch + jiggle * 0.085 * sin(55 * t),
+      pitch + glance + jiggle * 0.085 * sin(55 * t),
       yaw + jiggle * 0.048 * cos(51 * t),
       (settings.motion ? roll : 0) + jiggle * 0.053 * sin(t * 38),
       'YXZ'
     )
-    camera.fov = damp(camera.fov, settings.fov + (settings.motion ? run * 5 + pulse * 10 : 0), 12, dt)
+    camera.fov = damp(camera.fov, settings.fov + glanceZoom + (settings.motion ? run * 5 + pulse * 10 : 0), 12, dt)
     camera.updateProjectionMatrix()
     Object.assign(pose, {
       sprint,

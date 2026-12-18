@@ -309,8 +309,8 @@ function guide() {
     `<p>You’re one of 100 men. <strong>Kill the gorilla</strong> together or <strong>escape by boat</strong> before the nuke lands.</p>
     <div class="guide">${list.map(([a, b]) => '<div class="row"><strong>' + a + '</strong><span>' + b + '</span></div>').join('')}</div>
     <p>Open chests or smash them. Swing a pickaxe at orange ore for iron. Use Recipes and take the result. Drag slots to rearrange them. Tap the lower slot by your portrait, then tap a spare weapon. Craft a boat with <strong>20 wood + 5 stone</strong>, launch at the ocean’s edge, then sail out. Zigzag to dodge sharks and boulders.</p>
-    <p>Jump over the outer shockwaves. Watch for stray spears and falling lava. Eat wild food to heal 30 HP. A torch lights the night.</p>
-    <p>On the map, red marks the gorilla, white dots are men and orange dots are sharks. Chest colors indicate <strong>common</strong>, <span style="color:cyan">rare</span> <span style="color:#ff97fb">legendary</span> and <span style="color:#ff6974">mythic</span> loot. Follow the pink beacons for enchanted weapons.</p>
+    <p>Keep your distance to avoid drawing the gorilla into a fight. Its rage meter turns red as it grows to four times its size. Jump over the outer shockwaves. Watch for stray spears and falling lava. Eat wild food to heal 30 HP. A torch lights the night.</p>
+    <p>Tap the map or press M to expand it. Follow the face to the gorilla. White dots are contestants and orange dots are sharks. Chest colors indicate <strong>common</strong>, <span style="color:cyan">rare</span> <span style="color:#ff97fb">legendary</span> and <span style="color:#ff6974">mythic</span> loot. Follow the pink beacons for enchanted weapons.</p>
     ${button('back', 'Got it', true)}`
   )
 }
@@ -364,7 +364,15 @@ function changeSeed() {
   }
   $('form input').select()
 }
+function toggleMap(){
+ if(!active())return
+ const open=$('#radar').classList.toggle('zoomed')
+ const button=$('[data-go=map]')
+ button.setAttribute('aria-expanded',String(open))
+ button.setAttribute('aria-label',open?'Shrink map':'Expand map')
+}
 function action(name, value) {
+  if(name==='map')return toggleMap()
   if (name === 'back') {
     if (mode === 'intro') {
       $('#intro').hidden = true
@@ -381,6 +389,7 @@ function action(name, value) {
   if (active()) game.interact(name, value)
 }
 const handlers = {
+  map:toggleMap,
   guide,
   skip: drop,
   advance,
