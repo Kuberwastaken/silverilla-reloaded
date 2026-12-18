@@ -86,3 +86,21 @@ test('spectator camera can fly through the melee without taking aggro',()=>{
   }
   assert.equal(injuries.length,0)
 })
+
+test('a headless round drives all 3D rigs, flattens trees and cleans up',async()=>{
+  const {Scene}=await import('three')
+  const {createWorld}=await import('../src/world.js')
+  const {createCombat}=await import('../src/combat.js')
+  const scene=new Scene()
+  const world=createWorld(scene,89)
+  const player={x:0,z:47,y:world.height(0,47),hp:100}
+  const round=createCombat(scene,world,player,89,{damage(){},kill(){},fx(){}})
+  for(let i=0;i<120;i++) round.update(.25)
+  assert.ok(world.trees.some(t=>t.removed))
+  for(const a of [round.boss,...round.sharks,...round.humans]) {
+    assert.ok(a.mesh.position.toArray().every(Number.isFinite))
+  }
+  round.dispose()
+  world.dispose()
+  assert.equal(scene.children.length,0)
+})

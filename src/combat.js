@@ -116,12 +116,12 @@ function createDecals(root,world) {
 }
 
 export function createCombat(scene,world,player,seed,events) {
-  const battle=createBattle(world,player,seed,events)
   const root=new T.Group()
   root.name='Contestants & wildlife'
   scene.add(root)
   const paint=createDecals(root,world)
   const trails=createTrails(root,seed,world)
+  const battle=createBattle(world,player,seed,{...events,timber:trails.timber})
   const {boss,humans,sharks}=battle
   boss.mesh=createGorilla()
   for(const [i,h] of humans.entries()) {
@@ -185,7 +185,7 @@ export function createCombat(scene,world,player,seed,events) {
     }
     drawShots(t)
     paint(battle,t,player,events.demo)
-    trails(dt,battle,player,events.demo)
+    trails.tick(dt,battle,player,events.demo)
   }
 
   function dispose() {
@@ -194,7 +194,6 @@ export function createCombat(scene,world,player,seed,events) {
     root.traverse(o=>{
       if(o.geometry) seen.add(o.geometry)
       if(o.isInstancedMesh) seen.add(o)
-      if(o.isSkinnedMesh) seen.add(o.skeleton)
       if(o.material) {
         if(Array.isArray(o.material)) o.material.forEach(m=>seen.add(m))
         else seen.add(o.material)

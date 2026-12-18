@@ -38,7 +38,16 @@ export function createTrails(root,seed,world) {
         .13+rand()*.38,.32+rand()*.67,c,26)
     }
   }
-  return function tick(dt,battle,player,demo) {
+  function timber(tree) {
+    for(let i=0;i<38;i++) {
+      const leaves=i>16
+      const y=tree.y+rand()*3+(leaves?3:0)
+      const c=leaves?(rand()>.5?0x57a836:0x82cb47):(rand()>.5?0x753724:0xbb763d)
+      puff(tree.x,y,tree.z,14*rand()-7,7*rand(),14*rand()-7,.22+rand()*.41,
+        .5+rand()*.75,c,21)
+    }
+  }
+  function tick(dt,battle,player,demo) {
     for(const w of battle.waves) if(!w.debris) {
       gravel(w)
       w.debris=true
@@ -87,4 +96,5 @@ export function createTrails(root,seed,world) {
     debris.count=count
     if(count) debris.instanceMatrix.needsUpdate=debris.instanceColor.needsUpdate=true
   }
+  return {tick,timber}
 }

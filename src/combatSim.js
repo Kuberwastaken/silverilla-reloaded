@@ -7,11 +7,11 @@ const turn = (a,b,t) => a + Math.atan2(Math.sin(b-a),Math.cos(b-a))*Math.min(1,t
 const PLAYER = 'player'
 
 const traits = {
-  bruiser: { weapon:'axe', range:3.4, courage:.18, damage:4, speed:4.6 },
-  duelist: { weapon:'sword', range:3.8, courage:.58, damage:3, speed:5.5 },
-  hunter: { weapon:'spear', range:14, courage:.58, damage:5, speed:4.1 },
-  rookie: { weapon:'rock', range:3.1, courage:.39, damage:2, speed:4.3 },
-  skittish: { weapon:'spear', range:19, courage:.95, damage:4, speed:4.8 },
+  bruiser: { weapon:'axe', range:3.4, evasion:.18, damage:4, speed:4.6 },
+  duelist: { weapon:'sword', range:3.8, evasion:.58, damage:3, speed:5.5 },
+  hunter: { weapon:'spear', range:14, evasion:.58, damage:5, speed:4.1 },
+  rookie: { weapon:'rock', range:3.1, evasion:.39, damage:2, speed:4.3 },
+  skittish: { weapon:'spear', range:19, evasion:.95, damage:4, speed:4.8 },
 }
 
 export function createBattle(world, player, seed, events) {
@@ -58,6 +58,17 @@ export function createBattle(world, player, seed, events) {
       a.z+=dz*push
     }
   }
+  function flattenTrees(radius) {
+    if(events.demo) return
+    const near=treeMap.get(key(boss.x,boss.z))
+    if(!near) return
+    for(const tree of near) {
+      if(!tree.removed && dist(tree,boss)<radius+tree.r) {
+        world.remove(tree)
+        events.timber?.(tree)
+      }
+    }
+  }
   function findLand(a, radius, min=0) {
     const {x,z} = a
     for(let k=0;k<48;k++) {
@@ -84,7 +95,7 @@ export function createBattle(world, player, seed, events) {
       personality, weapon:spec.weapon, spec, range:spec.range*roll(.95,1.24),
       pace:spec.speed*roll(.91,1.12), flank:rand()<.5?-1:1,
       cooldown:roll(.1,3), attacking:0, dodge:0, hesitate:roll(0,16),
-      offset:rand()*TAU, rethink:0, dx:0, dz:0, stuck:0, id:i+1,
+      offset:rand()*TAU, rethink:0, dx:0, dz:0, id:i+1,
     })
     if(i<12) {
       h.x = spawn.x+(i%2 ? -1:1)*roll(2,11)
@@ -103,7 +114,6 @@ export function createBattle(world, player, seed, events) {
     s.y=-.3
     s.radius=roll(88,97)
     s.flank=i%2?1:-1
-    s.mode='patrol'
     s.cooldown=rand()
     sharks.push(s)
   }
@@ -302,6 +312,7 @@ export function createBattle(world, player, seed, events) {
       boss.z=w.fromZ+(w.z-w.fromZ)*t
       boss.y=Math.max(floor(boss.x,boss.z),w.fromY+(w.y-w.fromY)*t+39*t*(1-t))
       if(p>=1) {
+        flattenTrees(3.7)
         fx('slam',boss)
         wave(boss,w.radius,49,'Silverback leap')
       }
@@ -316,6 +327,7 @@ export function createBattle(world, player, seed, events) {
       boss.x=w.fromX+(w.x-w.fromX)*t
       boss.z=w.fromZ+(w.z-w.fromZ)*t
       ground(boss)
+      flattenTrees(2.3)
       for(const a of combatants) {
         if(!a.hp || w.seen.has(a) || dist(a,boss)>w.radius || Math.abs(a.y-boss.y)>3.5) continue
         w.seen.add(a)
@@ -341,6 +353,7 @@ export function createBattle(world, player, seed, events) {
     } else {
       boss.phase=.64*p
       if(p>=1) {
+        flattenTrees(4.4)
         fx('slam',boss)
         wave(boss,w.radius,49,'Silverback slam')
       }
@@ -348,7 +361,6 @@ export function createBattle(world, player, seed, events) {
     if(p<1) return
     boss.telegraph=null
     boss.target=null
-    boss.recovery=boss.phase
     boss.cooldown=roll(1.02,1.53)
     if(w.type==='boulder') boss.cooldown=.48
   }
@@ -443,7 +455,7 @@ export function createBattle(world, player, seed, events) {
       if(w.type==='charge') angle=w.yaw+Math.PI*.5*h.flank
       else angle=face(w,h)
       pace=1.6
-    } else if(d<h.range*.86 || (h.cooldown>0 && d<h.range && h.spec.courage>.5)) {
+    } else if(d<h.range*.86 || (h.cooldown>0 && d<h.range && h.spec.evasion>.5)) {
       angle+=2.3*h.flank
       pace=.8
     } else if(d<h.range+1) {
@@ -495,7 +507,7 @@ export function createBattle(world, player, seed, events) {
     const w=boss.telegraph
     if(w && h.danger!==w) {
       h.danger=w
-      if((dist(w,h)<w.radius+1 || w.type==='charge') && rand()<h.spec.courage) {
+      if((dist(w,h)<w.radius+1 || w.type==='charge') && rand()<h.spec.evasion) {
         h.dodge=w.left+roll(.1,.48)
         h.rethink=0
       }
