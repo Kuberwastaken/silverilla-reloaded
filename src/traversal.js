@@ -57,7 +57,7 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
       p.dashCool = 1.45
       dashX = mag > 0.15 ? x / min(1, mag) : -sin(yaw)
       dashZ = mag > 0.15 ? z / min(1, mag) : -cos(yaw)
-      audio.fx('swing', 0.8)
+      audio.fx('dash',.78)
       if (!p.boat && !wet && p.grounded) {
         p.vy = 2.4
         p.grounded = false
@@ -144,7 +144,7 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
       if (p.y <= floor + 0.014 && p.vy <= 0) {
         if (!p.grounded && p.vy < -5) {
           kick = min(0.29, -p.vy * 0.015)
-          audio.fx(wet ? 'splash' : 'step', 0.9)
+          audio.fx(wet?'splash':'land',.86,0,world.biome(p.x,p.z),run)
         }
         if (floor > p.y) lag = max(-0.35, lag - (floor - p.y) * 0.7)
         p.grounded = true
@@ -163,8 +163,8 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
     p.speed = damp(p.speed, min(1, moved / max(0.001, dt) / 8), 12, dt)
     step -= dt
     if (step <= 0 && mag > 0.28 && (p.grounded || p.boat) && (p.speed > 0.23 || p.boat)) {
-      audio.fx(wet || p.boat ? 'splash' : 'step', 0.48 + 0.21 * run)
-      step = p.boat ? 0.76 : 0.35 - 0.1 * run
+      audio.fx(p.boat?'splash':'step',.48+.21*run,0,wet?'water':world.biome(p.x,p.z),run)
+      step = (p.boat ? .76 : wet ? .46 : .35-.105*run)*(.96+Math.random()*.08)
     }
     stride += moved * 1.36
     kick = damp(kick, 0, 12, dt)

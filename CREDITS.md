@@ -24,5 +24,22 @@ These [CC0](https://creativecommons.org/publicdomain/zero/1.0/) Freesound clips 
 - [G21-07-Jungle Background.wav](https://freesound.org/people/craigsmith/sounds/438261/) by craigsmith
 - [Crickets At Night - Raw sound](https://freesound.org/people/Defelozedd94/sounds/522299/) by Defelozedd94
 - [BG SaSc Turkey Slow Ocean Waves Far Low.wav](https://freesound.org/people/Profispiesser/sounds/583062/) by Profispiesser
+- [jump_grunt_01](https://freesound.org/people/arther1974/sounds/808213/) by arther1974
+- [jump_grunt_03](https://freesound.org/people/arther1974/sounds/808216/) by arther1974
+- [AS016231_Short Exertion.flac](https://freesound.org/people/SuddenDice/sounds/558489/) by SuddenDice
+- [AS076768_Short Exertion.flac](https://freesound.org/people/SuddenDice/sounds/558544/) by SuddenDice
+- [MaleDeepGrunt1.wav](https://freesound.org/people/BranndyBottle/sounds/464679/) by BranndyBottle
+- [MaleDeepGrunt3.wav](https://freesound.org/people/BranndyBottle/sounds/464677/) by BranndyBottle
+- [Male Attack Grunt](https://freesound.org/people/elynch0901/sounds/464485/) by elynch0901
+- [Breathless Panting_2](https://freesound.org/people/Drkvixn91/sounds/317478/) by Drkvixn91
+- [Metal hit_1(sword, hammer, blacksmith).wav](https://freesound.org/people/o_ciz/sounds/475416/) by o_ciz
+- [WOODImpt_Hatchet Chopping Small Log_HvD_OwSFX](https://freesound.org/people/Hano_van_Dalen/sounds/767325/) by Hano_van_Dalen
+- [Hiking Boot Footsteps on Gravel](https://freesound.org/people/Fission9/sounds/521588/) by Fission9
+- [Footsteps_Mountain_Boots_Wet_Sand_Sequence_Mono.wav](https://freesound.org/people/Nox_Sound/sounds/564893/) by Nox_Sound
+- [Footsteps_Walk.wav](https://freesound.org/people/Nox_Sound/sounds/490951/) by Nox_Sound
+- [01-20 Footsteps, sneakers on dry leaves.wav](https://freesound.org/people/SpliceSound/sounds/218305/) by SpliceSound
+- [deep water footsteps.wav](https://freesound.org/people/bruno.auzet/sounds/553863/) by bruno.auzet
+- [Clothes movements (walking foley)](https://freesound.org/people/xkeril/sounds/788342/) by xkeril
+- [Walking forest wet leaves foley trousers rustle.wav](https://freesound.org/people/nickmaysoundmusic/sounds/503262/) by nickmaysoundmusic
 
 The two chiptunes and all three pixel portraits come from [the original Silverilla](https://github.com/Kuberwastaken/Silverilla).

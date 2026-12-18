@@ -69,4 +69,4 @@ The Node tests exercise procedural generation, collision and lava surfaces, tree
 
 ## Credits
 
-A ground-up reimagining of [Kuberwastaken/Silverilla](https://github.com/Kuberwastaken/Silverilla). The three MrBeast pixel portraits and the menu and ending music come from the original. The host dialogue is fictional. The game mixes [22 credited sound recordings](CREDITS.md) with original Web Audio cues. Three.js renders the world and nipplejs powers the touch stick. Bundled font licenses are under `public/fonts/`.
+A ground-up reimagining of [Kuberwastaken/Silverilla](https://github.com/Kuberwastaken/Silverilla). The three MrBeast pixel portraits and the menu and ending music come from the original. The host dialogue is fictional. The game mixes [39 credited sound recordings](CREDITS.md) with original Web Audio cues. Three.js renders the world and nipplejs powers the touch stick. Bundled font licenses are under `public/fonts/`.
