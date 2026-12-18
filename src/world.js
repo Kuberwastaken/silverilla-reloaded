@@ -2,90 +2,12 @@ import * as T from 'three'
 import { buildLand } from './worldLand.js'
 import { randomStream } from './worldTexture.js'
 import { populate } from './worldProps.js'
+import { makeSky } from './worldSky.js'
 export { createPalm } from './worldProps.js'
 
 const tau=Math.PI*2
 
-// Sky is attached to the viewer. Far geometry always stays below the zenith.
-function makeSky(root,scene,random) {
-  const fog=new T.FogExp2(0xa8edf9,.0058)
-  const original=scene.fog
-  scene.fog=fog
-  const zenith=new T.Color()
-  const sun=new T.Vector3(-.68,.57,-.62).normalize()
-  const sky = new T.Mesh(new T.SphereGeometry(1,24,16), new T.ShaderMaterial({
-    depthWrite:false, side:T.BackSide,
-    uniforms:{
-      horizon:{value:fog.color}, zenith:{value:zenith}, direction:{value:sun}, daylight:{value:1}
-    },
-    vertexShader:`
-      varying vec3 ray;
-      void main(){
-        ray=position;
-        gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;
-      }`,
-    fragmentShader:`
-      uniform vec3 horizon,zenith,direction;
-      uniform float daylight;
-      varying vec3 ray;
-      float hash(vec2 p) {
-        vec3 p3=fract(vec3(p.xyx)*.1031);
-        p3+=dot(p3,p3.yzx+33.33);
-        return fract((p3.x+p3.y)*p3.z);
-      }
-      void main(){
-        vec3 r=normalize(ray);
-        float elevation=max(0.,r.y);
-        vec3 sky=mix(horizon,zenith,sqrt(smoothstep(0.,.83,elevation)));
-        float distSun=length(r-direction);
-        vec3 sunColor=mix(vec3(.36,.6,1.),vec3(1.,.76,.2),daylight);
-        sky+=sunColor*pow(max(0.,1.-distSun*.9),6.)*.7;
-        sky=mix(sky,sunColor*2.7,1.-smoothstep(.081,.084,distSun));
-        if(daylight<.52) {
-          vec2 u=r.xz/(.12+elevation)*163.;
-          float star=step(.997,hash(floor(u)))*(1.-step(.32,length(fract(u)-.5)));
-          sky+=vec3(.82,.89,1.)*star*smoothstep(.0,.32,elevation)*(1.-daylight*2.);
-        }
-        gl_FragColor=vec4(sky,1.);
-        #include <colorspace_fragment>
-      }`
-  }))
-  sky.renderOrder=-10
-  sky.frustumCulled=false
-  root.add(sky)
-  const cloud = new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial({fog:false}),24*7)
-  const m=new T.Matrix4()
-  const cloudTint=new T.Color()
-  for (let i=0;i<24;i++) {
-    const angle=(i+random())*tau/24
-    const radius=108+random()*120, cx=radius*Math.sin(angle),cz=radius*Math.cos(angle)
-    const cy=24+random()**2*54
-    for(let j=0;j<7;j++) {
-      const size=j===0?2.3:1
-      const x=cx+(random()-.5)*29,z=cz+(random()-.5)*29,y=cy+Math.floor(random()*4)*2
-      m.makeScale(size*(7+random()*13),1.7+random()*4,size*(7+random()*12)).setPosition(x,y,z)
-      cloud.setMatrixAt(i*7+j,m)
-      cloud.setColorAt(i*7+j,cloudTint.set(0xffffff).lerp(new T.Color(0x99e2ff),Math.min(1,1-(y-cy)/6)*.6))
-    }
-  }
-  root.add(cloud)
-  const night=new T.Color(0x524b83),noon=new T.Color(0xb3f3fa),dusk=new T.Color(0xffaf75)
-  const highNight=new T.Color(0x121747),highDay=new T.Color(0x1780e6)
-  const cloudNight=new T.Color(0x504f88),cloudDay=new T.Color(0xffffff)
-  function update(t,light) {
-    const warmth=1-Math.abs(light*2-1)
-    fog.color.copy(night).lerp(noon,light).lerp(dusk,warmth**2*.84)
-    zenith.copy(highNight).lerp(highDay,light**2)
-    sky.material.uniforms.daylight.value=light
-    sun.set(-.68,.1+.49*Math.abs(2*light-1),-.62).normalize()
-    cloud.rotation.y=t*.002
-    cloud.material.color.copy(cloudNight).lerp(cloudDay,light).lerp(dusk,warmth**2*.68)
-  }
-  function dispose() { if(scene.fog===fog) scene.fog=original }
-  return {update,dispose,horizon:fog.color}
-}
-
-function makeSea(root,land,horizon) {
+function makeSea(root,land,sky) {
   // Bake shoreline depth once. The shader can then trace the wave front around
   // any generated coastline, including the inland lake, without a depth pass.
   const s=198,pixels=new Uint8Array(s*s*4)
@@ -97,7 +19,7 @@ function makeSea(root,land,horizon) {
   bed.magFilter=bed.minFilter=T.LinearFilter
   bed.needsUpdate=true
   const ocean=new T.Mesh(new T.PlaneGeometry(890,890),new T.ShaderMaterial({
-    uniforms: {bed:{value:bed}, clock:{value:0}, daylight:{value:1}, horizon:{value:horizon}},
+    uniforms: {bed:{value:bed}, clock:{value:0}, daylight:{value:1}, horizon:sky.uniforms.horizon,sun:sky.uniforms.sun,twilight:sky.uniforms.twilight},
     vertexShader:`
     varying vec3 world;
     void main(){
@@ -108,7 +30,8 @@ function makeSea(root,land,horizon) {
     varying vec3 world;
     uniform sampler2D bed;
     uniform float clock,daylight;
-    uniform vec3 horizon;
+    uniform vec3 horizon,sun;
+    uniform float twilight;
     float swell(vec2 p, float t) {
       return .55*sin(p.y*1.3+t*1.2)+.29*sin(p.x*.77+p.y*.58+t*.86)+.16*sin(p.x*.35-p.y*.84+t*.54);
     }
@@ -132,6 +55,10 @@ function makeSea(root,land,horizon) {
       sea=mix(sea,froth,.73*swash*(1.-smoothstep(.57,1.22,depth)));
       sea=mix(sea,froth,max(1.-step(.16,foam),sparkle));
       sea*=mix(vec3(.17,.13,.30),vec3(1.),daylight);
+      vec3 r=normalize(world-cameraPosition);
+      float glint=pow(max(0.,dot(normalize(r.xz),normalize(sun.xz))),34.);
+      sea=mix(sea,vec3(.32,.13,.46),twilight*.52);
+      sea+=vec3(1.,.39,.08)*glint*twilight*(.41+step(.24,wave+chop*.38));
       sea=mix(sea,horizon,smoothstep(65.,288.,dist));
       gl_FragColor=vec4(sea,1.);
       #include <colorspace_fragment>
@@ -227,12 +154,12 @@ export function createWorld(scene,seed) {
   const land=buildLand(root,seed)
   const props=populate(root,land,seed)
   const sky=makeSky(root,scene,random)
-  const sea=makeSea(root,land,sky.horizon)
+  const sea=makeSea(root,land,sky)
   makeHorizon(root,random)
   const animate=makeAtmosphere(root,random,land,props.items)
   scene.add(root)
-  function update(dt,elapsed,daylight=1) {
-    sky.update(elapsed,daylight)
+  function update(dt,elapsed,daylight=1,player,phase=daylight*.5) {
+    sky.update(elapsed,daylight,phase)
     sea.update(elapsed,daylight)
     animate(elapsed,daylight)
     land.updateMagma(elapsed)
@@ -251,5 +178,5 @@ export function createWorld(scene,seed) {
     })
     materials.forEach(m=>{m.map?.dispose();m.dispose()})
   }
-  return {...land,...props,update,dispose}
+  return {...land,...props,update,dispose,sunDirection:sky.sun,moonDirection:sky.moon}
 }
