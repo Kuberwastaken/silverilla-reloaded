@@ -1,6 +1,17 @@
 import { sprite } from './sprites.js'
 import { armorSprite, showPortrait } from './portrait.js'
-import { labels, hotbar, syncPack, moveStack, weapons, recipes, relics, supplies, canMake } from './rules.js'
+import {
+  labels,
+  selectedSlot,
+  hotbar,
+  syncPack,
+  moveStack,
+  weapons,
+  recipes,
+  relics,
+  supplies,
+  canMake,
+} from './rules.js'
 import './inventory.css'
 
 const artwork = (k) => (k === 'chestplate' || k === 'offhand' ? armorSprite(k) : sprite(k))
@@ -63,7 +74,7 @@ export function belt(p) {
           k,
           p[k],
           k ? 'data-press="slot" data-index="' + i + '"' : 'disabled',
-          (k === p.weapon ? 'selected ' : '') + (supplies.includes(k) ? 'material' : '')
+          (selectedSlot(p) === i ? 'selected ' : '') + (supplies.includes(k) ? 'material' : '')
         ).replace('</button>', '<small>' + (i + 1) + '</small></button>')
       )
       .join('')
@@ -89,7 +100,7 @@ export function inventory(panel, game, resume, audio) {
         k,
         p[k],
         'data-cell="' + i + '"',
-        k === p.weapon ? 'selected' : k && k === material ? 'marked' : ''
+        selectedSlot(p) === i ? 'selected' : k && k === material ? 'marked' : ''
       )
     }
     const cells = slots.map(cell)
@@ -223,6 +234,14 @@ export function inventory(panel, game, resume, audio) {
     if (cue) audio.fx(cue, 0.6)
     render()
   }
+  wrap.addEventListener('slot', ({ detail: index }) => {
+    if (drag) return
+    const from = Number(wrap.querySelector('[data-cell]:hover')?.dataset.cell)
+    if (from >= 9 && p.slots[from]) moveStack(p, from, index)
+    game.interact('slot', index)
+    feedback = labels[p.slots[index]] || 'Empty hand'
+    refresh(null)
+  })
   wrap.addEventListener('click', (e) => {
     if (e.target.closest('[data-go=resume]')) return
     e.stopPropagation()

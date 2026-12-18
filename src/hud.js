@@ -386,6 +386,7 @@ export function createHud(p) {
       p.offhand,
       p.armor,
       p.weapon,
+      p.selection?.index,
       p.lit,
       p.wood,
       p.planks,

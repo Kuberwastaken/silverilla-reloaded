@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { heldItem } from './rules.js'
 import { createHuman, createWeapon } from './models.js'
 import { avatarFace } from './portraitFace.js'
 import { Sculpt, ease, group } from './models-mesh.js'
@@ -232,7 +233,7 @@ function createPortrait() {
   function equip(player) {
     costume = player.armor ? dressed : skin
     for (const piece of armor) piece.visible = !!player.armor
-    hands[0].set(player.weapon)
+    hands[0].set(heldItem(player))
     hands[1].set(player.offhand)
   }
   const focus = new T.Vector3()

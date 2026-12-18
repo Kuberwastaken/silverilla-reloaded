@@ -1,5 +1,9 @@
 import nipplejs from 'nipplejs'
 
+export function numberSlot(code) {
+  return /^(?:Digit|Numpad)[1-9]$/.test(code) ? Number(code.at(-1)) - 1 : -1
+}
+
 const keys = {
   KeyM: 'map',
   KeyE: 'craft',
@@ -76,7 +80,8 @@ export function controls(canvas, options, action, active) {
         tapped.set(e.code, performance.now())
       }
       if (keys[e.code]) action(keys[e.code])
-      if (e.code.startsWith('Digit')) action('slot', +e.code.at(-1) - 1)
+      const slot = numberSlot(e.code)
+      if (slot >= 0) action('slot', slot)
     }
   })
   window.addEventListener('keyup', (e) => pressed.delete(e.code))

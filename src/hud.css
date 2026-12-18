@@ -755,11 +755,8 @@ body[data-mode='paused'] #notices {
     opacity: 0;
   }
 }
-.mobile #belt.crowded .material {
-  display: none;
-}
 .mobile #belt.crowded .socket {
-  width: min(var(--slot), 5.05vw);
+  width: min(var(--slot), calc((46vw - 20px) / var(--count)));
 }
 .mobile #belt.crowded {
   max-width: 46vw;
@@ -767,7 +764,7 @@ body[data-mode='paused'] #notices {
 }
 @media (max-width: 680px) {
   .mobile #belt.crowded .socket {
-    width: min(34px, 4.28vw);
+    width: min(34px, calc((40vw - 24px) / var(--count)));
   }
   .mobile #belt.crowded {
     max-width: 40vw;

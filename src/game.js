@@ -4,6 +4,9 @@ import { runner } from './traversal.js'
 import * as T from 'three'
 import {
   hotbar,
+  heldItem,
+  selectedSlot,
+  selectSlot,
   offhand,
   selectWeapon,
   relics,
@@ -83,7 +86,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   const { boss, sharks } = battle
   const movement = runner(p, world, boss, camera, settings, audio, damage)
   hands.userData.reset()
-  hands.userData.equip(p.weapon)
+  hands.userData.equip(heldItem(p))
 
   hud.map(world)
   audio.fx('roar', 0.28)
@@ -182,7 +185,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     hud.finish(cause)
   }
   function equip(weapon) {
-    if (!weapons[weapon] || !has(weapon) || weapon === p.weapon) return
+    if (!weapons[weapon] || !has(weapon) || (weapon === p.weapon && !p.selection)) return
     selectWeapon(p, weapon)
     hands.userData.equip(weapon)
     audio.fx('click')
@@ -192,7 +195,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     scan()
     if (!craft(p, kind)) return false
     attack = null
-    hands.userData.equip(p.weapon)
+    hands.userData.equip(heldItem(p))
     audio.fx('craft', 1, 0, kind)
     award('diy')
     if (kind === 'planks') tip = 'Take planks to the gold ship marker.'
@@ -436,19 +439,36 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       else if (p.weapon !== 'hand') interact('secondary', p.weapon)
     }
     if (name === 'secondary' && offhand(p, value)) {
-      hands.userData.equip(p.weapon)
+      hands.userData.equip(heldItem(p))
       attack = null
     }
     if (name === 'slot') {
       const k = hotbar(p)[value]
-      if (weapons[k]) equip(k)
-      if (k === 'berries') heal()
-      if (k === 'torch') interact('torch')
-      if (k === 'chestplate') p.armor = true
+      if (k === 'torch') return interact('torch')
+      if (k === 'chestplate') {
+        p.armor = true
+        return
+      }
+      if (!selectSlot(p, value)) return
+      attack = null
+      audio.fx('slot', 0.6)
+      if (k === 'berries' && p.hp < 100) heal()
+      hands.userData.equip(heldItem(p))
+      hud.gain(k ? labels[k] + (p[k] ? ' ×' + p[k] : '') : 'Empty hand')
     }
     if (name === 'scroll') {
-      const belt = hotbar(p).filter((k) => weapons[k])
-      if (belt.length) equip(belt[(belt.indexOf(p.weapon) + value + belt.length) % belt.length])
+      const belt = hotbar(p)
+      const start = selectedSlot(p)
+      for (let i = 1; i <= 9; i++) {
+        const index = (start + Math.sign(value) * i + 9) % 9
+        if (
+          belt[index] &&
+          belt[index] !== 'berries' &&
+          belt[index] !== 'torch' &&
+          belt[index] !== 'chestplate'
+        )
+          return interact('slot', index)
+      }
     }
   }
   function collect() {
@@ -620,6 +640,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       swimming = movement.wet
       yaw = p.yaw
       collect()
+      hands.userData.equip(heldItem(p))
       scan()
       if (input.swing) swing()
       if (attack) {

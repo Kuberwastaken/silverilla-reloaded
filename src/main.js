@@ -4,7 +4,7 @@ import { jungle } from './jungle.js'
 import { decorate, icon } from './icons.js'
 import { createEngine } from './engine.js'
 import { soundSystem } from './audio.js'
-import { controls } from './input.js'
+import { controls, numberSlot } from './input.js'
 import { runGame } from './game.js'
 import { inventory } from './inventory.js'
 import { showCredits, awardFeed } from './rewards.js'
@@ -504,6 +504,13 @@ document.addEventListener('keydown', (e) => {
   if (mode === 'intro' && ['Enter', 'Space'].includes(e.code) && !e.repeat) {
     e.preventDefault()
     advance()
+    return
+  }
+  if (modal === 'craft' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && numberSlot(e.code) >= 0) {
+    e.preventDefault()
+    panel
+      .querySelector('.inventoryShell')
+      ?.dispatchEvent(new CustomEvent('slot', { detail: numberSlot(e.code) }))
     return
   }
   if (['KeyE', 'KeyI'].includes(e.code) && modal === 'craft' && !e.repeat && !e.defaultPrevented) {

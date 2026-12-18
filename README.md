@@ -19,25 +19,25 @@ For a production build, run `npm run build`. Serve `dist/` from the root of a st
 
 ## Controls
 
-| Action | Desktop | Touch in landscape |
-| --- | --- | --- |
-| Move and sprint | WASD, hold Shift to sprint | Left stick, full tilt to sprint |
-| Look | Mouse, or drag if pointer lock is unavailable | Drag the right side, including while attacking |
-| Attack, shoot, mine or chop | Hold left mouse | Hold sword |
-| Throw returning spear | Right mouse or R | Throw |
-| Jump | Space | Up arrow |
-| Dash | C or double-tap a movement key | Chevrons |
-| Climb | Look up, move forward and hold Space | Aim up, push forward and hold jump |
-| Collect, open, repair or launch | F | Take, Open, Fix or Sail |
-| Steer the ship | A/D or left/right arrows | Left stick |
-| Change speed / boost | W/S and Space | Left stick and chevrons |
-| Inventory and crafting | E or I | Hammer |
-| Heal | Q | Fruit |
-| Light or extinguish torch | T | Tap torch in belt |
-| Select slot or cycle tools | 1 to 9 or mouse wheel | Tap the hotbar |
-| Swap hands or toggle torch | X | Tap the off-hand shortcut |
-| Expand or shrink map | M | Tap the map |
-| Pause | P or Escape | Pause or rotate to portrait |
+| Action                          | Desktop                                       | Touch in landscape                             |
+| ------------------------------- | --------------------------------------------- | ---------------------------------------------- |
+| Move and sprint                 | WASD, hold Shift to sprint                    | Left stick, full tilt to sprint                |
+| Look                            | Mouse, or drag if pointer lock is unavailable | Drag the right side, including while attacking |
+| Attack, shoot, mine or chop     | Hold left mouse                               | Hold sword                                     |
+| Throw returning spear           | Right mouse or R                              | Throw                                          |
+| Jump                            | Space                                         | Up arrow                                       |
+| Dash                            | C or double-tap a movement key                | Chevrons                                       |
+| Climb                           | Look up, move forward and hold Space          | Aim up, push forward and hold jump             |
+| Collect, open, repair or launch | F                                             | Take, Open, Fix or Sail                        |
+| Steer the ship                  | A/D or left/right arrows                      | Left stick                                     |
+| Change speed / boost            | W/S and Space                                 | Left stick and chevrons                        |
+| Inventory and crafting          | E or I                                        | Hammer                                         |
+| Heal                            | Q                                             | Fruit                                          |
+| Light or extinguish torch       | T                                             | Tap torch in belt                              |
+| Select slot or cycle tools      | 1 to 9 or mouse wheel                         | Tap the hotbar                                 |
+| Swap hands or toggle torch      | X                                             | Tap the off-hand shortcut                      |
+| Expand or shrink map            | M                                             | Tap the map                                    |
+| Pause                           | P or Escape                                   | Pause or rotate to portrait                    |
 
 The game only runs in a landscape window. On supported phones, tap **Switch to landscape** to enter fullscreen and request rotation. Otherwise, turn the device sideways. Rotating upright during a run pauses the clock until you turn back and tap Resume. The stick, aim and action controls work simultaneously. Auto graphics adjusts the render scale. Dynamic shadows start off on touch devices and can be enabled independently in settings.
 
@@ -47,7 +47,7 @@ The game only runs in a landscape window. On supported phones, tap **Switch to l
 - Walk over sticks, rocks and food. Hold attack while facing a trunk. A stone axe fells a tree in two hits. A tree yields four wood and can drop an apple.
 - Berries grow in meadows and jungle. Mushrooms favor swamp and sheltered forest. Each food heals 30 HP. Craft an off-hand torch with one wood to see farther at night.
 - Press F to open a chest, or hold attack to smash it. The split on the lid or trunk grows with each hit. Fists take eight hits on a chest. The axe is faster.
-- Drag stacks between the 27 backpack spaces and the bottom row of nine quick slots. Tap a weapon to equip it. Select an ingredient and tap the 2×2 grid, or choose a recipe from the list beside the grid and take the result. Crafting only consumes the materials once you take the result.
+- Drag stacks between the 27 backpack spaces and the bottom row of nine quick slots. Press 1–9 to hold any stack or select an empty hand. Hover over a backpack item and press a number to put it in that slot. Tap a weapon to equip it. Select an ingredient and tap the 2×2 grid, or choose a recipe from the list beside the grid and take the result. Crafting only consumes the materials once you take the result.
 - Tap the portrait for a close-up. The upper slot beside your portrait holds an iron chestplate. It costs five iron and absorbs 25% of incoming damage. The lower slot holds your off-hand item. Drag a spare tool or torch there, or tap the empty slot and then an item. Use X or tap the off-hand shortcut to swap weapons or toggle the torch.
 - Craft a pickaxe and strike copper-colored ore three times for iron and stone. Try all three sword tiers, a returning spear or a bow with unlimited arrows.
 - Common chests hold supplies. Rare and legendary chests can grant charms for the current run. The five mythic chests on remote ledges are the only source of the enchanted Emberblade, Thunder Axe and Spirit Bow. Look for the pink beacons.

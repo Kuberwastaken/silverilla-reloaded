@@ -74,6 +74,7 @@ export function syncPack(p) {
     const i = p.slots.indexOf(null)
     if (i >= 0) p.slots[i] = k
   }
+  if (p.selection && p.slots[p.selection.index] !== p.selection.key) p.selection = null
   return p.slots
 }
 export function hotbar(p) {
@@ -84,6 +85,28 @@ export function moveStack(p, from, to) {
   const slots = syncPack(p)
   if (!slots[from]) return false
   ;[slots[from], slots[to]] = [slots[to], slots[from]]
+  if (p.selection) {
+    const index = slots.indexOf(p.selection.key)
+    p.selection = p.selection.key && index < 9 ? { key: p.selection.key, index } : null
+  }
+  return true
+}
+// A stack is held with the same reach and power as a bare hand. Never
+// put it in the weapon table or let a swap move it into the off hand.
+export function heldItem(p) {
+  const key = p.selection?.key
+  return key && p[key] > 0 ? key : p.weapon
+}
+export function selectedSlot(p) {
+  return p.selection?.index ?? p.slots.indexOf(p.weapon)
+}
+export function selectSlot(p, index) {
+  if (!Number.isInteger(index) || index < 0 || index >= 9) return false
+  const key = syncPack(p)[index]
+  if (weapons[key]) return selectWeapon(p, key)
+  if (key && !supplies.includes(key)) return false
+  p.weapon = 'hand'
+  p.selection = { index, key }
   return true
 }
 export function offhand(p, k) {
@@ -96,6 +119,7 @@ export function offhand(p, k) {
 }
 export function selectWeapon(p, k) {
   if (!p.owned.includes(k) || !weapons[k]) return false
+  p.selection = null
   if (p.offhand === k) {
     p.offhand = p.weapon === 'hand' ? null : p.weapon
     p.lit = false
@@ -188,6 +212,7 @@ export function makePlayer() {
     fitted: { planks: 0, iron: 0, berries: 0 },
     hull: 100,
     weapon: 'rock',
+    selection: null,
     owned: ['rock', 'hand'],
     slots: ['hand', 'rock', ...Array(34).fill(null)],
     armor: false,
