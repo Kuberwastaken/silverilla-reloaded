@@ -3,6 +3,10 @@ import { MathUtils } from 'three'
 const { hypot, min, max, abs, sin, cos, atan2, PI } = Math
 const { clamp, damp } = MathUtils
 const dashLength = 0.235
+// Rise per metre of horizontal travel. Ordinary slopes slow the runner
+// progressively. Steeper slopes require holding jump, on stick or keyboard.
+const hikeGrade = 1.38,
+  climbGrade = 3.35
 export const dashCost = 18,
   jumpCost = 8
 export function fallDamage(distance, depth = 0) {
@@ -136,25 +140,34 @@ export function runner(p, world, boss, camera, settings, audio, damage) {
         const gx = (world.height(p.x + 0.1, p.z) - world.height(p.x - 0.1, p.z)) * 5
         const gz = (world.height(p.x, p.z + 0.1) - world.height(p.x, p.z - 0.1)) * 5
         const slope = max(grade, hypot(gx, gz))
-        const cliff = slope > 2.65
+        const cliff = slope > climbGrade
         const ahead = world.height(p.x + ((p.x - oldX) / travel) * 0.6, p.z + ((p.z - oldZ) / travel) * 0.6)
         const above = p.y > max(ground, ahead) + 0.03
 
-        const gripping =
-          !cliff && input.jump && pitch > 0.13 && mag > 0.2 && !boost && !p.exhausted && p.stamina > 0
-        if (!above && !gripping && (grade > 1.05 || cliff)) {
-          p.x = oldX
-          p.z = oldZ
-          if (mag > 0.2) p.climbing = cliff ? 'cliff' : 'ready'
-        } else if (!above && ground > p.y && grade > 1.05) {
-          if (!vault) {
-            vault = 0.5
-            audio.fx('grunt', 0.23)
+        const steep = grade > hikeGrade
+        const gripping = input.jump && mag > 0.16 && !boost && !p.exhausted && p.stamina > 0
+        if (!above && (cliff || (steep && !gripping))) {
+          // Keep the across-slope part of the step. A diagonal approach
+          // should slide along rock until it finds a passable shoulder.
+          const tangent = ((p.z - oldZ) * gx - (p.x - oldX) * gz) / max(0.001, gx * gx + gz * gz)
+          const tx = oldX - gz * tangent,
+            tz = oldZ + gx * tangent
+          const clear = world.height(tx, tz) <= world.height(oldX, oldZ) + 0.00001
+          p.x = clear ? tx : oldX
+          p.z = clear ? tz : oldZ
+          if (mag > 0.16) p.climbing = cliff ? 'cliff' : 'ready'
+        } else if (!above && ground > p.y && grade > 0.74) {
+          if (steep) {
+            if (!vault) {
+              vault = 0.5
+              audio.fx('grunt', 0.23)
+            }
+            p.climbing = true
           }
-          const fraction = min(1, (3.55 * h) / max(ground - p.y, 0.001))
+          const rise = steep ? 5.35 : 7.5
+          const fraction = min(1, (rise * h) / max(ground - p.y, 0.001))
           p.x = oldX + (p.x - oldX) * fraction
           p.z = oldZ + (p.z - oldZ) * fraction
-          p.climbing = true
         }
       }
       const base = world.height(p.x, p.z)
@@ -191,7 +204,7 @@ export function runner(p, world, boss, camera, settings, audio, damage) {
       moved += hypot(p.x - oldX, p.z - oldZ)
       if (p.grounded && world.biome(p.x, p.z) === 'lava') damage(14, 'Lava')
     }
-    if (p.climbing === true) spend(dt * 20)
+    if (p.climbing === true) spend(dt * 14)
     else if (sprint && moved > dt * 2 && p.grounded) spend(dt * 9.5)
     else {
       rest = max(0, rest - dt)

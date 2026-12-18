@@ -27,7 +27,7 @@ For a production build, run `npm run build`. Serve `dist/` from the root of a st
 | Throw returning spear           | Right mouse or R                              | Throw                                          |
 | Jump                            | Space                                         | Up arrow                                       |
 | Dash                            | C or double-tap a movement key                | Chevrons                                       |
-| Climb                           | Look up, move forward and hold Space          | Aim up, push forward and hold jump             |
+| Climb                           | Move uphill and hold Space                    | Push uphill and hold jump                      |
 | Collect, open, repair or launch | F                                             | Take, Open, Fix or Sail                        |
 | Steer the ship                  | A/D or left/right arrows                      | Left stick                                     |
 | Change speed / boost            | W/S and Space                                 | Left stick and chevrons                        |

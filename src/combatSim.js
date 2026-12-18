@@ -82,7 +82,7 @@ export function createBattle(world, player, seed, events) {
     if (!near) return
     for (const tree of near) {
       if (!tree.removed && dist(tree, boss) < radius + tree.r) {
-        world.remove(tree)
+        world.remove(tree, false, boss)
         events.timber?.(tree)
       }
     }

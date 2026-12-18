@@ -229,7 +229,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (a.removed || a.kind === 'ore') return
     cracks.remove(a)
     if (a.kind === 'apple') a.remove()
-    else world.remove(a, broken)
+    else world.remove(a, broken, p)
     audio.fx('loot')
     fx.burst('loot', a.x, a.y + 0.45, a.z)
     if (a.kind === 'stick') {
@@ -286,7 +286,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     world.chop(tree, min(1, tree.cut / 6))
     shake = 0.12
     if (tree.cut >= 6) {
-      world.remove(tree)
+      world.remove(tree, false, p)
       p.wood += 4
       audio.fx('timber', 0.72)
       p.trees++
@@ -566,7 +566,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       objective = 'Keep back or attack to engage'
     else if (p.exhausted) objective = 'Catch your breath'
     else if (p.climbing === 'cliff') objective = 'Too steep • Find another route'
-    else if (p.climbing === 'ready') objective = 'Look up and hold jump to climb'
+    else if (p.climbing === 'ready') objective = 'Hold jump and move uphill'
     else if (p.climbing) objective = 'Climbing'
     else if (atWreck(p, world.wreck))
       objective = completeness(p) === 1 ? 'Ship ready • Escape by sea' : 'Shipwreck • Supply the repairs'
@@ -729,7 +729,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     }
     if (!cliffTip && p.climbing === 'cliff' && !p.boat) {
       cliffTip = true
-      ui.unlocks.tip('pickaxe', 'Sheer rock face', 'Find a gentler slope. Look up and hold jump to climb.')
+      ui.unlocks.tip('pickaxe', 'Sheer rock face', 'Move sideways to find a slope, then hold jump.')
     }
     if (left <= 7) engine.finale(camera, p, left)
     objectives()

@@ -317,7 +317,7 @@ function guide() {
         ['Hold sword', 'Attack or chop'],
         ['Hammer', 'Craft'],
         ['Fruit', 'Heal'],
-        ['Up arrow', 'Jump • hold and look up to climb'],
+        ['Up arrow', 'Jump • hold to climb'],
         ['Chevrons', 'Dash'],
       ]
     : [
@@ -338,7 +338,7 @@ function guide() {
     `<p>You’re one of 100 men. <strong>Kill the gorilla</strong> together or <strong>escape by boat</strong> before the nuke lands.</p>
     <div class="guide">${list.map(([a, b]) => '<div class="row"><strong>' + a + '</strong><span>' + b + '</span></div>').join('')}</div>
     <p>Open chests or smash them. Swing a pickaxe at orange ore for iron. Use Recipes and take the result. Drag slots to rearrange them. Tap the lower slot by your portrait, then tap a spare weapon. </p><p>Follow the gold ship marker. Bring <strong>36 planks, 3 iron and 3 food</strong>. At the wreck, use F or FIX to install whatever you have. Craft 4 planks from 2 wood in your inventory. Return with more supplies, then launch.</p><p>Steer with A/D or the stick. Dodge sharks and boulders. Sail through green gates to repair your hull and recharge boost. Space or the dash button gives a burst of speed.</p>
-    <p>Look up and hold jump to scramble. Sheer rock needs a detour. Keep your distance to avoid drawing the gorilla into a fight. Its rage meter turns red as it grows to four times its size. Jump over the outer shockwaves. Watch for stray spears and falling lava. Eat wild food to heal 30 HP. A torch lights the night.</p>
+    <p>Move uphill and hold jump to scramble. Sheer rock needs a detour. Keep your distance to avoid drawing the gorilla into a fight. Its rage meter turns red as it grows to four times its size. Jump over the outer shockwaves. Watch for stray spears and falling lava. Eat wild food to heal 30 HP. A torch lights the night.</p>
     <p>Tap the map or press M to expand it. Follow the face to the gorilla. White dots are contestants and orange dots are sharks. Chest colors indicate <strong>common</strong>, <span style="color:cyan">rare</span> <span style="color:#ff97fb">legendary</span> and <span style="color:#ff6974">mythic</span> loot. Follow the pink beacons for enchanted weapons.</p>
     ${button('back', 'Got it', true)}`
   )

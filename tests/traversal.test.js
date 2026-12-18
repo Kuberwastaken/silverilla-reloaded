@@ -165,3 +165,25 @@ test('short drops are forgiving without making the high cliffs safe', () => {
   assert.ok(fallDamage(11) < 25)
   assert.ok(fallDamage(22) >= 100)
 })
+
+test('foothills are walkable and a level camera can climb a sustained mountain face', () => {
+  for (const fps of [24, 60, 144]) {
+    const hill = fixture((x, z) => Math.min(12, Math.max(0, -z) * 1.28))
+    hill.tick(fps * 2, 1, 1 / fps)
+    assert.equal(hill.p.y, 12)
+    const mountain = fixture((x, z) => Math.min(26, Math.max(0, -z - 1) * 3.04))
+    mountain.tick(fps, 1, 1 / fps)
+    assert.equal(mountain.p.climbing, 'ready')
+    assert.ok(mountain.p.y < 0.25)
+    mountain.r.jump()
+    mountain.tick(fps * 6, 0.8, 1 / fps, true)
+    assert.equal(mountain.p.y, 26)
+    assert.ok(mountain.p.stamina > 0 && mountain.p.stamina < 40)
+    assert.deepEqual(mountain.injuries, [])
+  }
+})
+test('diagonal movement along a sheer face preserves sideways travel without gaining height', () => {
+  const { p, r } = fixture((x, z) => Math.max(0, -z - 1) * 5)
+  for (let i = 0; i < 120; i++) r.move(1 / 60, i / 60, { x: 1, z: 1, dx: 0, dy: 0, jump: true }, 0, 0)
+  assert.ok(p.x > 10 && p.z >= -1.01 && p.y < 0.1)
+})
