@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {weapons,recipes,charms,craft,startPhase,timeOfDay,makePlayer} from './rules.js'
+import {weapons,charms,craft,startPhase,timeOfDay,makePlayer} from './rules.js'
 import {createHud} from './hud.js'
 import {randomStream} from './worldTexture.js'
 const {max,min,sin,cos,hypot,abs,random,PI}=Math
@@ -16,7 +16,7 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
   let yaw=0,pitch=-.026,move=0,step=0,landed=0,hunger=0,invulnerable=0
   let contact,attack=null,cool=0,eruption=6+random()*38,volcanoWarning=0,done=false
   let swimming=false,objective='',alert='',bossFight=false,nightTip=false
-  let ending,hitPower=0,lastWeapon='rock',meleeHits=0
+  let ending,meleeHits=0
   const {world,battle,fx,camera,hands,boat}=engine.start(seed,p,{
     damage,fx:soundFx,
     kill(actor,source){
@@ -25,11 +25,12 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
     }
   },force)
   const {boss,sharks}=battle
+  hands.userData.equip(p.weapon)
   hud.map(world)
   hud.radio('I dropped 100 men on an island with ONE silverback. Last one standing wins!',5.7)
   const has=k=>p.owned.includes(k)
   const enchanted=k=>p.charms.includes(k)
-  function soundFx(type,x,y,z){
+  function soundFx(type,x,y,z,hitPower,sourceKind){
     const near=clamp(1-hypot(x-p.x,z-p.z)/55,0,1)
     if(type==='slam')shake=max(shake,.32*near)
     if(type==='hit'&&hitPower>0){
@@ -38,9 +39,8 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
       if(dist(boss,{x,z})<1){
         p.damage+=hitPower
         if(p.damage>=1000)award('solo')
-        if(lastWeapon==='throw')award('spear')
+        if(sourceKind==='throw')award('spear')
       }
-      hitPower=0
     }
     audio.fx(type,near)
     if(near>0)fx.burst(type,x,y,z)
@@ -154,7 +154,7 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
   function strike(toss){
     const item=weapons[p.weapon], power=enchanted('fury')?1.4:1
     if(toss){
-      hitPower=Math.floor(50*power);lastWeapon='throw'
+      const hitPower=Math.floor(50*power)
       camera.getWorldDirection(direction)
       battle.throwSpear(direction.x,direction.y,direction.z,hitPower)
       return
@@ -165,8 +165,7 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
       return a.hp>0&&d<=item.range+r&&dot>(d<r?.03:.51)&&a.y-p.y<(a===boss?4:3)&&p.y-a.y<(a===boss?8.6:2.5)
     })
     if(a){
-      lastWeapon=p.weapon
-      hitPower=Math.floor(power*item.damage*(++meleeHits%4===0?1.4:1))
+      const hitPower=Math.floor(power*item.damage*(++meleeHits%4===0?1.4:1))
       battle.hit(a,hitPower,'player')
       shake=.1
     }else if(contact?.kind==='tree')chop(contact)

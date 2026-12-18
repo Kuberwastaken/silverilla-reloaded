@@ -99,17 +99,35 @@ export function effects(scene){
     pair.circle.position.set(x,y+.22,z)
     stones.push({...pair,age:0,v,x,y,z,duration,onHit})
   }
-  const bomb=new T.Group()
-  const steel=new Sculpt()
-  steel.oval(0x454044,0,0,0,1.65,3.7,1.65)
-   .oval(0xffce31,0,-.4,0,1.71,.56,1.71)
-   .oval(0x211d26,0,-.4,0,1.8,.18,1.8)
-  for(let i=0;i<4;i++)steel.box(0xa23629,0,2.8,0,4.8,2,.19,0,0,i*.8)
-  steel.build(bomb);scene.add(bomb)
+  const fruit=new Sculpt()
+  fruit.oval(0xec2626,0,0,0,.22,.215,.21)
+    .oval(0xff8850,.06,.08,.164,.05,.056,.04)
+    .shard(0x5a3825,[0,.15,0],[.02,.32,.02],.025)
+    .oval(0x7bdb28,.109,.248,0,.125,.048,.073,.46)
+  const prototype=fruit.build(new T.Group())
+  const apples=new T.Group()
+  scene.add(apples)
+  function apple(tree,p){
+    const a=Math.atan2(p.x-tree.x,p.z-tree.z)
+    const obj=prototype.clone()
+    apples.add(obj)
+    let born
+    return {
+      kind:'apple',x:tree.x+Math.sin(a),z:tree.z+Math.cos(a),y:tree.y+.37,
+      update(t,player){
+        born??=t
+        const age=t-born
+        obj.position.set(this.x,this.y+Math.max(0,3-7*age*age)+.083*sin(age*5),this.z)
+        obj.rotation.y=age*2.7
+        return age>.68&&Math.hypot(player.x-this.x,player.z-this.z)<1.9
+      },
+      remove(){this.removed=true;obj.removeFromParent()}
+    }
+  }
   function clear(){
     particles.length=stones.length=0
     all.forEach(p=>p.mesh.visible=p.circle.visible=false)
-    bomb.visible=false
+    apples.clear()
   }
-  return {burst,update,lava,clear,bomb}
+  return {burst,update,lava,clear,apple}
 }

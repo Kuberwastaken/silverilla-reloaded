@@ -2,6 +2,7 @@ import * as T from 'three'
 import { createWorld } from './world.js'
 import { createCombat } from './combat.js'
 import { createHands, createBoat } from './models.js'
+import { createFinale } from './finale.js'
 import { makeTorch, effects } from './effects.js'
 
 const {sin, cos, PI, max, min, abs} = Math
@@ -63,12 +64,13 @@ export function createEngine(canvas, settings){
       frameCount=measured=0
     }
   }
-  const fx=effects(scene)
+  const fx=effects(scene),finale=createFinale(scene)
   let world,battle,seed,elapsed=0,player,orbit=0
   const center=new T.Vector3()
   function level(next,force=false){
     battle?.dispose()
     fx.clear()
+    finale.clear()
     boat.visible=false
     if(!world||next!==seed||force){
       world?.dispose()
@@ -152,16 +154,16 @@ export function createEngine(canvas, settings){
     const t=elapsed%44,portrait=camera.aspect<1
     const wide=smooth(3,13,t)*(1-smooth(31,43,t))
     const aerial=smooth(13,23,t)*(1-smooth(24,32,t))
-    const theta=.28-elapsed*.151
-    const radius=(portrait?11.4:9.6)+wide*7+aerial*59
+    const theta=.22-elapsed*.151
+    const radius=(portrait?18:14.85)+wide*7+aerial*59
     const x=sin(theta),z=cos(theta)
     const jump=Math.max(0,b.y-world.height(b.x,b.z))
     center.lerp(focus.set(b.x,b.y-jump*.36,b.z),1-Math.exp(-dt*8))
     const floor=world.height(center.x,center.z)
-    let high=mix(1.75,6.7,wide)+aerial*34
+    let high=mix(4.65,9.3,wide)+aerial*34
     for(const tree of world.trees){
       const dx=tree.x-center.x,dz=tree.z-center.z,d=x*dx+z*dz
-      if(d>1.2 && d<radius+1 && abs(dx*z-dz*x)<2.8)
+      if(d>3.5 && d<radius+1 && abs(dx*z-dz*x)<2.8)
         high=max(high,min(18, (tree.y+7-floor)*radius/d))
     }
     const py=max(floor+high,world.height(center.x+x*radius,center.z+z*radius)+2.8)
@@ -169,12 +171,13 @@ export function createEngine(canvas, settings){
     const fov=portrait?68:52
     camera.fov=fov;camera.updateProjectionMatrix()
     focus.copy(center)
-    focus.y+=portrait?2.5:2.26+aerial*3
+    focus.y+=portrait?4.8:4.85+aerial*3
     side.subVectors(focus,camera.position).cross(up).normalize()
     if(!portrait)focus.addScaledVector(side,-.405*min(camera.aspect,2.15)*Math.tan(PI*fov/360)*camera.position.distanceTo(focus))
     camera.lookAt(focus)
     environment(dt,elapsed,.676+.028*sin(elapsed*.12)-.14*aerial,false,true)
+    world.clearSight?.(camera.position,b)
     draw(false)
   }
-  return {preview,start,draw,environment,spectator,resize,adjust,renderer}
+  return {preview,start,draw,apple:fx.apple,finale:finale.update,environment,spectator,resize,adjust,renderer}
 }
