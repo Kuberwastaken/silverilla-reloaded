@@ -1,15 +1,6 @@
 // The same triangles drive physics, the map and the painted terrain.
 import * as T from 'three'
-
-export function randomStream(seed) {
-  let n = seed >>> 0
-  return () => {
-    n = (n + 0x6d2b79f5) | 0
-    let t = Math.imul(n ^ n >>> 15, n | 1)
-    t ^= t + Math.imul(t ^ t >>> 7, t | 61)
-    return ((t ^ t >>> 14) >>> 0) / 4294967296
-  }
-}
+import { paintedTile, randomStream } from './worldTexture.js'
 
 const { sin, cos, hypot, atan2, floor, abs, min, max, PI } = Math
 const clamp = t => max(0, min(1, t))
@@ -18,22 +9,8 @@ const smooth = (lo, hi, value) => {
   return t*t*(3 - 2*t)
 }
 
-function grainTexture(rand) {
-  const s = 64, pixels = new Uint8Array(s*s*4)
-  for (let i=0; i<pixels.length; i+=4) {
-    const v = rand() < .09 ? 180 + rand()*58 : 233 + rand()*22
-    pixels.set([v,v,v,255], i)
-  }
-  const tex = new T.DataTexture(pixels, s, s)
-  tex.generateMipmaps = true
-  tex.minFilter = T.NearestMipmapLinearFilter
-  tex.wrapS = tex.wrapT = T.RepeatWrapping
-  tex.needsUpdate = true
-  return tex
-}
-
 const palettes = {
-  meadow: [0x92cb43, 0x73b93e, 0xabd74d],
+  meadow: [0x83c84e, 0x57ad48, 0xacd750],
   jungle: [0x57ab46, 0x3e953b, 0x7ebf42],
   swamp: [0x679f59, 0x519055, 0x87ac51],
   desert: [0xffc26d, 0xeb9c55, 0xffdb87],
@@ -176,8 +153,8 @@ export function buildLand(root, seed) {
   geometry.addGroup(0,indices.length,0)
   geometry.addGroup(indices.length,lava.length,1)
   geometry.computeVertexNormals()
-  const rock = new T.MeshLambertMaterial({vertexColors:true,map:grainTexture(rand),flatShading:true})
-  const hot = new T.MeshBasicMaterial({vertexColors:true,map:grainTexture(rand)})
+  const rock = new T.MeshLambertMaterial({vertexColors:true,map:paintedTile('ground'),flatShading:true,color:new T.Color(1.11,1.13,1.2)})
+  const hot = new T.MeshBasicMaterial({vertexColors:true,map:paintedTile('lava')})
   const terrain = new T.Mesh(geometry,[rock,hot])
   terrain.receiveShadow = true
   root.add(terrain)

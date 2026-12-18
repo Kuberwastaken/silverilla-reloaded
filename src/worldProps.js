@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { randomStream } from './worldLand.js'
+import { paintedTile, projectUV, randomStream } from './worldTexture.js'
 
 const {sin,cos,PI,hypot} = Math
 const tau=2*PI
@@ -79,6 +79,7 @@ function shape() {
     g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
     g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
     g.computeVertexNormals()
+    projectUV(g)
     return g
   }
   return {tri,quad,block,pole,gem,leaf,geometry}
@@ -108,12 +109,13 @@ function palm() {
   return geometry()
 }
 
-function painted() {
-  return new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+function painted(style) {
+  return new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,
+    color:new T.Color(1.16,1.16,1.21),map:paintedTile(style)})
 }
 
 export function createPalm() {
-  const trunk=new T.Mesh(palm(),painted())
+  const trunk=new T.Mesh(palm(),painted('bark'))
   const group=new T.Group()
   trunk.castShadow=trunk.receiveShadow=true
   group.add(trunk)
@@ -305,13 +307,16 @@ export function populate(root,land,seed) {
     if ((type==='cactus'||type==='rocks'||type==='fern') && (!clear(x,z,1.7)||slope(x,z)>.55)) continue
     place(type,x,y,z,range(.51, type==='rocks'?.86:1.22))
   }
-  const material=painted()
+  const materials={}
   const matrix=new T.Matrix4()
   const hidden = new T.Matrix4().makeTranslation(0,-500,0)
   const links=new Map()
   for(const [type,entries] of batches) {
     const tree=entries[0].object?.kind==='tree'
     const geo=tree ? (type==='palm'?palm():hardwood(type)) : entries[0].object ? loot(type) : tuft(type)
+    const style=type==='palm' || type==='stick' ? 'bark' : tree || type==='fern' ? 'leaf' :
+      entries[0].object?.kind==='chest' ? 'plank' : 'grain'
+    const material = materials[style] ??= painted(style)
     const mesh=new T.InstancedMesh(geo,material,entries.length)
     mesh.name=type
     mesh.castShadow=Boolean(entries[0].object)

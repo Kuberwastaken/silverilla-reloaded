@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { buildLand, randomStream } from './worldLand.js'
+import { buildLand } from './worldLand.js'
+import { randomStream } from './worldTexture.js'
 import { populate } from './worldProps.js'
 export { createPalm } from './worldProps.js'
 
