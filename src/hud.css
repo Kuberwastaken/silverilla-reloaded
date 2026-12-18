@@ -104,3 +104,17 @@ kbd{font:inherit;color:#ffe387}
  #touch [data-press=heal]{left:calc(var(--safeL) + 110px)}
  .mobile #radar{width:62px}
 }
+#notices{top:calc(var(--safeT) + 4.7em);left:var(--safeL);transform:none;justify-items:start;font-size:clamp(18px,1.75vw,27px)}
+#notices div{white-space:normal;max-width:30vw}
+.mobile #notices{font-size:clamp(16px,2.35vw,22px);top:calc(var(--safeT) + 4.1em)}
+.mobile #notices div{max-width:26vw}
+body[data-mode=craft] #notices,body[data-mode=paused] #notices{display:none}
+.mobile .slot small{display:none}
+#numbers .gain{top:39%;left:38%;background:#0e1221bc;border-radius:4px;padding:.12em .34em;font-size:.9em}
+@media(max-width:620px) {
+ .mobile #radio{left:46%;width:40vw;padding-right:.3em}
+ .mobile #radio img{width:2.45em;height:2.45em}
+ #touch [data-press=use]{right:calc(var(--safeR) + var(--tap)*2.49)}
+ .mobile #hud .tools{right:max(14px,env(safe-area-inset-right))}
+ .mobile #hud #belt{gap:2px;--slot:31px}
+}

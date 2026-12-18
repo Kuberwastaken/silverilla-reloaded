@@ -237,7 +237,7 @@ function tuft(type) {
   return geometry()
 }
 
-function loot(type) {
+function loot(type,part='closed') {
   const {block,pole,gem,geometry}=shape()
   if(type==='rock') {
     gem(0,.2,0,.39,.32,.32,0xb6b6bf,6)
@@ -269,20 +269,29 @@ function loot(type) {
     const wood = epic ? 0x7924b4 : rare ? 0x1c7ac4 : 0xb45926
     const trim = epic ? 0xffbd1d : rare ? 0xb8eaff : 0xffb633
     const accent = epic ? 0xff51ff : rare ? 0x21ecff : 0xffee83
-    block(0,.36,0,1.5,.86,.94,0x46212a)
-    for(let i=0;i<3;i++) block(0,.14+i*.25,0,1.52,.22,.96,wood)
-    block(0,.85,0,1.54,.2,.97,wood)
-    block(0,1,0,1.54,.18,.79,wood)
-    block(0,.73,0,1.56,.074,1,trim)
-    block(0,.05,0,1.56,.1,1,trim)
-    for(const j of [-1,1]){
-      block(j*.61,.45,0,.15,1.03,1.014,trim)
-      block(j*.61,1,0,.15,.23,.85,trim)
-      block(0,.7,.53*j,.34,.36,.095,trim)
-      block(0,.72,.59*j,.11,.15,.046,0x341d35)
-      for(const k of [-1,1]) for (const h of [.19,.58,.85]) block(j*.61,h,k*.52,.062,.065,.036,accent)
+    if(part!=='lid' && part!=='jewel'){
+      block(0,.32,0,1.49,.72,.94,0x46212a)
+      for(let i=0;i<3;i++) block(0,.14+i*.25,0,1.52,.22,.96,wood)
+      block(0,.73,0,1.56,.074,1,trim)
+      block(0,.75,0,1.39,.066,.84,0x29192d)
+      block(0,.05,0,1.56,.1,1,trim)
+      for(const j of [-1,1]){
+        block(j*.61,.34,0,.15,.78,1.014,trim)
+        block(0,.7,.53*j,.34,.36,.095,trim)
+        block(0,.72,.59*j,.11,.15,.046,0x341d35)
+        for(const k of [-1,1]) for(const h of [.19,.58]) block(j*.61,h,k*.52,.062,.065,.036,accent)
+      }
     }
-    gem(0,1.18,0,.22,.29,.22,accent,4,0)
+    if(part==='closed'||part==='lid'){
+      block(0,.85,0,1.54,.2,.97,wood)
+      block(0,1,0,1.54,.18,.79,wood)
+      for(const j of [-1,1]){
+        block(j*.61,.85,0,.15,.2,1.014,trim)
+        block(j*.61,1,0,.15,.23,.85,trim)
+        for(const k of [-1,1])block(j*.61,.85,k*.52,.062,.065,.036,accent)
+      }
+    }
+    if(part==='closed'||part==='jewel')gem(0,1.18,0,.22,.29,.22,accent,4,0)
   }
   return geometry()
 }
@@ -436,6 +445,42 @@ export function populate(root,land,seed) {
     })
     lods.push({entries,near,far,range2:radius*radius})
   }
+  // Promote a single instance into a hinged chest for its reward sequence.
+  const opening=new Set(),chestParts={}
+  function openLid(slot){
+    const {object:o,rotation}=slot
+    const parts=chestParts[o.rarity]??=['base','lid','jewel'].map(k=>loot(o.rarity,k))
+    const body=new T.Mesh(parts[0],materials.plank)
+    const hinge=new T.Group(),lid=new T.Mesh(parts[1],materials.plank)
+    const jewel=new T.Mesh(parts[2],materials.plank)
+    body.position.set(o.x,o.y,o.z)
+    body.rotation.y=rotation
+    hinge.position.set(0,.74,-.47)
+    lid.position.copy(hinge.position).negate()
+    hinge.add(lid)
+    body.add(hinge,jewel)
+    root.add(body)
+    opening.add({body,hinge,jewel,age:0})
+  }
+  function animateLoot(dt){
+    for(const a of opening){
+      const t=a.age+=dt
+      a.hinge.rotation.x=-1.91*(1-Math.exp(-9*t)*Math.cos(9*t))
+      a.jewel.rotation.y=t*6
+      a.jewel.position.y=Math.sin(Math.min(1,t)*Math.PI*.7)*1.17
+      const shrink=Math.max(0,Math.min(1,(1.4-t)*3))
+      a.jewel.scale.setScalar(shrink)
+      a.jewel.position.y+=(1-shrink)*1.6
+      a.body.scale.setScalar(Math.max(.001,Math.min(1,(1.6-t)*3)))
+      if(t>1.6){
+        a.body.removeFromParent()
+        opening.delete(a)
+        if(!opening.size){
+          for(const parts of Object.values(chestParts))for(const part of parts)part.dispose()
+        }
+      }
+    }
+  }
   let centerX=Infinity,centerZ=Infinity,dirty=true
   const cuts=notches(root,trees.length)
   const motion=new Set(),pose=new T.Matrix4(),local=new T.Matrix4()
@@ -508,6 +553,7 @@ export function populate(root,land,seed) {
     const {x,z}=viewer?.position ?? viewer ?? spawn
     playerX=x
     playerZ=z
+    if(opening.size)animateLoot(dt)
     if(motion.size) stepTrees(dt)
     if(!dirty && (x-centerX)**2+(z-centerZ)**2 < 2.56) return
     centerX=x
@@ -543,7 +589,10 @@ export function populate(root,land,seed) {
       land.shade(obj.x,obj.z,2.85*slot.scale,.63,true)
       land.shade(obj.x,obj.z,5*slot.scale,.22,true)
     }
-    else if(obj.kind==='chest') land.shade(obj.x,obj.z,1.8,.72,true)
+    else if(obj.kind==='chest') {
+      openLid(slot)
+      land.shade(obj.x,obj.z,1.8,.72,true)
+    }
     else land.shade(obj.x,obj.z,1.28,.49,true)
     dirty=true
     links.delete(obj)
