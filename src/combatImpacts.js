@@ -51,14 +51,14 @@ export function createImpacts(root, world, seed) {
     const giant = a.kind === 'gorilla',
       heavy = amount >= 22
     const count = a.hp === 0 ? 49 : heavy ? 30 : giant ? 7 : 12
-    const y = a.y + (giant ? 3.4 : a.kind === 'shark' ? 0.55 : 1.24)
+    const y = a.y + (giant ? 3.4 * a.size : a.kind === 'shark' ? 0.55 : 1.24)
     const base = rand() * Math.PI * 2
     for (let i = 0; i < count; i++) {
       const angle = base + (rand() - 0.5) * (heavy ? 6.28 : 2.55)
       const vx = Math.sin(angle),
         vz = Math.cos(angle)
       const launch = (heavy ? 3 : 1.2) + rand() * (giant ? 9 : 6)
-      const radius = giant ? 2.66 : 0.32
+      const radius = giant ? 2.66 * a.size : 0.32
       fragment(
         a.x + vx * radius,
         y + rand() * 0.86 - 0.4,
@@ -132,13 +132,14 @@ export function createAura(root) {
       transparent: true,
       depthWrite: false,
       blending: T.AdditiveBlending,
-      uniforms: { pulse: { value: 0 } },
+      uniforms: { pulse: { value: 0 }, size: { value: 1 } },
       vertexShader: `
       varying vec2 local;
+      uniform float size;
       void main(){
         local=position.xy;
         vec4 center=modelViewMatrix*vec4(0.,0.,0.,1.);
-        center.xy+=vec2(9.,9.7)*local;
+        center.xy+=vec2(9.,9.7)*local*size;
         gl_Position=projectionMatrix*center;
       }`,
       fragmentShader: `
@@ -155,7 +156,12 @@ export function createAura(root) {
   return function aura(boss, t) {
     flare.visible = boss.hp > 0 && boss.raging
     if (!flare.visible) return
-    flare.position.set(boss.x, boss.y + (boss.action === 'drum' ? 5.5 : 3.5), boss.z)
+    flare.position.set(
+      boss.x,
+      boss.y - boss.immersion + boss.size * (boss.action === 'drum' ? 5.5 : 3.5),
+      boss.z
+    )
+    flare.material.uniforms.size.value = boss.size
     flare.material.uniforms.pulse.value = 0.8 + 0.2 * Math.sin(t * 11)
   }
 }

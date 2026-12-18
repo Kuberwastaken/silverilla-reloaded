@@ -468,10 +468,11 @@ export function createSquads({
     h.z += h.dz * speed
     avoidTrees(h, 0.36)
     const d = dist(h, boss)
-    if (d < 3.95 && boss.y - h.y < 2.5) {
+    const bodyRadius = 3.95 * boss.size
+    if (d < bodyRadius && boss.y - h.y < 2.5) {
       const a = face(boss, h)
-      h.x = boss.x + 3.95 * Math.sin(a)
-      h.z = boss.z + 3.95 * Math.cos(a)
+      h.x = boss.x + bodyRadius * Math.sin(a)
+      h.z = boss.z + bodyRadius * Math.cos(a)
     }
     h.y = floor(h.x, h.z)
     if (h.jump > 0) {
@@ -505,7 +506,8 @@ export function createSquads({
   function fight(h, dt, d) {
     const ranged = h.weapon === 'spear'
     const s = squads[h.squad - 1]
-    const reach = ranged ? h.range : Math.min(5.8, h.range)
+    const growth = 3.95 * (boss.size - 1)
+    const reach = (ranged ? h.range : Math.min(5.8, h.range)) + growth
     const behind = face(boss, h)
     const exposed = Math.cos(boss.yaw - behind) > 0.25
     const airborne = boss.action === 'jump' && boss.phase > 0.18 && boss.phase < 0.94
@@ -517,7 +519,7 @@ export function createSquads({
       h.phase = 1 - h.attacking / 0.68
       if (h.attacking > 0.34 && h.attacking - dt <= 0.34) {
         if (ranged) fromHunter(h)
-        else if (d < 6.35 && Math.abs(h.y - boss.y) < 3)
+        else if (d < 6.35 + growth && Math.abs(h.y - boss.y) < 3)
           hit(boss, h.weapon === 'rock' ? 4 : h.spec.damage, 'Contestant')
       }
       h.attacking = Math.max(0, h.attacking - dt)
@@ -558,9 +560,9 @@ export function createSquads({
     }
     if (airborne && dist(h, landing) < 11) return move(h, to + Math.PI, 1.23, 'dodging', dt)
     const careful = h.personality === 'duelist' || s.style === 'ambush'
-    if (h.cooldown > 0.6 && d < 7 && (careful || h.courage < 0.7))
+    if (h.cooldown > 0.6 && d < 7 + growth && (careful || h.courage < 0.7))
       return move(h, to + 2.32 * h.flank, 0.81, 'retreating', dt, to)
-    if (exposed && d < 15 && (careful || s.style === 'pincer') && d > reach + 0.4)
+    if (exposed && d < 15 + growth && (careful || s.style === 'pincer') && d > reach + 0.4)
       return move(h, to + 1.06 * h.flank, 1.06, 'flanking', dt)
     if (d > reach + 0.32) return goTo(h, landing, 1.1, 'charging', dt)
     move(h, to + Math.PI * 0.51 * h.flank, 0.58, 'circling', dt, to)

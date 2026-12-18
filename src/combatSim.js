@@ -1,3 +1,4 @@
+import { createEncounter } from './combatEncounter.js'
 import { createSquads } from './combatSquads.js'
 // Headless battle simulation. All random choices belong to this island's seed.
 const TAU = 2 * Math.PI
@@ -75,7 +76,7 @@ export function createBattle(world, player, seed, events) {
   }
   function flattenTrees(radius) {
     if (events.demo) return
-    const near = treeMap.get(key(boss.x, boss.z))
+    const near = radius > 4.15 ? world.trees : treeMap.get(key(boss.x, boss.z))
     if (!near) return
     for (const tree of near) {
       if (!tree.removed && dist(tree, boss) < radius + tree.r) {
@@ -140,6 +141,8 @@ export function createBattle(world, player, seed, events) {
     floor,
   })
   combatants.push(...humans)
+  const encounter = createEncounter(world, player, boss, humans, events)
+  let nearbyUntil = 0
   const sharkCount = world.bossSpawn ? 19 : 12
   const reef = world.bossSpawn ? 145 : 92
   for (let i = 0; i < sharkCount; i++) {
@@ -157,10 +160,12 @@ export function createBattle(world, player, seed, events) {
     if (a.hp <= 0 || a === player || !(damage > 0)) return false
     damage = Math.min(damage, a.hp)
     a.hp -= damage
+    if (a === boss && source === PLAYER) boss.engaged = true
     if (a === boss && !boss.raging) boss.rage = clamp(boss.rage + damage / 1850)
     if (a.kind === 'human') squads.hurt(a, damage)
     if (damage >= 2) events.blood?.(a, damage, source)
-    if (source === PLAYER) events.fx('hit', a.x, a.y + (a === boss ? 3.4 : 1), a.z, damage, sourceKind)
+    if (source === PLAYER)
+      events.fx('hit', a.x, a.y + (a === boss ? 3.4 * boss.size : 1), a.z, damage, sourceKind)
     if (!a.hp) {
       a.action = 'dead'
       a.phase = 0
@@ -177,6 +182,9 @@ export function createBattle(world, player, seed, events) {
   function strike(a, amount, cause, dx, dz, power, up) {
     if (a.hp <= 0) return
     if (a === player) {
+      // Wild swings and shockwaves from fights between NPCs cannot
+      // initiate combat for a spectator. Marine predators remain hostile.
+      if (!player.boat && !boss.engaged && cause !== 'Shark bite') return
       const before = player.hp
       events.damage(amount, cause, dx * power, dz * power, up)
       if (player.hp < before) events.blood?.(a, amount, cause)
@@ -210,6 +218,7 @@ export function createBattle(world, player, seed, events) {
       cause,
       age: 0,
       raging: boss.raging,
+      reveal: boss.telegraph?.reveal,
       seen: new Set(),
     })
   }
@@ -223,7 +232,10 @@ export function createBattle(world, player, seed, events) {
         const d = dist(w, a)
         if (d > w.r + 0.5 || d > w.radius) continue
         w.seen.add(a)
-        if (a === player) fx('tremor', player)
+        if (a === player) {
+          fx('tremor', player)
+          if (w.reveal) continue
+        }
         // A well-timed jump clears the outer shockwave, never its impact crater.
         // The hull sits above sea level. That clearance is never a jump.
         if (d > 4 && !a.boat && (a.y - floor(a.x, a.z) > 0.65 || Math.abs(a.y - w.y) > 9)) continue
@@ -307,8 +319,8 @@ export function createBattle(world, player, seed, events) {
         shots.splice(i, 1)
         continue
       }
-      const bodyHeight = (boss.action === 'drum' ? 10.5 : 8.1) - boss.immersion
-      if (collides(p, boss, 3.8, bodyHeight)) {
+      const bodyHeight = (boss.action === 'drum' ? 10.5 : 8.1) * boss.size - boss.immersion
+      if (collides(p, boss, 3.8 * boss.size, bodyHeight)) {
         hit(boss, p.damage, mine ? PLAYER : 'Spear', sourceKind)
         done = true
       } else if (!events.demo && !mine && collides(p, player, 0.54, 1.95)) {
@@ -329,8 +341,8 @@ export function createBattle(world, player, seed, events) {
     }
   }
 
-  // Choose from the entire roster. A skirmisher at the same range as the
-  // player has the same odds of drawing the next combo.
+  // Once engaged, a skirmisher at the same range as the player has the
+  // same odds of drawing the next combo.
   function chooseTarget() {
     if (!events.demo && player.boat && player.hp > 0) return player
     let best = Infinity,
@@ -340,8 +352,10 @@ export function createBattle(world, player, seed, events) {
     const leap = frenzyLeap || elapsed >= nextLeap
     const cluster = leap || boss.raging
     for (const a of combatants) {
-      if (a.hp <= 0) continue
+      if (a.hp <= 0 || (a === player && !boss.engaged)) continue
+      if (!events.demo && !boss.engaged && dist(a, player) < 7 + 3.8 * boss.size) continue
       const d = dist(a, boss)
+      if (elapsed < nearbyUntil && d > 30 && !boss.engaged) continue
       let neighbors = 0
       if (cluster)
         for (const other of combatants) {
@@ -357,7 +371,7 @@ export function createBattle(world, player, seed, events) {
     return choice
   }
   function warn(a, type, x, z, radius, duration) {
-    const w = { type, x, z, radius, left: duration, duration, raging: a.raging || false }
+    const w = { type, x, z, radius, left: duration, duration, raging: a.raging || false, size: a.size || 1 }
     w.y = Math.max(0, height(x, z))
     w.fromX = a.x
     w.fromY = a.y
@@ -377,10 +391,12 @@ export function createBattle(world, player, seed, events) {
     if (boat) {
       type = d > 36 && !chasingBoat ? 'boulder' : d > 6 ? 'jump' : 'slam'
       chasingBoat = type === 'boulder'
-    } else if (frenzyLeap) type = 'jump'
+    } else if (elapsed < nearbyUntil && !boss.engaged && d > 18) type = 'boulder'
+    else if (frenzyLeap) type = 'jump'
     else if (elapsed >= nextDrum) type = 'drum'
     else if (elapsed >= nextLeap) type = 'jump'
     else if (d > 29) type = lastAttack === 'boulder' ? 'jump' : 'boulder'
+    else if (rage && d < 7.5 * boss.size && lastAttack !== 'swipe' && r < 0.57) type = 'swipe'
     else if (d > 12) type = r < 0.2 ? 'charge' : r < 0.38 ? 'boulder' : 'jump'
     else if (d > 5.5) type = r < 0.48 ? 'charge' : r < 0.72 ? 'jump' : 'slam'
     else if (r < 0.43 && lastAttack !== 'slam') type = 'slam'
@@ -388,7 +404,7 @@ export function createBattle(world, player, seed, events) {
     else type = 'jump'
     lastAttack = type
     boss.yaw = face(boss, target)
-    const reach = boat ? 310 : type === 'charge' ? (rage ? 39 : 26) : type === 'jump' ? (rage ? 78 : 54) : 350
+    const reach = boat ? 310 : type === 'charge' ? (rage ? 51 : 26) : type === 'jump' ? (rage ? 78 : 54) : 350
     let x = target.x,
       z = target.z
     if (target !== player && (type === 'jump' || type === 'charge')) {
@@ -415,14 +431,14 @@ export function createBattle(world, player, seed, events) {
     x = boss.x + (x - boss.x) * scale
     z = boss.z + (z - boss.z) * scale
     if (type === 'drum') {
-      warn(boss, type, boss.x, boss.z, rage ? 32 : 27, 2.4).beats = 0
+      warn(boss, type, boss.x, boss.z, rage ? 39 : 27, 2.4).beats = 0
       boss.action = 'drum'
       nextDrum = elapsed + 22
       fx('roar', boss)
     } else if (type === 'jump') {
       // The pilot cannot jump, so give them a precise, dodgeable splash
       // zone. He cuts across the launch heading and turns to face the boat.
-      const warning = warn(boss, type, x, z, boat ? 9.5 : rage ? 32 : 23, boat ? 1.7 : 1.94)
+      const warning = warn(boss, type, x, z, boat ? 9.5 : rage ? 42 : 23, boat ? 1.7 : 1.94)
       warning.apex = boat ? Math.min(72, 32 + d * 0.29) : rage ? 43 : 29
       warning.intercept = boat
       nextLeap = elapsed + (rage ? 6.4 : 12.1)
@@ -430,18 +446,18 @@ export function createBattle(world, player, seed, events) {
       boss.action = 'jump'
       fx('jump', boss)
     } else if (type === 'slam') {
-      warn(boss, type, boss.x, boss.z, rage ? 25 : 20, 1.06)
+      warn(boss, type, boss.x, boss.z, rage ? 37 : 20, 1.06)
       boss.action = 'slam'
       fx('roar', boss)
     } else if (type === 'swipe') {
-      warn(boss, type, boss.x, boss.z, rage ? 9.1 : 7.9, rage ? 0.47 : 0.61).yaw = boss.yaw
+      warn(boss, type, boss.x, boss.z, 7.9 * boss.size, rage ? 0.47 : 0.61).yaw = boss.yaw
       boss.action = 'attack'
     } else if (type === 'boulder') {
-      warn(boss, type, x, z, 4.9, 1.85)
+      warn(boss, type, x, z, boat ? 4.9 : 4.9 + 1.4 * (boss.size - 1), 1.85)
       boss.action = 'throw'
       fx('roar', boss)
     } else {
-      warn(boss, type, x, z, rage ? 5.4 : 4.3, rage ? 1.14 : 1.38).seen = new Set()
+      warn(boss, type, x, z, 4.3 * boss.size, rage ? 1.14 : 1.38).seen = new Set()
       boss.action = 'roar'
       fx('charge', boss)
     }
@@ -464,7 +480,7 @@ export function createBattle(world, player, seed, events) {
       boss.y = Math.max(floor(boss.x, boss.z), w.fromY + (w.y - w.fromY) * t + 4 * w.apex * t * (1 - t))
       if (w.intercept && t > 0.66) boss.yaw = turn(boss.yaw, face(w, player), dt * 11)
       if (p >= 1) {
-        flattenTrees(w.raging ? 7 : 5)
+        flattenTrees(4.7 * boss.size)
         fx('slam', boss)
         if (w.intercept) fx('splash', boss)
         wave(boss, w.radius, !w.intercept && w.raging ? 63 : 46, 'Gorilla leap')
@@ -480,7 +496,7 @@ export function createBattle(world, player, seed, events) {
       boss.x = w.fromX + (w.x - w.fromX) * t
       boss.z = w.fromZ + (w.z - w.fromZ) * t
       ground(boss)
-      flattenTrees(2.3)
+      flattenTrees(2.3 * boss.size)
       for (const a of combatants) {
         if (!a.hp || w.seen.has(a) || dist(a, boss) > w.radius || Math.abs(a.y - boss.y) > 3.5) continue
         w.seen.add(a)
@@ -506,12 +522,22 @@ export function createBattle(world, player, seed, events) {
     } else {
       boss.phase = 0.64 * p
       if (p >= 1) {
-        flattenTrees(4.4)
+        flattenTrees(4.4 * boss.size)
         fx('slam', boss)
         wave(boss, w.radius, w.raging ? 58 : 45, 'Gorilla slam')
       }
     }
     if (p < 1) return
+    if (w.reveal) {
+      boss.action = 'roar'
+      boss.phase = 0
+      boss.cooldown = 2.25
+      boss.telegraph = null
+      boss.target = null
+      nearbyUntil = elapsed + 7.4
+      fx('roar', boss)
+      return
+    }
     boss.telegraph = null
     boss.target = null
     boss.cooldown = boss.raging ? roll(0.52, 0.77) : roll(1.1, 1.57)
@@ -537,8 +563,24 @@ export function createBattle(world, player, seed, events) {
         fx('rage', boss)
       }
     }
+    const envelope = clamp(Math.min((12 - boss.rageLeft) / 1.1, boss.rageLeft / 1.25))
+    boss.size = 1 + 3 * envelope * envelope * (3 - 2 * envelope)
+    encounter.observe(elapsed, dt)
     if (boss.telegraph) {
       advanceAttack(dt)
+      return
+    }
+    const spot = encounter.plan(elapsed)
+    if (spot) {
+      const reveal = warn(boss, 'jump', spot.x, spot.z, 15, 1.94)
+      reveal.apex = Math.min(76, 35 + dist(spot, boss) * 0.23)
+      reveal.reveal = true
+      boss.yaw = face(boss, spot)
+      boss.action = 'jump'
+      boss.target = null
+      frenzyLeap = false
+      nextLeap = elapsed + 10
+      fx('jump', boss)
       return
     }
     boss.cooldown -= dt
@@ -555,19 +597,24 @@ export function createBattle(world, player, seed, events) {
     }
     if (!boss.target || !boss.target.hp || (player.boat && boss.target !== player))
       boss.target = chooseTarget()
-    if (!boss.target) return
+    if (!boss.target) {
+      boss.speed = 0
+      boss.action = 'idle'
+      boss.cooldown = 0.54
+      return
+    }
     const target = boss.target
     boss.yaw = turn(boss.yaw, face(boss, target), dt * 12)
     boss.speed = 0
     boss.action = 'idle'
-    if (dist(boss, target) > 5.3 && !player.boat) {
+    if (dist(boss, target) > 5.3 * boss.size && !player.boat) {
       boss.action = 'run'
       boss.speed = 1
-      boss.vx = Math.sin(boss.yaw) * (boss.raging ? 13.6 : 8.8)
-      boss.vz = Math.cos(boss.yaw) * (boss.raging ? 13.6 : 8.8)
+      boss.vx = Math.sin(boss.yaw) * (boss.raging ? 22 : 8.8)
+      boss.vz = Math.cos(boss.yaw) * (boss.raging ? 22 : 8.8)
       boss.x += boss.vx * dt
       boss.z += boss.vz * dt
-      avoidTrees(boss, 1.8)
+      avoidTrees(boss, 1.8 * boss.size)
       ground(boss)
     }
     if (boss.cooldown <= 0) beginAttack(target)
@@ -690,7 +737,8 @@ export function createBattle(world, player, seed, events) {
       }
     }
     // The sea masks his chest and lower body at the end of the intercept.
-    boss.immersion = player.boat && height(boss.x, boss.z) < -0.62 ? 3.6 * clamp(1 - boss.y / 6) : 0
+    boss.immersion =
+      player.boat && height(boss.x, boss.z) < -0.62 ? 3.6 * boss.size * clamp(1 - boss.y / 6) : 0
     advanceShots(dt)
     advanceWaves(dt)
   }

@@ -90,15 +90,15 @@ function createDecals(root, world) {
     const len = sector ? 3.68 : TAU
     if (w.type === 'charge') lane(w, p)
     const y = w.type === 'bite' ? 0.19 : 0.13
-    const c = w.type === 'bite' ? aqua : scarlet
-    arc(w, r, 0.22, c, 0.93, 48, y, start, len)
+    const c = w.reveal ? amber : w.type === 'bite' ? aqua : scarlet
+    arc(w, r, 0.22 * Math.sqrt(w.size), c, 0.93, 80, y, start, len)
     arc(w, r - 0.26, 0.12, white, 0.8, 32, y, start, len, true)
     arc(w, r * p, 0.18, amber, 0.85, 48, y, start, len)
     arc(w, r, 0.75, c, 0.19 + 0.13 * Math.cos(t * 16), 48, y, start, len)
     if (w.type === 'jump') {
-      const ring = 4.5 + Math.sin(t * 18) * 0.41
+      const ring = Math.min(r * 0.85, 4.5 * w.size) + Math.sin(t * 18) * 0.41
       arc(w, ring, ring, black, 0.42, 36, y)
-      arc(w, ring, 0.41, scarlet, 0.92, 36, y + 0.05)
+      arc(w, ring, 0.41, c, 0.92, 36, y + 0.05)
       arc(w, ring + 1, 0.28, amber, 0.94, 18, y + 0.14, t, TAU, true)
     }
     if (w.type === 'jump' || w.type === 'boulder' || w.type === 'bite') {
@@ -113,13 +113,14 @@ function createDecals(root, world) {
         arc(h, 0.53, 0.53, black, 0.29, 8, 0.045)
       }
     const gorilla = b.boss
+    const size = gorilla.size
     if (gorilla.hp > 0) {
-      arc(gorilla, 3.45, 3.45, black, 0.28, 18, 0.09)
+      arc(gorilla, 3.45 * size, 3.45 * size, black, 0.28, 18, 0.09)
       warning(gorilla, t)
     }
     if (gorilla.raging) {
-      arc(gorilla, 4.53, 0.47, scarlet, 0.84, 22, 0.18, -t * 1.7, TAU, true, 0.22)
-      arc(gorilla, 5.68, 0.15, amber, 0.72, 28, 0.23, t * 2, TAU, true, 0.31)
+      arc(gorilla, 4.53 * size, 0.47 * Math.sqrt(size), scarlet, 0.84, 22, 0.18, -t * 1.7, TAU, true, 0.22)
+      arc(gorilla, 5.68 * size, 0.15 * Math.sqrt(size), amber, 0.72, 28, 0.23, t * 2, TAU, true, 0.31)
     }
     for (const s of b.sharks) warning(s, t)
     for (const w of b.waves) {
@@ -162,6 +163,7 @@ export function createCombat(scene, world, player, seed, events) {
   })
   const { boss, humans, sharks } = battle
   boss.mesh = createGorilla()
+  const baseSize = boss.mesh.scale.x
   for (const [i, h] of humans.entries()) {
     h.mesh = createHuman(i)
     h.mesh.userData.equip(h.weapon)
@@ -204,6 +206,8 @@ export function createCombat(scene, world, player, seed, events) {
     const w = boss.telegraph
     boulder.visible = w?.type === 'boulder'
     if (boulder.visible) {
+      const scale = Math.sqrt(w.size)
+      boulder.scale.set(scale, 0.87 * scale, scale)
       const p = Math.max(0, (1 - w.left / w.duration - 0.32) / 0.68)
       if (!w.released) {
         if (grip) grip.localToWorld(release.set(-0.3, -0.55, 0.74))
@@ -221,6 +225,7 @@ export function createCombat(scene, world, player, seed, events) {
   function update(dt, t = time + dt) {
     time = t
     simulate(dt)
+    boss.mesh.scale.setScalar(baseSize * boss.size)
     const eye = events.demo ? events.view || boss : player
     for (const a of actors) {
       const mesh = a.mesh

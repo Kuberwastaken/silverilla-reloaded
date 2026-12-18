@@ -164,21 +164,22 @@ export function createTrails(root, seed, world) {
         z = h.z - h.dz * 0.4
       puff(x, h.y + 0.078, z, -h.dx, 0.63, -h.dz, 0.09 + rand() * 0.11, 0.34, 0xd8b985, 1)
     }
-    const boss = battle.boss
+    const boss = battle.boss,
+      scale = boss.size
     if (boss.raging && boss.hp > 0) {
       for (let i = 0; i < Math.min(20, Math.ceil(dt * 225)); i++) {
         const a = rand() * Math.PI * 2,
           dx = Math.sin(a),
           dz = Math.cos(a)
-        const y = boss.y + 0.43 + rand() * 4
+        const y = boss.y - boss.immersion + (0.43 + rand() * 4) * scale
         puff(
-          boss.x + dx * 3.15,
+          boss.x + dx * 3.15 * scale,
           y,
-          boss.z + dz * 3.15,
+          boss.z + dz * 3.15 * scale,
           dz * 3,
           4 + rand() * 7,
           -dx * 3,
-          0.08 + rand() * 0.3,
+          (0.08 + rand() * 0.3) * Math.sqrt(scale),
           0.34 + rand() * 0.31,
           rand() < 0.71 ? 0xff3425 : 0xffb71e,
           -1
@@ -197,13 +198,13 @@ export function createTrails(root, seed, world) {
           dx = Math.sin(a),
           dz = Math.cos(a)
         puff(
-          boss.x + dx * 2,
-          boss.y + 2,
-          boss.z + dz * 2,
+          boss.x + dx * 2 * scale,
+          boss.y + 2 * scale,
+          boss.z + dz * 2 * scale,
           dx * 2,
           down ? 14 : -11,
           dz * 2,
-          0.25,
+          0.25 * scale,
           0.33,
           boss.raging ? 0xff8836 : 0xffdfaf,
           3
@@ -212,8 +213,8 @@ export function createTrails(root, seed, world) {
     }
     if (boss.action === 'run' && rand() < 28 * dt) {
       const s = rand() < 0.5 ? -1 : 1
-      const x = boss.x + Math.cos(boss.yaw) * 1.5 * s,
-        z = boss.z - Math.sin(boss.yaw) * 1.5 * s
+      const x = boss.x + Math.cos(boss.yaw) * 1.5 * s * scale,
+        z = boss.z - Math.sin(boss.yaw) * 1.5 * s * scale
       puff(x, boss.y + 0.3, z, -boss.vx * 0.4, 2, -boss.vz * 0.4, 0.21 + rand() * 0.31, 0.38, 0xf4cc94, 6)
     }
     if (player.boat && !demo)
