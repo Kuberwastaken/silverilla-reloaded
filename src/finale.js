@@ -23,7 +23,10 @@ function missile() {
     b.box(red,sin(a)*1.78,3.74,cos(a)*1.78,.19,3.46,2.4,0,0,a)
      .box(dark,sin(a)*1.78,5.38,cos(a)*1.78,.23,.43,2.4,0,0,a)
   }
-  b.build(root)
+  const casing=b.build(root)
+  casing.material=casing.material.clone()
+  casing.material.fog=false
+  casing.material.emissive.setHex(0x341613)
   const jet=new T.Mesh(new T.ConeGeometry(1.15,5.2,8),new T.MeshBasicMaterial({color:0xfff2ae,fog:false}))
   jet.position.y=7.2
   root.add(jet)
@@ -148,7 +151,7 @@ export function createFinale(scene) {
       camera.getWorldDirection(direction)
       direction.y=0
       direction.normalize()
-      bend.set(-direction.z,0,direction.x).multiplyScalar(36)
+      bend.set(-direction.z,0,direction.x).multiplyScalar(21)
       source.set(player.x,0,player.z).addScaledVector(direction,114)
     }
     const t=left/7
@@ -175,7 +178,7 @@ export function createFinale(scene) {
   function burst(t) {
     const cx=target.x,cz=target.z
     const rise=1-exp(-.65*t), growth=1-exp(-1.5*t)
-    const height=4+57*rise+8*t, spread=4+44*growth+3.7*t
+    const height=4+65*rise+8*t, spread=4+44*growth+3.7*t
     const radius=2+72*t-5*t*t
     light.position.set(cx,13+height*.29,cz)
     light.intensity=15600*exp(-1.4*t)+3200
@@ -198,11 +201,11 @@ export function createFinale(scene) {
     for(let i=680;i<925;i++) {
       const s=samples[i]
       const u=(s.h+t*.236)%1, a=s.a+u*4+t*.54
-      const width=(.153+.21*(2*u-1)**2)*spread
+      const width=(.14+.25*(2*u-1)**2)*spread
       const r=sqrt(s.r)*width
       const size=(.075+.093*s.f)*spread
       puff(cx+r*cos(a),u*height,cz+r*sin(a),size,size*1.27,
-        fireColor(1.38-.21*t-.58*s.v+.2*sin(u*13-t*3)))
+        fireColor(1.34-.17*t-.54*s.v+.17*sin(u*13-t*3)))
     }
     // Dust rolls along the ground, with a distinct pressure front racing ahead.
     for(let i=925;i<1560;i++) {
@@ -213,6 +216,15 @@ export function createFinale(scene) {
       const size=shock?(1.6+3*s.h)*(1-smooth(1.52,3.2,t)):(2.7+6.5*s.h)*growth
       const heat=shock?0xffe6a3:fireColor(1.18-.14*t-.47*s.v-.35*s.r)
       puff(cx+r*cos(a),y,cz+r*sin(a),size,size*(shock?.73:1.34),heat)
+    }
+    // A narrow collar of condensed vapor catches the light halfway up the stem.
+    const collar=smooth(.71,1.85,t)
+    for(let i=1560;i<1760;i++) {
+      const s=samples[i]
+      const a=s.a+t*.42,r=(.54+s.r*.065)*spread
+      const size=(1.04+1.72*s.l)*collar
+      puff(cx+cos(a)*r,height*.53+sin(a*5)*.89+s.h*1.31,cz+sin(a)*r,
+        size,size*.53,s.h>.6?0xffd290:0xf89646)
     }
     // Ballistic trails carry fragments away from the mushroom cloud.
     let n=0
@@ -249,7 +261,7 @@ export function createFinale(scene) {
       54+26*pull+shake*cos(55*t),cos(a)*radius+11)
     camera.fov=46+6*pull
     camera.updateProjectionMatrix()
-    camera.lookAt(0,10+38*pull,11)
+    camera.lookAt(0,10+42*pull,11)
   }
   function update(camera,player,secondsRemaining) {
     if(secondsRemaining>7) return clear()
