@@ -612,6 +612,7 @@ export function populate(root, land, seed) {
     const obj = { x, y, z, r: (type === 'palm' ? 0.44 : 0.55) * scale, kind: 'tree', species: type }
     trees.push(obj)
     place(type, x, y, z, scale, rotation, obj)
+    return obj
   }
   const timber = {
     beach: 'palm',
@@ -672,14 +673,15 @@ export function populate(root, land, seed) {
             : 'jungle'
     addTree(x, z, type, range(0.88, 1.53) * (area === 'jungle' && rand() < 0.21 ? 1.54 : 1), rand() * tau)
   }
-  function drop(x, z, kind, rarity) {
+  function drop(x, z, kind, rarity, yaw) {
     const y = height(x, z),
       obj = { x, y, z, kind }
     if (rarity) obj.rarity = rarity
     if (kind === 'ore') obj.r = 0.78
     items.push(obj)
-    obj.rotation = rarity ? range(-0.75, 0.75) : rand() * tau
+    obj.rotation = yaw ?? (rarity ? range(-0.75, 0.75) : rand() * tau)
     place(rarity || kind, x, y, z, 1, obj.rotation, obj)
+    return obj
   }
   const arc = (r, t) => local(r * cos(t), r * sin(t))
   drop(...arc(range(1.84, 1.98), range(-0.68, -0.34)), 'stick')
@@ -693,6 +695,56 @@ export function populate(root, land, seed) {
       break
     }
   }
+  // Give the first two workers real resources of their own on opposite sides
+  // of the player's view. Search the dry shore instead of forcing a tree into
+  // a pool or parking a chest across the escape path.
+  function workSite(side, tree) {
+    const eye = height(spawn.x, spawn.z) + 1.61
+    for (const distance of [11.6, 10.4, 12.8, 13.8, 9.5, 8.4, 15.1]) {
+      for (const spread of [0.37, 0.28, 0.48, 0.21, 0.56, 0.19, 0.63]) {
+        const [x, z] = arc(distance, spread * side)
+        if (reserved(x, z) || !clear(x, z, tree ? 3.05 : 2.45)) continue
+        const y = height(x, z)
+        if (y < 0.28 || slope(x, z) > (tree ? 0.5 : 0.31) || biome(x, z) === 'lava') continue
+        let accessible = true,
+          prev = eye - 1.61
+        for (let i = 1; i <= 12; i++) {
+          const u = i / 12,
+            px = spawn.x + (x - spawn.x) * u,
+            pz = spawn.z + (z - spawn.z) * u
+          const h = height(px, pz)
+          if (
+            h < 0.16 ||
+            Math.abs(h - prev) > 0.78 ||
+            h > eye + u * (y + 0.62 - eye) ||
+            biome(px, pz) === 'lava'
+          ) {
+            accessible = false
+            break
+          }
+          prev = h
+        }
+        if (accessible) return { x, z }
+      }
+    }
+  }
+  const first = seed % 2 === 0 ? 1 : -1
+  const treeSpot = workSite(first, true),
+    chestSpot = workSite(-first, false)
+  const alternateTree = (!treeSpot || !chestSpot) && workSite(-first, true)
+  const alternateChest = (!treeSpot || !chestSpot) && workSite(first, false)
+  const crewTree = alternateTree && alternateChest ? alternateTree : treeSpot
+  const crewChest = alternateTree && alternateChest ? alternateChest : chestSpot
+  if (!crewTree || !crewChest) return null
+  addTree(crewTree.x, crewTree.z, timber, 1, spawn.yaw + 0.42).forCrew = true
+  drop(
+    crewChest.x,
+    crewChest.z,
+    'chest',
+    'common',
+    Math.atan2(spawn.x - crewChest.x, spawn.z - crewChest.z)
+  ).forCrew = true
+
   // Distribute the five enchanted chests between high, traversable shelves.
   // Prefer a level crown within each landmark region, never on a sheer wall.
   const reached = reachableShelves(land, trees)
@@ -922,7 +974,7 @@ export function populate(root, land, seed) {
   // Promote a single instance into a hinged chest for its reward sequence.
   const opening = new Set(),
     chestParts = {}
-  function openLid(slot) {
+  function openLid(slot, actor) {
     const { object: o, rotation } = slot
     const parts = (chestParts[o.rarity] ??= ['base', 'lid', 'jewel'].map((k) => loot(o.rarity, k)))
     const body = new T.Mesh(parts[0], materials.plank)
@@ -931,7 +983,10 @@ export function populate(root, land, seed) {
     const jewel = new T.Mesh(parts[2], materials.plank)
     body.position.set(o.x, o.y, o.z)
     // Front and back are symmetric. Hinge away from the arriving player.
-    const behind = (playerX - o.x) * Math.sin(rotation) + (playerZ - o.z) * Math.cos(rotation) < 0
+    const behind =
+      ((actor?.x ?? playerX) - o.x) * Math.sin(rotation) +
+        ((actor?.z ?? playerZ) - o.z) * Math.cos(rotation) <
+      0
     body.rotation.y = rotation + (behind ? Math.PI : 0)
     hinge.position.set(0, 0.74, -0.47)
     lid.position.copy(hinge.position).negate()
@@ -967,12 +1022,12 @@ export function populate(root, land, seed) {
     pose = new T.Matrix4()
   let playerX = spawn.x,
     playerZ = spawn.z
-  function chop(obj, progress) {
+  function chop(obj, progress, actor) {
     const slot = links.get(obj)
     if (!slot || obj.kind !== 'tree') return
     slot.progress = T.MathUtils.clamp(progress, 0, 1)
     slot.age = 0
-    slot.axis = new T.Vector3(obj.z - playerZ, 0, playerX - obj.x)
+    slot.axis = new T.Vector3(obj.z - (actor?.z ?? playerZ), 0, (actor?.x ?? playerX) - obj.x)
     if (slot.axis.lengthSq() < 0.01) slot.axis.set(0, 0, 1)
     slot.axis.normalize()
     motion.add(slot)
@@ -1070,16 +1125,16 @@ export function populate(root, land, seed) {
     turnPickups(time)
     if (motion.size) stepTrees(0)
   }
-  function remove(obj, breakApart = false) {
+  function remove(obj, breakApart = false, actor) {
     const slot = links.get(obj)
     if (!slot) return
     obj.removed = true
     if (obj.kind === 'tree') {
-      chop(obj, 1)
+      chop(obj, 1, actor)
       land.shade(obj.x, obj.z, 2.85 * slot.scale, 0.63, true)
       land.shade(obj.x, obj.z, 5 * slot.scale, 0.22, true)
     } else if (obj.kind === 'chest') {
-      if (!breakApart) openLid(slot)
+      if (!breakApart) openLid(slot, actor)
       land.shade(obj.x, obj.z, 1.8, 0.72, true)
     } else land.shade(obj.x, obj.z, 1.28, 0.49, true)
     dirty = true
