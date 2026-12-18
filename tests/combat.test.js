@@ -119,3 +119,19 @@ test('only player strikes count as hit markers and overkill is capped',()=>{
   battle.hit(battle.sharks[0],300,'player')
   assert.deepEqual(markers,[[20,'melee'],[50,'throw'],[45,'melee']])
 })
+
+test('the chest drum emits three advancing waves with a jump window',()=>{
+  const {battle,player,injuries}=fixture()
+  for(let i=0;i<1000 && battle.boss.action!=='drum';i++) battle.update(1/60)
+  assert.equal(battle.boss.action,'drum')
+  Object.assign(player,{x:battle.boss.x+9,z:battle.boss.z})
+  const fronts=new Set()
+  for(let frame=0;frame<143;frame++) {
+    // Clear the first two outer waves, then land before the third one.
+    player.y=frame<110?2.2:1
+    battle.update(1/60)
+    for(const w of battle.waves) if(w.cause==='Thunder drums') fronts.add(w)
+  }
+  assert.equal(fronts.size,3)
+  assert.deepEqual(injuries.filter(([_,cause])=>cause==='Thunder drums'),[[12,'Thunder drums']])
+})
