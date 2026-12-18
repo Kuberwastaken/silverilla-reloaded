@@ -22,8 +22,8 @@ for (const palette of Object.values(palettes)) for (const i in palette) palette[
 
 export function buildLand(root, seed) {
   const rand = randomStream(seed)
-  const {a,b,d,spawn,bossSpawn,volcano,lake,desert,fall,karst,peaks,surface}=relief(rand)
-  const R=149,
+  const { a, b, d, spawn, bossSpawn, volcano, lake, desert, fall, karst, peaks, surface } = relief(rand)
+  const R = 149,
     S = 2 * R + 1
   const heights = new Float32Array(S * S),
     regions = []
@@ -65,13 +65,15 @@ export function buildLand(root, seed) {
     return type === 'lava' ? 'basalt' : type === 'water' ? 'beach' : type
   }
 
-  const cells=Array.from({length:25},()=>({rock:[],lava:[],bounds:new T.Box3()}))
+  const cells = Array.from({ length: 25 }, () => ({ rock: [], lava: [], bounds: new T.Box3() }))
   const pos = [],
     rgb = [],
     uv = [],
     color = new T.Color()
-  const limestone=new T.Color(0x827d70),sandstone=new T.Color(0xb76039)
-  const lightRock=new T.Color(0xb1b29b),darkRock=new T.Color(0x384151)
+  const limestone = new T.Color(0x827d70),
+    sandstone = new T.Color(0xb76039)
+  const lightRock = new T.Color(0xb1b29b),
+    darkRock = new T.Color(0x384151)
   const lavaIndices = new Map(),
     sources = []
   for (let i = 0; i < heights.length; i++) {
@@ -95,29 +97,29 @@ export function buildLand(root, seed) {
     }
     if (type === 'lava') color.lerp(palettes.lava[1], 0.38)
     if (abs(y) < 0.6 && type !== 'basalt') color.lerp(palettes.beach[1], 0.68)
-    const sx=(heights[i+1]-heights[i-1])*.5 || 0
-    const sz=(heights[i+S]-heights[i-S])*.5 || 0
-    const steep=clamp((Math.hypot(sx,sz)-.52)*1.56)
-    if(y>.15 && steep>0 && type!=='lava'){
-      const stone=type==='desert'?sandstone:limestone
-      const strata=floor(y*.77+.62*sin(x*.41+z*.29))
-      const shade=.65+.25*sin(strata*5.72+d)+.22*cos(strata*1.03+a)
-      if(type!=='basalt') color.lerp(stone,steep*.96)
-      if(type==='basalt') color.lerp(darkRock,steep*.4)
-      if(steep>.66 && type!=='desert') color.lerp(lightRock,.14+shade*.18)
-      color.multiplyScalar(1-steep*(1-shade)*.7)
+    const sx = (heights[i + 1] - heights[i - 1]) * 0.5 || 0
+    const sz = (heights[i + S] - heights[i - S]) * 0.5 || 0
+    const steep = clamp((Math.hypot(sx, sz) - 0.52) * 1.56)
+    if (y > 0.15 && steep > 0 && type !== 'lava') {
+      const stone = type === 'desert' ? sandstone : limestone
+      const strata = floor(y * 0.77 + 0.62 * sin(x * 0.41 + z * 0.29))
+      const shade = 0.65 + 0.25 * sin(strata * 5.72 + d) + 0.22 * cos(strata * 1.03 + a)
+      if (type !== 'basalt') color.lerp(stone, steep * 0.96)
+      if (type === 'basalt') color.lerp(darkRock, steep * 0.4)
+      if (steep > 0.66 && type !== 'desert') color.lerp(lightRock, 0.14 + shade * 0.18)
+      color.multiplyScalar(1 - steep * (1 - shade) * 0.7)
     }
-    if(y>0 && type!=='lava') {
+    if (y > 0 && type !== 'lava') {
       // Shaded hollows around cliffs and ridgelines. Bake only static terrain.
-      let occlusion=0
-      for(const step of [4,-4,4*S,-4*S,3+3*S,3-3*S,-3+3*S,-3-3*S]){
-        occlusion+=clamp(((heights[i+step]??y)-y)*.14)
+      let occlusion = 0
+      for (const step of [4, -4, 4 * S, -4 * S, 3 + 3 * S, 3 - 3 * S, -3 + 3 * S, -3 - 3 * S]) {
+        occlusion += clamp(((heights[i + step] ?? y) - y) * 0.14)
       }
-      color.multiplyScalar(1-occlusion*.066)
+      color.multiplyScalar(1 - occlusion * 0.066)
     }
     pos.push(x, y, z)
     rgb.push(color.r, color.g, color.b)
-    uv.push(0.15 * x +.11*y, 0.15 * z + 0.14 * y)
+    uv.push(0.15 * x + 0.11 * y, 0.15 * z + 0.14 * y)
   }
   function magma(i) {
     if (!lavaIndices.has(i)) {
@@ -134,15 +136,15 @@ export function buildLand(root, seed) {
     }
     return lavaIndices.get(i)
   }
-  const point=new T.Vector3()
-  function triangle(i,j,k) {
+  const point = new T.Vector3()
+  function triangle(i, j, k) {
     if (max(heights[i], heights[j], heights[k]) < -1.86) return
-    const cell=cells[floor((i%S)/60)+5*floor(i/S/60)]
-    if(molten(i,j,k))cell.lava.push(magma(i),magma(j),magma(k))
-    else cell.rock.push(i,j,k)
-    cell.bounds.expandByPoint(point.fromArray(pos,i*3))
-    cell.bounds.expandByPoint(point.fromArray(pos,j*3))
-    cell.bounds.expandByPoint(point.fromArray(pos,k*3))
+    const cell = cells[floor((i % S) / 60) + 5 * floor(i / S / 60)]
+    if (molten(i, j, k)) cell.lava.push(magma(i), magma(j), magma(k))
+    else cell.rock.push(i, j, k)
+    cell.bounds.expandByPoint(point.fromArray(pos, i * 3))
+    cell.bounds.expandByPoint(point.fromArray(pos, j * 3))
+    cell.bounds.expandByPoint(point.fromArray(pos, k * 3))
   }
   for (let i = 0; i < heights.length - S; i++)
     if (i % S < S - 1) {
@@ -155,7 +157,7 @@ export function buildLand(root, seed) {
   geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   // Reuse one vertex pool and one set of smooth normals across sector edges.
   // Culling a sector removes only its draw, never a neighbouring AO update.
-  geometry.setIndex(cells.flatMap(cell=>cell.rock.concat(cell.lava)))
+  geometry.setIndex(cells.flatMap((cell) => cell.rock.concat(cell.lava)))
   geometry.computeVertexNormals()
   const rock = new T.MeshLambertMaterial({
     vertexColors: true,
@@ -165,12 +167,21 @@ export function buildLand(root, seed) {
   })
   const { material: hot, updateMagma } = makeLava(volcano)
   const rise = makeVents(root, sources)
-  rock.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec3 shelf;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  rock.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec3 shelf;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
       #include <begin_vertex>
       shelf=position;
-    `)
-    shader.fragmentShader='varying vec3 shelf;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    `
+      )
+    shader.fragmentShader =
+      'varying vec3 shelf;\n' +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
       #include <color_fragment>
       vec3 slopeNormal=normalize(cross(dFdx(shelf),dFdy(shelf)));
       float rockFace=1.-smoothstep(.24,.84,abs(slopeNormal.y));
@@ -183,27 +194,28 @@ export function buildLand(root, seed) {
         vec3 flecks=texture2D(map,vec2(p.x+p.z,p.y)*.13).rgb;
         diffuseColor.rgb*=mix(vec3(1.),tone*flecks*1.2,rockFace);
       }
-    `)
+    `
+      )
   }
-  for(const cell of cells){
-    if(cell.bounds.isEmpty())continue
-    const g=new T.BufferGeometry()
-    for(const [name,attribute] of Object.entries(geometry.attributes))g.setAttribute(name,attribute)
+  for (const cell of cells) {
+    if (cell.bounds.isEmpty()) continue
+    const g = new T.BufferGeometry()
+    for (const [name, attribute] of Object.entries(geometry.attributes)) g.setAttribute(name, attribute)
     g.setIndex(cell.rock.concat(cell.lava))
-    if(cell.rock.length)g.addGroup(0,cell.rock.length,0)
-    if(cell.lava.length)g.addGroup(cell.rock.length,cell.lava.length,1)
-    g.boundingSphere=cell.bounds.getBoundingSphere(new T.Sphere())
-    const terrain = new T.Mesh(g,[rock,hot])
-    terrain.name='Terrain'
-    terrain.receiveShadow=true
+    if (cell.rock.length) g.addGroup(0, cell.rock.length, 0)
+    if (cell.lava.length) g.addGroup(cell.rock.length, cell.lava.length, 1)
+    g.boundingSphere = cell.bounds.getBoundingSphere(new T.Sphere())
+    const terrain = new T.Mesh(g, [rock, hot])
+    terrain.name = 'Terrain'
+    terrain.receiveShadow = true
     root.add(terrain)
   }
   // A small removable contact shadow grounds props even without shadow maps.
   // Multiplicative colors let overlapping trees be felled in any order.
   function shade(x, z, radius, strength, remove = false) {
     const att = geometry.attributes.color
-    for (let a = max(-R,floor(x - radius)); a <= min(R,x + radius); a++)
-      for (let b = max(-R,floor(z - radius)); b <= min(R,z + radius); b++) {
+    for (let a = max(-R, floor(x - radius)); a <= min(R, x + radius); a++)
+      for (let b = max(-R, floor(z - radius)); b <= min(R, z + radius); b++) {
         const d2 = (a - x) ** 2 + (b - z) ** 2
         if (d2 >= radius ** 2) continue
         const i = (b + R) * S + a + R
@@ -220,7 +232,11 @@ export function buildLand(root, seed) {
     lake,
     desert,
     shade,
-    spawn,bossSpawn,fall,karst,peaks,
+    spawn,
+    bossSpawn,
+    fall,
+    karst,
+    peaks,
     updateMagma(t) {
       updateMagma(t)
       rise(t)

@@ -5,7 +5,7 @@ import { populate } from './worldProps.js'
 import { makeSky } from './worldSky.js'
 import { meadow } from './worldGrass.js'
 import { makeFalls } from './worldFalls.js'
-import { growLedges,makePeaks } from './worldPeaks.js'
+import { growLedges, makePeaks } from './worldPeaks.js'
 export { createPalm } from './worldProps.js'
 
 const tau = Math.PI * 2
@@ -88,9 +88,9 @@ function makeSea(root, land, sky) {
     })
   )
   ocean.rotation.x = -Math.PI / 2
-  ocean.material.polygonOffset=true
-  ocean.material.polygonOffsetFactor=-1
-  ocean.material.polygonOffsetUnits=-1
+  ocean.material.polygonOffset = true
+  ocean.material.polygonOffsetFactor = -1
+  ocean.material.polygonOffsetUnits = -1
   ocean.renderOrder = 8
   ocean.onBeforeRender = (renderer, scene) => {
     ocean.material.uniforms.mist.value = scene.fog?.density ?? 0.0056
@@ -143,7 +143,7 @@ function makeAtmosphere(root, random, land, items) {
   const ash = new T.Color(0x574156),
     mist = new T.Color(0xa597a3),
     fire = new T.Color(0xff5422)
-  const jewel = { common: 0xfff495, rare: 0x64ffff, legendary: 0xff78f5,mythic:0x72fff0 }
+  const jewel = { common: 0xfff495, rare: 0x64ffff, legendary: 0xff78f5, mythic: 0x72fff0 }
   const randoms = Array.from({ length: sparks.count }, () => random())
   for (let i = 0; i < sparks.count; i++) sparks.setColorAt(i, color.set(i % 2 ? 0xff430a : 0xffc312))
   glints.setColorAt(0, color)
@@ -186,7 +186,7 @@ function makeAtmosphere(root, random, land, items) {
       const r = chest ? 0.16 : 0.079
       const size = r * Math.max(0, Math.sin(phase)) ** 1.4
       const px = x + (chest ? 0.53 : 0.24) * Math.cos(i)
-      const py = y + (chest || kind==='ore' ? 1.54 : 0.74) + 0.17 * Math.sin(phase * 0.5)
+      const py = y + (chest || kind === 'ore' ? 1.54 : 0.74) + 0.17 * Math.sin(phase * 0.5)
       m.makeScale(size * 0.33, size * 1.43, size * 0.33).setPosition(px, py, z)
       if (size < 0.004) return
       color.set(jewel[items[i].rarity] || 0xfffbba)
@@ -210,16 +210,16 @@ export function createWorld(scene, seed) {
   const updateGrass = meadow(root, land, seed)
   const sky = makeSky(root, scene, random)
   const sea = makeSea(root, land, sky)
-  const cascade=makeFalls(root,land,random,sky)
+  const cascade = makeFalls(root, land, random, sky)
   makeHorizon(root, random)
-  makePeaks(root,random)
-  growLedges(root,land,random)
+  makePeaks(root, random)
+  growLedges(root, land, random)
   const animate = makeAtmosphere(root, random, land, props.items)
   scene.add(root)
   function update(dt, elapsed, daylight = 1, player, phase = daylight * 0.5) {
     sky.update(elapsed, daylight, phase)
     sea.update(elapsed, daylight)
-    cascade(elapsed,daylight)
+    cascade(elapsed, daylight)
     props.updateDetail(elapsed, player, dt)
     updateGrass(elapsed, player)
     animate(elapsed, daylight, player)
