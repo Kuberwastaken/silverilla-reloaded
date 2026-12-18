@@ -229,3 +229,26 @@ test('seed 89 permits sprinting and scrambling into interaction range of every m
   }
   w.dispose()
 })
+
+test('floating pickups leave mining geometry in register and despawn from the visible batch', () => {
+  const scene = new T.Scene()
+  const w = createWorld(scene, 89)
+  const stick = scene.getObjectByName('stick'),
+    ore = scene.getObjectByName('ore')
+  const startingStick = w.items.find((o) => o.kind === 'stick')
+  const pose = (mesh) => Array.from(mesh.instanceMatrix.array.slice(0, 16))
+  const still = pose(ore),
+    start = pose(stick),
+    count = stick.count
+  w.update(0.1, 0.57, 1, w.spawn)
+  assert.notDeepEqual(pose(stick), start)
+  assert.ok(pose(stick)[13] - startingStick.y > 0.6)
+  assert.deepEqual(pose(ore), still)
+  ore.geometry.computeBoundingBox()
+  const size = ore.geometry.boundingBox.getSize(new T.Vector3())
+  assert.ok(size.x > 1.45 && size.x < 1.57 && size.y > 1 && size.y < 1.24)
+  w.remove(startingStick)
+  w.update(0.1, 0.67, 1, w.spawn)
+  assert.equal(stick.count, count - 1)
+  w.dispose()
+})

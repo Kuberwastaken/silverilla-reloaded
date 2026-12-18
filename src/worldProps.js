@@ -772,14 +772,18 @@ export function populate(root, land, seed) {
   const wind = { value: 0 }
   const floating = []
   const pickupPose = new T.Matrix4()
+  const pickupTilt = new T.Matrix4().makeRotationX(-0.24)
   function turnPickups(time) {
     for (const { mesh, index, object } of floating) {
       const { x, y, z, rotation } = object
-      // Dwell on broad faces, pass through the thin profile quickly.
-      const turn = rotation + time * 0.91
-      const yaw = Math.atan2(playerX - x, playerZ - z) + turn - 0.42 * sin(2 * turn)
-      const hover = 0.635 + 0.064 * sin(time * 2.83 + rotation * 2)
-      pickupPose.makeRotationY(yaw).setPosition(x, y + hover, z)
+      // Rock gently about the broad face, so a nearby item never turns edge-on.
+      const turn = rotation + time * 1.39
+      const yaw = Math.atan2(playerX - x, playerZ - z) + 0.68 * sin(turn)
+      const hover = 0.793 + 0.064 * sin(time * 2.83 + rotation * 2)
+      pickupPose
+        .makeRotationY(yaw)
+        .multiply(pickupTilt)
+        .setPosition(x, y + hover, z)
       mesh.setMatrixAt(index, pickupPose)
       mesh.instanceMatrix.needsUpdate = true
     }
