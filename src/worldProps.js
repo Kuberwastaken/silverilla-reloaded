@@ -365,8 +365,17 @@ function tuft(type) {
 }
 
 function loot(type, part = 'closed') {
-  const { block, pole, gem, geometry } = shape()
-  if (type === 'rock') {
+  const { block, pole, gem, crown, geometry } = shape()
+  if(type==='ore'){
+    crown(0,.37,0,.76,.83,0x555a68,.3,8)
+    crown(-.28,.31,.16,.49,.64,0x86828c,.2,6)
+    for(let i=0;i<8;i++){
+      const t=i*tau/8
+      const x=cos(t),z=sin(t)
+      pole([x*.51,.51,z*.51],[x*.69,.85+.13*sin(i*4),z*.69],.17,.106,5,i%2?0xebaa68:0xc96f3a,0,true)
+      gem(x*.35,1.03,.35*z,.14,.18,.15,i%2?0xffd395:0xe58443,4)
+    }
+  } else if (type === 'rock') {
     gem(0, 0.2, 0, 0.39, 0.32, 0.32, 0xb6b6bf, 6)
     gem(0.19, 0.21, 0.08, 0.24, 0.19, 0.29, 0x8d93a3, 5)
   } else if (type === 'stick') {
@@ -397,9 +406,10 @@ function loot(type, part = 'closed') {
   } else {
     const rare = type === 'rare',
       epic = type === 'legendary'
-    const wood = epic ? 0x7924b4 : rare ? 0x1c7ac4 : 0xb45926
-    const trim = epic ? 0xffbd1d : rare ? 0xb8eaff : 0xffb633
-    const accent = epic ? 0xff51ff : rare ? 0x21ecff : 0xffee83
+    const mythic=type==='mythic'
+    const wood = mythic?0xcf083e:epic ? 0x7924b4 : rare ? 0x1c7ac4 : 0xb45926
+    const trim = mythic?0x72fff0:epic ? 0xffbd1d : rare ? 0xb8eaff : 0xffb633
+    const accent = mythic?0xffde55:epic ? 0xff51ff : rare ? 0x21ecff : 0xffee83
     if (part !== 'lid' && part !== 'jewel') {
       block(0, 0.32, 0, 1.49, 0.72, 0.94, 0x46212a)
       for (let i = 0; i < 3; i++) block(0, 0.14 + i * 0.25, 0, 1.52, 0.22, 0.96, wood)
@@ -417,6 +427,11 @@ function loot(type, part = 'closed') {
     if (part === 'closed' || part === 'lid') {
       block(0, 0.85, 0, 1.54, 0.2, 0.97, wood)
       block(0, 1, 0, 1.54, 0.18, 0.79, wood)
+      if(mythic) for(const j of [-1,1]){
+        for(let i=0;i<3;i++) {
+          pole([j*.48,.94,.18*i-.18],[j*(.84+.13*i),1.24+.08*i,.18*i-.18],.118,.015,4,0xffd443,0,true)
+        }
+      }
       for (const j of [-1, 1]) {
         block(j * 0.61, 0.85, 0, 0.15, 0.2, 1.014, trim)
         block(j * 0.61, 1, 0, 0.15, 0.23, 0.85, trim)
@@ -458,6 +473,45 @@ function crackedBark(shader) {
       if(edge<width*.42) diffuseColor.rgb=vec3(.009,.003,.001);
     }
   `)
+}
+
+function beacons(root,treasures) {
+  const material=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    uniforms:{time:{value:0}},
+    vertexShader:`
+      varying vec2 tex;
+      varying float fade;
+      void main(){
+        tex=uv;
+        vec4 world=instanceMatrix*vec4(position,1.);
+        fade=1.-smoothstep(60.,162.,distance(cameraPosition,world.xyz));
+        gl_Position=projectionMatrix*viewMatrix*world;
+      }`,
+    fragmentShader:`
+      varying vec2 tex;
+      varying float fade;
+      uniform float time;
+      void main(){
+        float base=pow(1.-tex.y,1.7);
+        float spin=smoothstep(.77,1.,sin(tex.x*25.132-tex.y*14.+time*3.));
+        float wave=smoothstep(.85,1.,sin(tex.y*22.-time*3.));
+        gl_FragColor=vec4(1.,.18,.45,base*fade*(.16+.31*spin+.4*wave));
+      }`
+  })
+  const mesh=new T.InstancedMesh(new T.CylinderGeometry(.12,.61,16,8,1,true),material,treasures.length)
+  mesh.frustumCulled=false
+  root.add(mesh)
+  const m=new T.Matrix4()
+  return t=>{
+    material.uniforms.time.value=t
+    mesh.count=0
+    for(const item of treasures)if(!item.removed){
+      mesh.setMatrixAt(mesh.count++,m.makeTranslation(item.x,item.y+9.25,item.z))
+    }
+    mesh.instanceMatrix.needsUpdate=true
+    mesh.visible=mesh.count>0
+  }
 }
 
 export function populate(root, land, seed) {
@@ -538,6 +592,7 @@ export function populate(root, land, seed) {
     const y = height(x, z),
       obj = { x, y, z, kind }
     if (rarity) obj.rarity = rarity
+    if(kind==='ore') obj.r=.78
     items.push(obj)
     obj.rotation=rarity?range(-.75,.75):rand()*tau
     place(rarity || kind, x, y, z, 1, obj.rotation, obj)
@@ -546,7 +601,33 @@ export function populate(root, land, seed) {
   drop(spawn.x+1.16,spawn.z-1.47,'rock')
   drop(spawn.x+3.56,spawn.z-6.4,'chest','common')
   drop(spawn.x-5.84,spawn.z-2.35,'berry')
+  drop(spawn.x-6.8,spawn.z-5.9,'ore')
+  // Distribute the five enchanted chests between high, traversable shelves.
+  // Prefer a level crown within each landmark region, never on a sheer wall.
+  const ledges=[]
+  for(let x=-124;x<=124;x+=2) for(let z=-124;z<=124;z+=2){
+    const y=height(x,z)
+    if(y<7 || fromSpawn(x,z)<48 || fromBoss(x,z)<24 || slope(x,z)>.39 || biome(x,z)==='lava')continue
+    if(!clear(x,z,2.27))continue
+    const near=([dx,dz])=>height(x+dx,z+dz)
+    if([[1,0],[0,1],[-1,0],[0,-1]].some(d=>Math.abs(near(d)-y)>.55)) continue
+    ledges.push({x,y,z})
+  }
+  const mythics=[]
+  for(const target of [land.fall,land.karst,land.desert,volcano,{x:-land.desert.x,z:68}]){
+    let best=-Infinity,position
+    for(const p of ledges){
+      if(mythics.some(q=>hypot(p.x-q.x,p.z-q.z)<26)) continue
+      const score=p.y-.41*hypot(p.x-target.x,p.z-target.z)
+      if(score>best){best=score;position=p}
+    }
+    if(position){
+      mythics.push(position)
+      drop(position.x,position.z,'chest','mythic')
+    }
+  }
   for (const [kind, count] of [
+    ['ore',38],
     ['chest', 44],
     ['stick', 152],
     ['berry', 35],
@@ -568,6 +649,7 @@ export function populate(root, land, seed) {
       )
         continue
       const area = biome(x, z)
+      if(kind==='ore' && area!=='basalt' && area!=='desert' && rand()<.57) continue
       if (kind === 'berry' && area !== 'meadow' && area !== 'jungle') continue
       if (kind === 'mushroom' && area !== 'swamp' && (area !== 'jungle' || clear(x, z, 3.7))) continue
       const rarity = kind === 'chest' ? (n < 4 ? 'legendary' : n < 13 ? 'rare' : 'common') : undefined
@@ -599,6 +681,7 @@ export function populate(root, land, seed) {
     const rotation = rand() * tau
     if (type !== 'grass') place(type, x, y, z, scale, rotation)
   }
+  const signal=beacons(root,items.filter(o=>o.rarity==='mythic'))
   // Keep tree silhouettes across the whole island, with elaborate foliage
   // nearby. Compact instance matrices only after the viewer moves 1.6 m.
   const lowPower = globalThis.matchMedia?.('(pointer: coarse)').matches
@@ -784,6 +867,7 @@ export function populate(root, land, seed) {
       slot.mesh.instanceMatrix.needsUpdate = true
     }
     occluded.length = 0
+    signal(time)
     wind.value = time * 1.37
     const { x, z } = viewer?.position ?? viewer ?? spawn
     playerX = x
@@ -819,7 +903,7 @@ export function populate(root, land, seed) {
     }
     if (motion.size) stepTrees(0)
   }
-  function remove(obj) {
+  function remove(obj,breakApart=false) {
     const slot = links.get(obj)
     if (!slot) return
     obj.removed = true
@@ -828,7 +912,7 @@ export function populate(root, land, seed) {
       land.shade(obj.x, obj.z, 2.85 * slot.scale, 0.63, true)
       land.shade(obj.x, obj.z, 5 * slot.scale, 0.22, true)
     } else if (obj.kind === 'chest') {
-      openLid(slot)
+      if(!breakApart) openLid(slot)
       land.shade(obj.x, obj.z, 1.8, 0.72, true)
     } else land.shade(obj.x, obj.z, 1.28, 0.49, true)
     dirty = true

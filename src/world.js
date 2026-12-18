@@ -141,7 +141,7 @@ function makeAtmosphere(root, random, land, items) {
   const ash = new T.Color(0x574156),
     mist = new T.Color(0xa597a3),
     fire = new T.Color(0xff5422)
-  const jewel = { common: 0xfff495, rare: 0x64ffff, legendary: 0xff78f5 }
+  const jewel = { common: 0xfff495, rare: 0x64ffff, legendary: 0xff78f5,mythic:0x72fff0 }
   const randoms = Array.from({ length: sparks.count }, () => random())
   for (let i = 0; i < sparks.count; i++) sparks.setColorAt(i, color.set(i % 2 ? 0xff430a : 0xffc312))
   glints.setColorAt(0, color)
@@ -184,7 +184,7 @@ function makeAtmosphere(root, random, land, items) {
       const r = chest ? 0.16 : 0.079
       const size = r * Math.max(0, Math.sin(phase)) ** 1.4
       const px = x + (chest ? 0.53 : 0.24) * Math.cos(i)
-      const py = y + (chest ? 1.54 : 0.74) + 0.17 * Math.sin(phase * 0.5)
+      const py = y + (chest || kind==='ore' ? 1.54 : 0.74) + 0.17 * Math.sin(phase * 0.5)
       m.makeScale(size * 0.33, size * 1.43, size * 0.33).setPosition(px, py, z)
       if (size < 0.004) return
       color.set(jewel[items[i].rarity] || 0xfffbba)
