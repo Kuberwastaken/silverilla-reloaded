@@ -644,6 +644,31 @@ export function createBattle(world, player, seed, events) {
       fx('charge', boss)
     }
   }
+  // Trace the knuckles out from the feet. A cliff can intercept a blow
+  // before it reaches the ground at full extension.
+  function groundImpact(kind, reach, radius, point = boss) {
+    const scale = Math.sqrt(boss.size)
+    const steps = Math.ceil((reach * boss.size) / 0.38)
+    let { x, z } = point
+    for (let i = 1; i <= steps; i++) {
+      const distance = (reach * boss.size * i) / steps
+      const px = point.x + Math.sin(boss.yaw) * distance
+      const pz = point.z + Math.cos(boss.yaw) * distance
+      const y = height(px, pz)
+      if (y <= 0 || y < point.y - 2.5 * scale) break
+      x = px
+      z = pz
+      if (y > point.y + 1.25 * scale) {
+        kind = 'wall'
+        break
+      }
+    }
+    const y = height(x, z)
+    if (y <= 0) return
+    const r = Math.min(11, radius * scale)
+    if (!events.demo && kind !== 'drum' && world.crater?.(x, z, r, r * 0.255)) ground(boss)
+    events.impact?.(x, y, z, r, kind)
+  }
   function advanceAttack(dt) {
     const w = boss.telegraph
     w.left -= dt
@@ -652,6 +677,7 @@ export function createBattle(world, player, seed, events) {
     if (w.type === 'drum') {
       if (w.beats < 3 && p >= 0.29 + w.beats * 0.22) {
         w.beats++
+        groundImpact('drum', 0, 2.6)
         fx('slam', boss)
         wave(boss, w.radius, w.raging ? 16 : 12, 'Thunder drums')
       }
@@ -667,6 +693,7 @@ export function createBattle(world, player, seed, events) {
         boss.z = w.z
         ground(boss)
         flattenTrees(4.7 * boss.size)
+        groundImpact('jump', 0, 7.6)
         fx('slam', boss)
         wave(boss, w.radius, w.raging ? 63 : 46, 'Gorilla leap')
       }
@@ -678,7 +705,13 @@ export function createBattle(world, player, seed, events) {
       const t = (p - 0.52) / 0.48
       stepTo.x = w.fromX + (w.x - w.fromX) * t
       stepTo.z = w.fromZ + (w.z - w.fromZ) * t
-      if (!footing.path(boss, stepTo, 0)) {
+      const blocked =
+        height(stepTo.x, stepTo.z) - boss.y > 0.65 * Math.sqrt(boss.size) + dist(boss, stepTo) * 0.85
+      if (blocked || !footing.path(boss, stepTo, 0)) {
+        if (blocked) {
+          groundImpact('wall', 2.5, 5.8)
+          fx('slam', boss)
+        }
         boss.telegraph = null
         boss.cooldown = 0.36
         boss.speed = 0
@@ -690,6 +723,7 @@ export function createBattle(world, player, seed, events) {
       boss.z = stepTo.z
       ground(boss)
       flattenTrees(2.3 * boss.size)
+      if (p >= 1) groundImpact('charge', 1.6, 4.8)
       for (const a of combatants) {
         if (!a.hp || w.seen.has(a) || dist(a, boss) > w.radius || Math.abs(a.y - boss.y) > 3.5) continue
         w.seen.add(a)
@@ -707,19 +741,21 @@ export function createBattle(world, player, seed, events) {
         if (height(w.x, w.z) <= 0) {
           fx('splash', w)
           events.splashdown?.(w)
-        }
+        } else groundImpact('boulder', 0, 4.3, w)
         splash(w, w.radius, w.naval ? 35 : 55, 'Flying boulder', w.naval ? 2.4 : 9, w.naval ? 0 : 5)
       }
     } else if (w.type === 'swipe') {
       boss.phase = 0.5 * p
       if (p >= 1) {
         fx('swing', boss)
+        groundImpact('swipe', 4.2, 4.7)
         splash(boss, w.radius, w.raging ? 72 : 58, 'Gorilla swipe', 12, 4, 1.84)
       }
     } else {
       boss.phase = 0.64 * p
       if (p >= 1) {
         flattenTrees(4.4 * boss.size)
+        groundImpact('slam', 2.65, 6.8)
         fx('slam', boss)
         wave(boss, w.radius, w.raging ? 58 : 45, 'Gorilla slam')
       }

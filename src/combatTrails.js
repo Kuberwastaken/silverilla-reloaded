@@ -138,7 +138,6 @@ export function createTrails(root, seed, world) {
         )
       }
       if (!w.debris) {
-        gravel(w)
         if (world.height(w.x, w.z) < 0) {
           for (let i = 0; i < 116; i++) {
             const a = rand() * Math.PI * 2,

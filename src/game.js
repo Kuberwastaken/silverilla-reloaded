@@ -74,6 +74,13 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
         notice(h.name + ' patched you up')
       },
       fx: soundFx,
+      impact(x, y, z, radius, kind) {
+        const distance = hypot(x - p.x, y - p.y, z - p.z)
+        const strength = clamp(1 - distance / (17 + radius * 3), 0, 1) * min(1, radius / 6)
+        if (strength <= 0 || ending || p.boat) return
+        shake = max(shake, strength * 0.94)
+        if (kind !== 'drum') audio.fx('mine', 0.78 * strength)
+      },
       kill(actor, source, sourceKind) {
         if (actor.kind === 'human') alive--
         if (actor.kind === 'gorilla' && source === 'player' && p.weapon === 'rock' && sourceKind === 'melee')

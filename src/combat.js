@@ -1,5 +1,6 @@
 import { createImpacts, createAura } from './combatImpacts.js'
 import * as T from 'three'
+import { createDebris } from './combatDebris.js'
 import { createTrails } from './combatTrails.js'
 import { createBattle } from './combatSim.js'
 import { createGorilla, createHuman, createShark, createWeapon } from './models.js'
@@ -155,8 +156,13 @@ export function createCombat(scene, world, player, seed, events) {
   const trails = createTrails(root, seed, world)
   const impacts = createImpacts(root, world, seed)
   const aura = createAura(root)
+  const debris = createDebris(root, world, seed)
   const battle = createBattle(world, player, seed, {
     ...events,
+    impact(x, y, z, radius, kind) {
+      debris.burst(x, y, z, radius, kind)
+      events.impact?.(x, y, z, radius, kind)
+    },
     timber: trails.timber,
     splashdown: trails.splashdown,
     blood: impacts.blood,
@@ -266,6 +272,7 @@ export function createCombat(scene, world, player, seed, events) {
     paint(battle, t, player, events.demo)
     trails.tick(dt, battle, player, events.demo)
     impacts.tick(dt)
+    debris.tick(dt)
     aura(boss, t)
   }
 
