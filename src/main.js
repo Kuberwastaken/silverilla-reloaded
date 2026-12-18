@@ -1,3 +1,4 @@
+import { portrait, watchLandscape } from './landscape.js'
 import { terrainChart } from './hud.js'
 import { jungle } from './jungle.js'
 import { decorate, icon } from './icons.js'
@@ -28,7 +29,6 @@ const storage = {
   },
 }
 const touch = () => document.body.classList.contains('mobile')
-const portrait = () => touch() && matchMedia('(orientation:portrait)').matches
 const randomSeed = () => Math.floor(100000 + Math.random() * 900000)
 const params = new URLSearchParams(location.search)
 let seed = params.has('seed') ? Number(params.get('seed')) >>> 0 : randomSeed()
@@ -53,6 +53,10 @@ let mode = 'menu',
 const active = () => mode === 'play' && !game?.ending && !portrait()
 const audio = soundSystem(settings)
 const input = controls(canvas, settings, action, active)
+const lockLandscape = watchLandscape(() => {
+  input.reset()
+  if (mode === 'play') pause()
+})
 decorate()
 jungle()
 const unlocks = awardFeed(trophies, audio)
@@ -161,6 +165,7 @@ function portraitFrame(next) {
 }
 function start(fresh) {
   if (portrait()) return
+  if (touch()) lockLandscape()
   if (fresh) seed = randomSeed()
   close()
   setMode('intro')
@@ -218,7 +223,6 @@ function drop() {
 
   input.lock()
   audio.track('')
-  if (touch() && document.fullscreenElement) screen.orientation?.lock?.('landscape').catch(() => {})
   unlocks.reset()
   game = runGame(engine, seed, settings, audio, { notice, award, touch, over, unlocks, death }, !!game)
   setMode('play')
@@ -424,6 +428,7 @@ function toggleMap() {
   button.setAttribute('aria-label', open ? 'Shrink map' : 'Expand map')
 }
 function action(name, value) {
+  if (portrait()) return
   if (name === 'map') return toggleMap()
   if (name === 'back') {
     if (mode === 'intro') {
@@ -471,7 +476,6 @@ const handlers = {
       if (document.fullscreenElement) await document.exitFullscreen()
       else {
         await document.documentElement.requestFullscreen()
-        if (touch()) await screen.orientation?.lock?.('landscape').catch(() => {})
       }
     } catch {
       notice('Full screen unavailable in this browser')
@@ -480,6 +484,7 @@ const handlers = {
   back: () => action('back'),
 }
 document.addEventListener('click', (e) => {
+  if (portrait() || e.target.closest('#rotate')) return
   const el = e.target.closest('[data-go]')
   if (el?.dataset.go !== 'sound' && !soundStarted) enableSound()
   if (!el) {
@@ -490,6 +495,7 @@ document.addEventListener('click', (e) => {
   handlers[el.dataset.go]?.(el)
 })
 document.addEventListener('keydown', (e) => {
+  if (portrait()) return
   if (!$('#death').hidden && ['Space', 'Escape', 'Enter'].includes(e.code)) {
     e.preventDefault()
     game.skip()
@@ -511,9 +517,6 @@ document.addEventListener('keydown', (e) => {
 })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'play') pause()
-})
-window.addEventListener('resize', () => {
-  if (portrait() && mode === 'play') pause()
 })
 if (!document.documentElement.requestFullscreen) $('.fullscreen').hidden = true
 function frame(now) {

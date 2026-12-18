@@ -39,7 +39,7 @@ For a production build, run `npm run build`. Serve `dist/` from the root of a st
 | Expand or shrink map | M | Tap the map |
 | Pause | P or Escape | Pause or rotate to portrait |
 
-On phones, rotate into landscape before starting. The stick, aim and action controls work simultaneously. Auto graphics adjusts the render scale. Dynamic shadows start off on touch devices and can be enabled independently in settings.
+The game only runs in a landscape window. On supported phones, tap **Switch to landscape** to enter fullscreen and request rotation. Otherwise, turn the device sideways. Rotating upright during a run pauses the clock until you turn back and tap Resume. The stick, aim and action controls work simultaneously. Auto graphics adjusts the render scale. Dynamic shadows start off on touch devices and can be enabled independently in settings.
 
 ## Surviving the challenge
 

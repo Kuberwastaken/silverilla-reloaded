@@ -29,8 +29,7 @@
   position: absolute;
 }
 #flash,
-#notices,
-#rotate {
+#notices {
   pointer-events: none;
 }
 #hurt {
@@ -342,9 +341,6 @@ kbd {
   color: #ffdd69;
   border-color: var(--yellow);
 }
-#rotate {
-  display: none;
-}
 #touch button,
 #stick {
   position: absolute;
@@ -426,36 +422,48 @@ kbd {
 .mobile #hud {
   --slot: clamp(40px, 10vh, 65px);
 }
-.mobile #rotate {
-  z-index: 30;
+#rotate {
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 18%, #45325a, transparent 67%), #101526;
+  padding: var(--safeT) var(--safeR) var(--safeB) var(--safeL);
+  gap: clamp(8px, 2.1dvh, 22px);
 }
-@media (orientation: portrait) {
-  .mobile #rotate {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    background: #101526fa;
-    pointer-events: all;
+#rotate .mark {
+  width: min(84vw, 58dvh, 480px);
+}
+#rotate .phone {
+  width: clamp(48px, 10dvh, 88px);
+  aspect-ratio: 1.86;
+  border: 4px solid var(--paper);
+  border-right-width: 10px;
+  border-radius: 8px;
+  margin-block: 3.5dvh;
+  animation: turn 2.2s ease-in-out infinite;
+}
+#turnTitle {
+  font-size: clamp(28px, 6dvh, 56px);
+}
+#turnHelp {
+  font-size: clamp(19px, 3.3dvh, 29px);
+  line-height: 1.14;
+  max-width: 14em;
+  margin: 0;
+}
+#turnScreen {
+  width: min(300px, 88vw);
+  font-size: clamp(20px, 3.3dvh, 28px);
+}
+@keyframes turn {
+  0%,
+  16% {
+    transform: rotate(90deg);
   }
-  .phone {
-    width: 9vh;
-    height: 5vh;
-    border: 4px solid white;
-    border-right: 9px solid white;
-    border-radius: 7px;
-    margin-bottom: 26px;
-    animation: turn 2s infinite;
-  }
-  @keyframes turn {
-    0%,
-    12% {
-      transform: rotate(90deg);
-    }
-    45%,
-    100% {
-      transform: rotate(0);
-    }
+  48%,
+  100% {
+    transform: rotate(0);
   }
 }
 @media (max-width: 960px), (max-height: 560px) {

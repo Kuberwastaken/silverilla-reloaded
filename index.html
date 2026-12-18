@@ -17,9 +17,16 @@
       html {
         background: #101324;
       }
-      #rotate,
-      body:not(.mobile) #rotate {
+      #rotate {
         display: none;
+      }
+      @media (orientation: portrait) {
+        body > :not(#rotate) {
+          display: none !important;
+        }
+        body #rotate {
+          display: flex;
+        }
       }
     </style>
     <link rel="stylesheet" href="/src/style.css" />
@@ -230,10 +237,12 @@
       </div>
       <button data-go="skipDeath">Skip ▸</button>
     </section>
-    <section id="rotate">
-      <div class="phone"></div>
-      <h2>Turn your phone</h2>
-      <p>Play in landscape</p>
+    <section id="rotate" aria-labelledby="turnTitle">
+      <div class="mark"><img src="/mark.png" alt="Silverilla Reloaded" width="208" height="66" /></div>
+      <div class="phone" aria-hidden="true"></div>
+      <h2 id="turnTitle">Landscape only</h2>
+      <p id="turnHelp" role="status">Turn your device sideways or widen this window to play.</p>
+      <button id="turnScreen" class="action primary" hidden>Switch to landscape</button>
     </section>
     <div id="flash"></div>
     <div id="notices"></div>
