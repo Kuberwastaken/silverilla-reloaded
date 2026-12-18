@@ -113,6 +113,7 @@ export const charms = {
   leech: ['Blood moon', 'Heal 4 HP per hit'],
 }
 export const awards = {
+  diy:['Some assembly required','Craft your first item.'],
   timber: ['Timber!', 'Fell a tree with a rock.'],
   loot: ['Finders keepers', 'Open a legendary chest.'],
   night: ['Scared of the dark', 'Light your torch at night.'],

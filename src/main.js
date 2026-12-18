@@ -5,6 +5,7 @@ import { soundSystem } from './audio.js'
 import { controls } from './input.js'
 import { runGame } from './game.js'
 import { inventory } from './inventory.js'
+import {showCredits,awardFeed} from './rewards.js'
 import { awards, clock } from './rules.js'
 
 const $ = (s) => document.querySelector(s)
@@ -52,27 +53,26 @@ const active = () => mode === 'play' && !game?.ending && !portrait()
 const audio = soundSystem(settings)
 const input = controls(canvas, settings, action, active)
 decorate()
+const unlocks=awardFeed(trophies,audio)
 function save() {
   storage.save('settings', settings)
   audio.levels()
   $('[data-go=sound] b').innerHTML = icon(settings.mute ? 'mute' : 'sound')
 }
 save()
-function notice(message, earned = false) {
+function notice(message) {
   const target = $('#notices')
   const child = document.createElement('div')
   child.textContent = message
-  if (earned) child.className = 'earned'
   if (target.childElementCount >= 2) target.firstChild.remove()
   target.append(child)
-  setTimeout(() => child.remove(), earned ? 3300 : 2300)
+  setTimeout(() => child.remove(), 2300)
 }
 function award(key) {
   if (trophies.includes(key)) return
   trophies.push(key)
   storage.save('trophies', trophies)
-  audio.fx('award')
-  notice('★  ' + awards[key][0], true)
+  unlocks.push(key)
 }
 function setMode(next) {
   mode = next
@@ -315,7 +315,7 @@ function book() {
             '<span>' +
             desc +
             '</span></div>' +
-            icon('cup') +
+            unlocks.art(key) +
             '</div>'
           )
         })
@@ -367,7 +367,7 @@ const handlers = {
   advance,
   craft: crafting,
   settings: settingsSheet,
-  awards: book,
+  awards: book,progress:book,credits:()=>showCredits(sheet),
   pause,
   resume,
   seed: changeSeed,
@@ -431,6 +431,7 @@ function frame(now) {
   const dt = Math.min(0.1, Math.max(0, raw))
   last = now
   if (!document.hidden && !portrait()) {
+    unlocks.tick(dt,mode)
     if (mode === 'menu') engine.spectator(dt)
     else if (mode === 'intro') briefing(dt)
     else if (mode === 'play') game.tick(dt, input.read())

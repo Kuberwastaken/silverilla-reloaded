@@ -152,6 +152,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     attack = null
     hands.userData.equip(p.weapon)
     audio.fx('craft')
+    award('diy')
     if (kind === 'boat') tip = 'Boat ready! Head for the outer coast.'
     if (kind === 'spear')
       tip = ui.touch() ? 'Use THROW to launch your spear' : 'Right-click to throw your spear'
