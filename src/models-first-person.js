@@ -174,7 +174,7 @@ function trail(root) {
     m.visible = n > 1
     geometry.setDrawRange(0, (n - 1) * 6)
     m.material.opacity = envelope(p, 0.267, 0.427, 0.497, 0.751) * (kind.startsWith('enchanted') ? 1 : 0.55)
-    m.material.color.set(kind === 'enchantedAxe' ? 0xff8445 : kind === 'enchantedSword' ? 0x6efbff : 0xffffff)
+    m.material.color.set(kind === 'enchantedSword' ? 0xff8445 : kind === 'enchantedAxe' ? 0x6efbff : 0xffffff)
   }
 }
 

@@ -255,18 +255,18 @@ const axis = new T.Vector3(0, 1, 0),
 export function enchant(g, kind) {
   const b = new Sculpt()
   const isAxe = kind === 'enchantedAxe'
-  const glow = isAxe ? flare : ice
+  const glow = kind === 'enchantedSword' ? flare : ice
   for (const s of [-1, 1]) {
     if (isAxe) {
       b.shard(glow, [0, 0.644, s * 0.396], [0, 0.256, s * 0.398], 0.021, 0.028, 6)
         .shard(glow, [0, 0.634, s * 0.396], [0, 0.985, s * 0.382], 0.021, 0.028, 6)
         .box(glow, 0, 0.634, 0, 0.194, 0.081, 0.082, 0.314, 0.78)
     } else if (kind === 'enchantedSword') {
-      b.shard(ice, [0, 0.425, s * 0.102], [0, 1.114, s * 0.082], 0.016, 0.013, 6, 0.671)
-        .shard(ice, [0, 1.113, s * 0.082], [0, 1.351, 0], 0.014, 0.011, 6)
-        .box(ice, 0, 0.225, 0, 0.177, 0.067, 0.067, 0.243, 0.777)
+      b.shard(glow, [0, 0.425, s * 0.102], [0, 1.114, s * 0.082], 0.016, 0.013, 6, 0.671)
+        .shard(glow, [0, 1.113, s * 0.082], [0, 1.351, 0], 0.014, 0.011, 6)
+        .box(glow, 0, 0.225, 0, 0.177, 0.067, 0.067, 0.243, 0.777)
       for (let i = 0; i < 5; i++)
-        b.box(ice, -0.062 + i * 0.005, 0.449 + 0.107 * i, 0.018 * s, 0.008, 0.067, 0.014, 0, -s * 0.592)
+        b.box(glow, -0.062 + i * 0.005, 0.449 + 0.107 * i, 0.018 * s, 0.008, 0.067, 0.014, 0, -s * 0.592)
     } else {
       b.shard(ice, [-0.036, s * 0.36, 0.071], [-0.024, s * 0.649, 0.244], 0.017, 0.022, 6, 0.588).shard(
         ice,

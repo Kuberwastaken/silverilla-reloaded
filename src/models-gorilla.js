@@ -420,7 +420,7 @@ export function createGorilla() {
   const walk = gait()
   let aggression = 0,
     requested = 0,
-    previousAction,
+    descending = false,
     lastLand = -Infinity,
     recoil = 0
   root.userData.rage = (level) => {
@@ -461,12 +461,11 @@ export function createGorilla() {
     const apex = leap ? arc(p, 0.211, 0.598, 0.928) : 0
     const dive = leap ? envelope(p, 0.624, 0.891, 0.935, 1) : 0
     const push = leap ? arc(p, 0.144, 0.227, 0.414) : 0
-    if (previousAction === 'jump' && !leap) lastLand = t
-    previousAction = action
     // The simulation may leave phase=1 during cooldown, so trigger the
     // compression on the contact edge rather than integrating by frame.
-    if (leap && p >= 0.99 && t - lastLand > 0.8) lastLand = t
-    const touchdown = leap ? ease(p, 0.921, 0.994) : 0
+    if (descending && (!leap || p >= 0.994)) lastLand = t
+    descending = leap && p >= 0.57 && p < 0.994
+    const touchdown = descending ? ease(p, 0.921, 0.994) : 0
     const quake = Math.max(touchdown, ease(t - lastLand, 0.36, 0.06))
     const bounce = arc(t - lastLand, 0.118, 0.372, 0.64)
     const slam = action === 'slam',
