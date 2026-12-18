@@ -1,4 +1,4 @@
-import {fruitGeometry} from './worldProps.js'
+import { fruitGeometry } from './worldProps.js'
 import * as T from 'three'
 import { createForearm } from './models.js'
 import { Sculpt } from './models-mesh.js'
@@ -176,7 +176,10 @@ export function effects(scene) {
     pair.circle.position.set(x, y + 0.22, z)
     stones.push({ ...pair, age: 0, v, x, y, z, duration, onHit })
   }
-  const prototype=new T.Mesh(fruitGeometry(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
+  const prototype = new T.Mesh(
+    fruitGeometry(),
+    new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
+  )
   const apples = new T.Group()
   scene.add(apples)
   function apple(tree, p) {
@@ -193,7 +196,7 @@ export function effects(scene) {
         born ??= t
         const age = t - born
         obj.position.set(this.x, this.y + Math.max(0, 3 - 7 * age * age) + 0.083 * sin(age * 5), this.z)
-        obj.rotation.y = a+.37*sin(age*2.7)
+        obj.rotation.y = a + 0.37 * sin(age * 2.7)
         return age > 0.68 && Math.hypot(player.x - this.x, player.z - this.z) < 1.9
       },
       remove() {

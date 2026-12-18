@@ -90,6 +90,13 @@ try {
   await desktop.waitForSelector('#belt .socket')
 
   assert.equal(await desktop.textContent('#health'), '100')
+  assert.ok(await desktop.isVisible('#gorillaPin svg'))
+  assert.ok(await desktop.isVisible('#rageMeter'))
+  assert.ok(parseInt(await desktop.textContent('#distance')) > 100)
+  await desktop.keyboard.press('m')
+  assert.equal(await desktop.getAttribute(button('map'), 'aria-expanded'), 'true')
+  await desktop.keyboard.press('m')
+  assert.equal(await desktop.getAttribute(button('map'), 'aria-expanded'), 'false')
   await desktop.keyboard.press('f')
   await desktop.waitForFunction(() =>
     ['#wood', '#stone'].some((k) => Number(document.querySelector(k).textContent) > 0)
@@ -134,6 +141,9 @@ try {
   assert.equal(await mobile.getAttribute(button('sound'), 'aria-pressed'), 'true')
   await mobile.tap(button('skip'))
   await mobile.waitForSelector('#stick')
+  await mobile.tap(button('map'))
+  assert.ok(await mobile.isVisible('#radar.zoomed'))
+  await mobile.tap(button('map'))
   const box = await mobile.locator('#stick').boundingBox()
   const center = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 }
   await dispatch('touchStart', [center])

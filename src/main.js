@@ -364,15 +364,15 @@ function changeSeed() {
   }
   $('form input').select()
 }
-function toggleMap(){
- if(!active())return
- const open=$('#radar').classList.toggle('zoomed')
- const button=$('[data-go=map]')
- button.setAttribute('aria-expanded',String(open))
- button.setAttribute('aria-label',open?'Shrink map':'Expand map')
+function toggleMap() {
+  if (!active()) return
+  const open = $('#radar').classList.toggle('zoomed')
+  const button = $('[data-go=map]')
+  button.setAttribute('aria-expanded', String(open))
+  button.setAttribute('aria-label', open ? 'Shrink map' : 'Expand map')
 }
 function action(name, value) {
-  if(name==='map')return toggleMap()
+  if (name === 'map') return toggleMap()
   if (name === 'back') {
     if (mode === 'intro') {
       $('#intro').hidden = true
@@ -389,7 +389,7 @@ function action(name, value) {
   if (active()) game.interact(name, value)
 }
 const handlers = {
-  map:toggleMap,
+  map: toggleMap,
   guide,
   skip: drop,
   advance,

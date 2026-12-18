@@ -32,6 +32,7 @@ For a production build, run `npm run build`. Serve `dist/` from the root of a st
 | Light or extinguish torch | T | Tap torch in belt |
 | Select slot or cycle tools | 1 to 9 or mouse wheel | Tap the hotbar |
 | Swap hands or toggle torch | X | Tap the off-hand shortcut |
+| Expand or shrink map | M | Tap the map |
 | Pause | P or Escape | Pause or rotate to portrait |
 
 On phones, rotate into landscape before starting. The stick, aim and action controls work simultaneously. Auto graphics adjusts the render scale. Dynamic shadows start off on touch devices and can be enabled independently in settings.
@@ -43,11 +44,12 @@ On phones, rotate into landscape before starting. The stick, aim and action cont
 - Berries grow in meadows and jungle. Mushrooms favor swamp and sheltered forest. Each food heals 30 HP. Craft an off-hand torch with one wood to see farther at night.
 - Press F to open a chest, or hold attack to smash it. The split on the lid or trunk grows with each hit. Fists take eight hits on a chest. The axe is faster.
 - Drag stacks between the 27 backpack spaces and the bottom row of nine quick slots. Tap a weapon to equip it. Select an ingredient and tap the 2×2 grid, or choose a recipe from the list beside the grid and take the result. Crafting only consumes the materials once you take the result.
-- The upper slot beside your portrait holds an iron chestplate. It costs five iron and absorbs 25% of incoming damage. The lower slot holds your off-hand item. Drag a spare tool or torch there, or tap the empty slot and then an item. Use X or tap the off-hand shortcut to swap weapons or toggle the torch.
+- Tap the portrait for a close-up. The upper slot beside your portrait holds an iron chestplate. It costs five iron and absorbs 25% of incoming damage. The lower slot holds your off-hand item. Drag a spare tool or torch there, or tap the empty slot and then an item. Use X or tap the off-hand shortcut to swap weapons or toggle the torch.
 - Craft a pickaxe and strike copper-colored ore three times for iron and stone. Try all three sword tiers, a returning spear or a bow with unlimited arrows.
 - Common chests hold supplies. Rare and legendary chests can grant charms for the current run. The five mythic chests on remote ledges are the only source of the enchanted Emberblade, Thunder Axe and Spirit Bow. Look for the pink beacons.
 - The other 99 men form eleven squads. Watch for their calls as they forage, arm themselves, flank and retreat. A nearby medic may patch you up. The gorilla’s rage meter fills with time and damage. During a frenzy, expect 43-metre leaps and wide shockwaves.
-- Red on the map marks the gorilla. White dots mark contestants, orange marks sharks, and chest markers match their rarity. Watch for warning circles. Jump over the outer edge of a shockwave and run out of its center.
+- The gorilla starts out of sight across the island. If you haven’t spotted it yet, it leaps into view during the first minute. It keeps fighting the others unless you deliberately close in, attack it or launch a boat. Rage lasts 12 seconds, with a peak size of 4× and a faster charge.
+- A gorilla face on the map marks its location. The arrow beside the boss health bar points toward it relative to where you’re facing. White dots mark contestants, orange marks sharks, and chest markers match their rarity. Watch for warning circles. Jump over the outer edge of a shockwave and run out of its center.
 - A boat costs 20 wood and 5 stone. Launch at a shallow stretch of ocean with a clear route out. Keep moving and change course after the gorilla aims. Dash sideways to avoid the landing, then sail past 181 metres from the center. Once you launch, the gorilla prioritizes you.
 - When 20 contestants remain or two minutes elapse, the host pulls out and the nuke countdown begins. Survive the final minute by finishing one of the two objectives before impact.
 

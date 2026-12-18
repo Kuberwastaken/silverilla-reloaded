@@ -88,8 +88,8 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   const enchanted = (k) => p.charms.includes(k)
   function soundFx(type, x, y, z, hitPower, sourceKind) {
     let near = clamp(1 - hypot(x - p.x, z - p.z) / 68, 0, 1)
-    if(type==='sighting'){
-      audio.fx('roar',.76)
+    if (type === 'sighting') {
+      audio.fx('roar', 0.76)
     }
     if (type === 'rage') {
       near = max(0.45, near)
@@ -329,7 +329,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       return
     }
     const a = [boss, ...sharks].find((a) => {
-      const r = a === boss ? 3.8*(boss.size||1) : 1.2,
+      const r = a === boss ? 3.8 * (boss.size || 1) : 1.2,
         d = dist(a, p)
       const dot = ((p.x - a.x) * sin(yaw) + (p.z - a.z) * cos(yaw)) / (d || 1)
       return (
@@ -337,7 +337,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
         d <= item.range + r &&
         dot > (d < r ? 0.03 : 0.51) &&
         a.y - p.y < (a === boss ? 4 : 3) &&
-        p.y - a.y < (a === boss ? 8.6*(boss.size||1) : 2.5)
+        p.y - a.y < (a === boss ? 8.6 * (boss.size || 1) : 2.5)
       )
     })
     if (a) {
@@ -441,7 +441,8 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   function objectives() {
     const radius = hypot(p.x, p.z)
     const sea = has('boat')
-    if(boss.sighted&&!boss.engaged&&t-boss.sightTime<6&&!p.boat)objective='Keep back or attack to engage'
+    if (boss.sighted && !boss.engaged && t - boss.sightTime < 6 && !p.boat)
+      objective = 'Keep back or attack to engage'
     else if (p.exhausted) objective = 'Catch your breath'
     else if (p.climbing === 'ready') objective = 'Look up and move to climb'
     else if (p.climbing) objective = 'Climbing'
@@ -456,13 +457,13 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     else if (t < 8) objective = 'Gather supplies or fight the gorilla'
     else objective = 'Boat  •  ' + p.wood + '/20 wood   ' + p.stone + '/5 stone'
     const w = boss.telegraph
-    alert = (boss.engaged||p.boat)&&!w?.reveal?warning(p,w,battle.waves):''
-    if(w?.reveal&&!boss.engaged)alert='GORILLA INCOMING'
+    alert = (boss.engaged || p.boat) && !w?.reveal ? warning(p, w, battle.waves) : ''
+    if (w?.reveal && !boss.engaged) alert = 'GORILLA INCOMING'
     if (alert) return
     if (sharks.some((a) => a.telegraph && dist(a.telegraph, p) < 5)) alert = 'SHARK • TURN!'
     else if (t < volcanoWarning) alert = 'ERUPTION • KEEP MOVING!'
     else if (nuked && deadline - t < 10) alert = 'NUCLEAR IMPACT'
-    bossFight = dist(p,boss)<16+3.8*(boss.size||1)&&boss.engaged
+    bossFight = dist(p, boss) < 16 + 3.8 * (boss.size || 1) && boss.engaged
   }
   function tick(dt, input) {
     t += dt
@@ -566,7 +567,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       pain,
       objective,
       alert,
-      contact:boss.sightTime!=null&&t-boss.sightTime<3?null:contact,
+      contact: boss.sightTime != null && t - boss.sightTime < 3 ? null : contact,
       canLaunch: canLaunch(),
       daylight,
       cool,
