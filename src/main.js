@@ -390,7 +390,7 @@ document.addEventListener('click', (e) => {
 })
 document.addEventListener('keydown', (e) => {
   if(mode==='intro'&&['Enter','Space'].includes(e.code)&&!e.repeat){e.preventDefault();advance();return}
-  if (e.code === 'KeyE' && modal === 'craft' && !e.repeat && !e.defaultPrevented) {
+  if (['KeyE','KeyI'].includes(e.code) && modal === 'craft' && !e.repeat && !e.defaultPrevented) {
     e.preventDefault()
     resume()
   }
