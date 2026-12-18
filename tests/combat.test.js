@@ -104,3 +104,18 @@ test('a headless round drives all 3D rigs, flattens trees and cleans up',async()
   world.dispose()
   assert.equal(scene.children.length,0)
 })
+
+test('only player strikes count as hit markers and overkill is capped',()=>{
+  const markers=[]
+  const battle=createBattle(
+    {spawn:{x:0,z:47},height:()=>1,biome:()=> 'meadow',trees:[]},
+    {x:0,y:1,z:47,hp:100},51,
+    {damage(){},kill(){},fx(type,x,y,z,n,weapon){if(type==='hit') markers.push([n,weapon])}}
+  )
+  battle.hit(battle.boss,3,'Contestant')
+  battle.hit(battle.boss,20,'player')
+  battle.throwSpear(0,0,-1,50)
+  battle.update(.78)
+  battle.hit(battle.sharks[0],300,'player')
+  assert.deepEqual(markers,[[20,'melee'],[50,'throw'],[45,'melee']])
+})

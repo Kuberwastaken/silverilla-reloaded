@@ -90,7 +90,7 @@ export function createBattle(world, player, seed, events) {
   for(let i=0;i<99;i++) {
     const personality = personalities[Math.floor(rand()*personalities.length)]
     const spec = traits[personality]
-    const h = actor('human',0,0,Math.round(roll(86,100)))
+    const h = actor('human',0,0,100)
     Object.assign(h, {
       personality, weapon:spec.weapon, spec, range:spec.range*roll(.95,1.24),
       pace:spec.speed*roll(.91,1.12), flank:rand()<.5?-1:1,
@@ -118,10 +118,11 @@ export function createBattle(world, player, seed, events) {
     sharks.push(s)
   }
 
-  function hit(a,damage,source) {
+  function hit(a,damage,source,sourceKind='melee') {
     if(a.hp<=0 || a===player || !(damage>0)) return false
-    a.hp=Math.max(0,a.hp-damage)
-    if(source===PLAYER) events.fx('hit',a.x,a.y+(a===boss?3.4:1),a.z)
+    damage=Math.min(damage,a.hp)
+    a.hp-=damage
+    if(source===PLAYER) events.fx('hit',a.x,a.y+(a===boss?3.4:1),a.z,damage,sourceKind)
     if(!a.hp) {
       a.action='dead'
       a.phase=0
@@ -216,15 +217,15 @@ export function createBattle(world, player, seed, events) {
       p.y+=p.vy*dt
       let done=p.age>(mine?.8:1.6) || p.y<floor(p.x,p.z)
       if(collides(p,boss,3.8,boss.action==='drum'?10.5:8.1)) {
-        hit(boss,p.damage,mine?PLAYER:'Spear')
+        hit(boss,p.damage,mine?PLAYER:'Spear','throw')
         done=true
       } else if(!events.demo && !mine && collides(p,player,.54,1.95)) {
         events.damage(12,'Stray spear',p.vx*.1,p.vz*.1,1)
-        fx('hit',p)
+        fx('throw',p)
         done=true
       } else if(mine) {
         for(const s of sharks) if(collides(p,s,1.48,1.55)) {
-          hit(s,p.damage,PLAYER)
+          hit(s,p.damage,PLAYER,'throw')
           done=true
           break
         }
@@ -328,7 +329,7 @@ export function createBattle(world, player, seed, events) {
       if(p>=1) {
         flattenTrees(3.7)
         fx('slam',boss)
-        wave(boss,w.radius,49,'Silverback leap')
+        wave(boss,w.radius,46,'Silverback leap')
       }
     } else if(w.type==='charge') {
       if(p<.52) {
@@ -346,7 +347,7 @@ export function createBattle(world, player, seed, events) {
         if(!a.hp || w.seen.has(a) || dist(a,boss)>w.radius || Math.abs(a.y-boss.y)>3.5) continue
         w.seen.add(a)
         strike(a,70,'Silverback charge',Math.sin(w.yaw),Math.cos(w.yaw),16,6)
-        fx('hit',a)
+        fx('swing',a)
       }
     } else if(w.type==='boulder') {
       boss.phase=clamp(p*1.68)
@@ -361,7 +362,7 @@ export function createBattle(world, player, seed, events) {
     } else if(w.type==='swipe') {
       boss.phase=.5*p
       if(p>=1) {
-        fx('hit',boss)
+        fx('swing',boss)
         splash(boss,w.radius,58,'Silverback swipe',12,4,1.84)
       }
     } else {
@@ -369,7 +370,7 @@ export function createBattle(world, player, seed, events) {
       if(p>=1) {
         flattenTrees(4.4)
         fx('slam',boss)
-        wave(boss,w.radius,49,'Silverback slam')
+        wave(boss,w.radius,46,'Silverback slam')
       }
     }
     if(p<1) return
