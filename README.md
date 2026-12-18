@@ -1,82 +1,61 @@
+[![Silverilla Reloaded — 100 men vs 1 gorilla](docs/cover.jpg)](https://kuber.studio/silverilla-reloaded/)
+
+<p align="center">
+  <strong><a href="https://kuber.studio/silverilla-reloaded/">Play now</a></strong> ·
+  <a href="https://kuber.studio/silverilla-reloaded/Silverilla-Reloaded.html">Offline edition</a> ·
+  <a href="docs/playing.md">Field guide</a> ·
+  <a href="docs/development.md">Developer notes</a> ·
+  <a href="CREDITS.md">Credits</a>
+</p>
+
 # Silverilla Reloaded
 
-You, 99 computer-controlled contestants and a gorilla on a volcanic island. You have a rock, 100 HP and at most three minutes. **Escape by boat or bring down the gorilla.** The last man standing can still lose.
+You have a rock. The other 99 men have opinions. The gorilla has a 43-metre vertical leap.
 
-The title screen orbits a live battle. Click the seed for a chart of the current island, enter a number, or pick a sample landing. Try `/?seed=0` for dunes, `1` for jungle, `2` for volcanic rock, `4` for meadow, `7` for a beach or `18` for swamp. Coastlines, plateaus, river networks, lakes, optional waterfalls, volcanoes, camps and shipwreck positions all come from the seed.
+MrBest has stranded you on a volcanic island to settle the internet’s dumbest argument. **Defeat the gorilla or repair a wreck and escape by sea.** You have three minutes at most. When the camera crew leaves, they launch a nuke.
 
-Play opens MrBest’s challenge briefing. The clock starts automatically after the briefing, or you can skip ahead. You start with 100 HP on the far side of the island. Starting a round resets the fight. The seed determines terrain, plant life, chest locations, loot rolls and the cast. The starting hour, eruptions and apple drops vary even on a retry.
+Silverilla Reloaded is a single-player, first-person survival game built with Three.js. Open it in a WebGL 2 browser on desktop or turn your phone sideways. No account or install needed. The first click or tap enables sound.
 
-## Run
+| On the island | Off the island |
+| --- | --- |
+| [![First-person view of the starting camp](docs/landing.jpg)](docs/playing.md#your-first-run) | [![Third-person boat chase past the gorilla](docs/chase.jpg)](docs/playing.md#repair-the-wreck) |
+| Gather supplies, craft weapons and watch the eleven squads work out who’s going first. | Thread six repair gates while dodging sharks and boulders on a 260-metre sprint to open water. |
 
-Use a recent Node.js release compatible with Vite 7 and a WebGL 2 browser. Run these commands from the repository root.
+## Pick your landing
+
+Each link opens the game with that island selected. Hit **Play** to start.
+
+[**Dunes** · 0](https://kuber.studio/silverilla-reloaded/?seed=0) · [**Jungle** · 1](https://kuber.studio/silverilla-reloaded/?seed=1) · [**Volcanic ridge** · 2](https://kuber.studio/silverilla-reloaded/?seed=2) · [**Meadow** · 4](https://kuber.studio/silverilla-reloaded/?seed=4) · [**Beach** · 7](https://kuber.studio/silverilla-reloaded/?seed=7) · [**Swamp** · 18](https://kuber.studio/silverilla-reloaded/?seed=18)
+
+Try the [meadow on seed 89](https://kuber.studio/silverilla-reloaded/?seed=89) for a first run. Watch the two contestants near camp. One chops down a tree and makes an axe. The other opens a chest and builds a spear. Take their supplies first and see what happens.
+
+## Make it out alive
+
+- **On foot** · Move with WASD, hold Shift to sprint, and hold Space to climb. Left-click to swing. Press F to interact, E to craft and M to expand the map.
+- **On mobile** · Move with the left stick and drag to aim. Hold the crossed swords to attack or gather. Tap the backpack to craft.
+- **At the wreck** · Bring **36 planks, 3 iron and 3 food**. You can make multiple trips. Save about 24 seconds for the chase.
+
+The [field guide](docs/playing.md) covers the full controls, all ten recipes, the rage cycle and the escape route. There are 24 achievements. For *Rock beats gorilla*, land the final blow with your starting rock.
+
+## Why I made this
+
+I made [the original Silverilla](https://github.com/Kuberwastaken/Silverilla) to play out the 100 men vs 1 gorilla meme. I came back to it to test the limits of AI’s creativity in a browser game. Reloaded was built with **GPT 6.3 Astra on High with Sol subagents**.
+
+The question I kept coming back to was what the other 99 men would do if you stood still. They form squads, raid chests, share supplies, patch up the wounded and sometimes run for cover. They can even get in the way of your best shot. The title screen gives you a front-row seat to a live simulation.
+
+## Run locally
+
+With Node.js 24 and npm installed, run the following from the repository root.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-For a production build, run `npm run build`. Serve `dist/` from the root of a static site or open **`dist/Silverilla-Reloaded.html`** directly for offline play. The standalone file includes the engine, game, fonts, music and portraits. The sound indicator starts muted. The first click or tap unlocks audio, unless you explicitly muted it earlier. Settings, achievements and best times are saved in this browser when local storage is available.
+Open the local URL printed by Vite. For a single HTML file you can take offline, run `npm run build` and open `dist/Silverilla-Reloaded.html`. The [developer notes](docs/development.md) cover the engine, tests, artwork and GitHub Pages deployment.
 
-## Controls
+---
 
-| Action                          | Desktop                                       | Touch in landscape                             |
-| ------------------------------- | --------------------------------------------- | ---------------------------------------------- |
-| Move and sprint                 | WASD, hold Shift to sprint                    | Left stick, full tilt to sprint                |
-| Look                            | Mouse, or drag if pointer lock is unavailable | Drag the right side, including while attacking |
-| Attack, shoot, mine or chop     | Hold left mouse                               | Hold crossed swords                            |
-| Throw returning spear           | Right mouse or R                              | Throw                                          |
-| Jump                            | Space                                         | Up arrow                                       |
-| Dash                            | C or double-tap a movement key                | Chevrons                                       |
-| Climb                           | Move uphill and hold Space                    | Push uphill and hold jump                      |
-| Collect, open, repair or launch | F                                             | Take, Open, Fix or Sail                        |
-| Steer the ship                  | A/D or left/right arrows                      | Left stick                                     |
-| Change speed / boost            | W/S and Space                                 | Left stick and chevrons                        |
-| Inventory and crafting          | E or I                                        | Backpack                                       |
-| Heal                            | Q                                             | Fruit                                          |
-| Light or extinguish torch       | T                                             | Tap torch in belt                              |
-| Select slot or cycle tools      | 1 to 9 or mouse wheel                         | Tap the hotbar                                 |
-| Swap hands or toggle torch      | X                                             | Tap the off-hand shortcut                      |
-| Expand or shrink map            | M                                             | Tap the map                                    |
-| Pause                           | P or Escape                                   | Pause or rotate to portrait                    |
+Another dumb game by [Kuber Mehta](https://x.com/kuberwastaken) · [Original game](https://silverilla.kuber.studio/) · [Report a bug](https://github.com/Kuberwastaken/silverilla-reloaded/issues/new)
 
-The game only runs in a landscape window. On supported phones, tap **Switch to landscape** to enter fullscreen and request rotation. Otherwise, turn the device sideways. Rotating upright during a run pauses the clock until you turn back and tap Resume. The stick, aim and action controls work simultaneously. Auto graphics adjusts the render scale. Dynamic shadows start off on touch devices and can be enabled independently in settings.
-
-## Surviving the challenge
-
-- The lightning bar tracks stamina. Sprinting and climbing drain it, jumps spend 8 and dashes spend 18. Walk or stop to recover. Drops up to seven metres are safe. Short falls beyond that cost a few HP, while tall cliffs can kill you. Sheer rock faces block climbing even when you jump or dash. Water cushions the landing.
-- Walk over sticks, rocks and food. Hold attack while facing a trunk. A stone axe fells a tree in two hits. A tree yields four wood and can drop an apple. Only 15 loose sticks are scattered across the whole island. The starting stick, stone and common chest provide enough for an axe or pickaxe.
-- Berries grow in meadows and jungle. Mushrooms favor swamp and sheltered forest. Each food heals 30 HP. Craft an off-hand torch with one wood to see farther at night.
-- Press F to open a chest, or hold attack to smash it. The split on the lid or trunk grows with each hit. Fists take eight hits on a chest. The axe is faster.
-- Drag stacks between the 27 backpack spaces and the bottom row of nine quick slots. Press 1–9 to hold any stack or select an empty hand. Hover over a backpack item and press a number to put it in that slot. Tap a weapon to equip it. Select an ingredient and tap the 2×2 grid, or choose a recipe from the list beside the grid and take the result. Crafting only consumes the materials once you take the result.
-- Tap the portrait for a close-up. The upper slot beside your portrait holds an iron chestplate. It costs five iron and absorbs 25% of incoming damage. The lower slot holds your off-hand item. Drag a spare tool or torch there, or tap the empty slot and then an item. Use X or tap the off-hand shortcut to swap weapons or toggle the torch.
-- Craft a pickaxe and strike copper-colored ore three times for iron and stone. Try all three sword tiers, a returning spear or a bow with unlimited arrows.
-- Common chests hold supplies. Rare and legendary chests can grant charms for the current run. The five mythic chests on remote ledges are the only source of the enchanted Emberblade, Thunder Axe and Spirit Bow. Look for the pink beacons.
-- Watch the two workers near camp. One fells a tree and assembles an axe, while another opens a chest and makes a spear. You can reach the supplies first or interrupt either job. The other 99 men form eleven squads, with fifteen specialties including treasure hunters, gatherers, skirmishers, bodyguards, medics and survivalists. They form camps, share supplies, hide, rally, respond to casualties and mount coordinated attacks. Look at a nearby contestant to see their role and current goal. Your swings, arrows and spears can hurt or eliminate other contestants. Their bodies flash red on impact. The gorilla’s rage meter fills with time and damage. During a frenzy, expect 43-metre leaps and wide shockwaves.
-- The gorilla starts out of sight across the island. If you haven’t spotted it yet, it leaps into view during the first minute. It keeps fighting the others unless you deliberately close in, attack it or launch a boat. Rage lasts 12 seconds, with a peak size of 4× and a faster charge.
-- A gorilla face on the map marks its location. The arrow beside the boss health bar points toward it relative to where you’re facing. White dots mark contestants, orange marks sharks, and chest markers match their rarity. Watch for warning circles. Jump over the outer edge of a shockwave and run out of its center. Heavy blows leave craters and throw debris. Turn off camera motion in Settings to disable shake.
-- New recipes and nighttime advice slide into the top right. A recipe appears once per run when you have the materials. The full recipe list stays visible in the inventory.
-- Follow the gold ship and its direction arrow to the wreck. Install **36 planks, 3 iron and 3 food** with F or Fix. Two wood craft four planks. Make the planks in your inventory before fitting them. Partial deliveries stay installed, and the hull and rigging change as you repair them.
-- Launch with F or Sail. Your ship follows the coast automatically for a 260-metre chase. Steer away from the attack circles. Sharks lunge at the hull, and the enraged gorilla throws boulders from dry land. Each pair of green flags you pass between restores up to 18 hull points and immediately recharges boost. Cross the checkered finish before the nuke hits.
-- When 20 contestants remain or two minutes elapse, the host pulls out and the nuke countdown begins. MrBest announces the deadline, which remains visible next to the clock. Leave time for about 24 seconds of sailing.
-- After an elimination, the camera pulls away from your avatar and finds the live gorilla battle. Press Space or tap Skip to get to the results right away.
-
-## Development
-
-```sh
-npm test
-npm run build
-npm run test:browser
-```
-
-The Node tests exercise procedural generation, collision and lava surfaces, tree animation, combat, crafting, launch conditions and timing. The browser test uses a local Chrome installation through Playwright. It opens the single-file build with networking disabled and checks desktop and emulated touch play.
-
-- `src/engine.js` manages Three.js, lighting, the orbit camera and a separate first-person render pass.
-- `src/world*.js` generates terrain, biomes, shader-driven water, lava and stars, instanced props and grass.
-- `src/models*.js` builds and animates the gorilla, hunters, sharks, boat, arms and tools from local geometry.
-- `src/combatSim.js` is the headless simulation. `src/combat.js` draws the cast and attack warnings.
-- `src/game.js` and `src/rules.js` manage the player, interactions, crafting, time and win conditions. `src/traversal.js` handles movement. `src/voyage.js` and `src/sea.js` run ship repairs and the chase. `src/cutaway.js` controls the death camera and `src/finale.js` handles the missile sequence.
-- `src/main.js`, `src/input.js`, `src/hud.js`, the pixel artwork and styles handle menus, controls and HUD.
-
-## Credits
-
-A ground-up reimagining of [Kuberwastaken/Silverilla](https://github.com/Kuberwastaken/Silverilla). The three MrBest pixel portraits and the menu, island and ending music come from the original. The third-person boat chase uses an edit of Kevin MacLeod’s “Volatile Reaction” (CC BY 4.0). The host dialogue is fictional. The game mixes [39 credited sound recordings](CREDITS.md) with original Web Audio cues. Three.js renders the world and nipplejs powers the touch stick. Bundled font licenses are under `public/fonts/`.
+MrBest and the prizes are fictional. The [credits](CREDITS.md) list the music, sound recordings and portrait sources.
