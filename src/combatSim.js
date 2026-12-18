@@ -646,6 +646,7 @@ export function createBattle(world, player, seed, events) {
       boss.yaw = rock.yaw
       boss.action = 'throw'
       nextThrow = elapsed + 4.63
+      nextBite = Math.max(nextBite, elapsed + 2.14)
       shoreStep = elapsed + 2.28
       fx('roar', boss)
       return
