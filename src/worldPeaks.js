@@ -62,7 +62,7 @@ export function makePeaks(root, random) {
       const u = j / (rings - 1),
         v = u * 2 - 1
       const slope = 1 - Math.abs(v)
-      const distance = Math.max(210,spine+38 + v * 91 + 4 * (random() - 0.5) + 9 * sin(t * 14 + v * 2 + a))
+      const distance = Math.max(210, spine + 38 + v * 91 + 4 * (random() - 0.5) + 9 * sin(t * 14 + v * 2 + a))
       const elevation = max(0, slope + 0.36 * sin(v * PI * 2) * valley + 0.103 * random() - 0.049)
       const foothill =
         (0.52 + 0.18 * sin(t * 13 + b) + 0.12 * cos(t * 23 + a)) *
@@ -114,7 +114,12 @@ export function growLedges(root, land, random) {
   }
   function grow(x, z) {
     const y = height(x, z)
-    if(y<8 || (f && Math.hypot(x-f.x,z-f.z)<f.width*.8) || Math.hypot(x-land.spawn.x,z-land.spawn.z)<14)return
+    if (
+      y < 8 ||
+      (f && Math.hypot(x - f.x, z - f.z) < f.width * 0.8) ||
+      Math.hypot(x - land.spawn.x, z - land.spawn.z) < 14
+    )
+      return
     const type = biome(x, z)
     if (type === 'basalt' || type === 'lava' || type === 'desert') return
     const dx = height(x - 1, z) - height(x + 1, z)

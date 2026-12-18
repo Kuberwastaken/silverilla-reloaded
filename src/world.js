@@ -202,12 +202,35 @@ function makeAtmosphere(root, random, land, items) {
   return update
 }
 
+function release(root) {
+  const materials = new Set()
+  root.traverse((o) => {
+    o.geometry?.dispose()
+    if (o.isInstancedMesh) o.dispose()
+    if (Array.isArray(o.material)) o.material.forEach((m) => materials.add(m))
+    else if (o.material) materials.add(o.material)
+  })
+  materials.forEach((m) => {
+    m.map?.dispose()
+    m.dispose()
+  })
+}
+
 export function createWorld(scene, seed) {
   const root = new T.Group()
   root.name = 'Silverilla Island'
   const random = randomStream(seed ^ 0x923bc4a)
-  const land = buildLand(root, seed)
-  const props = populate(root, land, seed)
+  let land, props
+  // A deeply eroded island can lose access to its highlands. Reject those
+  // candidates before allocating the sky, sea or vegetation instances.
+  // Odd stride visits all 32-bit layouts, in deterministic seed order.
+  for (let layout = seed >>> 0; ; layout = (layout + 0x9e3779b9) >>> 0) {
+    land = buildLand(root, layout)
+    props = populate(root, land, layout)
+    if (props) break
+    release(root)
+    root.clear()
+  }
   const updateGrass = meadow(root, land, seed)
   const sky = makeSky(root, scene, random)
   const sea = makeSea(root, land, sky)
@@ -231,17 +254,7 @@ export function createWorld(scene, seed) {
     scene.remove(root)
     sky.dispose()
     sea.dispose()
-    const materials = new Set()
-    root.traverse((o) => {
-      o.geometry?.dispose()
-      if (o.isInstancedMesh) o.dispose()
-      if (Array.isArray(o.material)) o.material.forEach((m) => materials.add(m))
-      else if (o.material) materials.add(o.material)
-    })
-    materials.forEach((m) => {
-      m.map?.dispose()
-      m.dispose()
-    })
+    release(root)
   }
   return { ...land, ...props, update, dispose, sunDirection: sky.sun, moonDirection: sky.moon }
 }

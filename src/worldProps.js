@@ -131,8 +131,8 @@ function shape() {
   return { tri, quad, block, pole, gem, leaf, crown, geometry }
 }
 
-export function fruitGeometry(){
- return carvePickup('apple',shape())
+export function fruitGeometry() {
+  return carvePickup('apple', shape())
 }
 
 function palm() {
@@ -541,15 +541,28 @@ function reachableShelves({ height, biome, spawn, bossSpawn }, trees) {
   }
   const queue = new Int32Array(size)
   const offsets = [1, -1, stride, -stride]
+  // Avoid one-cell goat tracks where the runner would brush a sheer face
+  // while turning. A one-metre shoulder also permits a clean return trip.
+  for (let i = 0; i < size; i++)
+    if (passable[i]) {
+      for (const off of offsets)
+        if (Math.abs(ground[i + off] - ground[i]) > 1.15) {
+          passable[i] = 0
+          break
+        }
+    }
+  const steps = new Uint16Array(size)
   queue[0] = index(spawn.x, spawn.z)
   passable[queue[0]] = 2
   let tail = 1
   for (let n = 0; n < tail; n++) {
     const here = queue[n]
+    if (steps[here] > 360) continue
     for (const offset of offsets) {
       const next = here + offset
-      if (passable[next] !== 1 || Math.abs(ground[next] - ground[here]) > .88) continue
+      if (passable[next] !== 1 || Math.abs(ground[next] - ground[here]) > 0.88) continue
       passable[next] = 2
+      steps[next] = steps[here] + 1
       queue[tail++] = next
     }
   }
@@ -574,14 +587,19 @@ export function populate(root, land, seed) {
   }
   const fromSpawn = (x, z) => hypot(x - spawn.x, z - spawn.z)
   const fromBoss = (x, z) => hypot(x - bossSpawn.x, z - bossSpawn.z)
-  const {region,trail,wreck}=land
-  const fx=-sin(spawn.yaw),fz=-cos(spawn.yaw)
-  const local=(front,side)=>[spawn.x+front*fx-side*fz,spawn.z+front*fz+side*fx]
-  const reserved=(x,z)=>hypot(x-wreck.x,z-wreck.z)<11 || trail(x,z)<2.25
-  const sightline=(x,z)=>{
-    const u=(x-spawn.x)*fx+(z-spawn.z)*fz
-    const v=Math.abs((x-spawn.x)*fz-(z-spawn.z)*fx)
-    return fromBoss(x,z)<18 || reserved(x,z) || (u>0&&u<36&&v<(region==='jungle'?3.2:6.1)+u*.07)
+  const { region, trail, wreck } = land
+  const fx = -sin(spawn.yaw),
+    fz = -cos(spawn.yaw)
+  const local = (front, side) => [spawn.x + front * fx - side * fz, spawn.z + front * fz + side * fx]
+  const reserved = (x, z) => hypot(x - wreck.x, z - wreck.z) < 11 || trail(x, z) < 2.25
+  const sightline = (x, z) => {
+    const u = (x - spawn.x) * fx + (z - spawn.z) * fz
+    const v = Math.abs((x - spawn.x) * fz - (z - spawn.z) * fx)
+    return (
+      fromBoss(x, z) < 18 ||
+      reserved(x, z) ||
+      (u > 0 && u < 36 && v < (region === 'jungle' ? 3.2 : 6.1) + u * 0.07)
+    )
   }
   const clear = (x, z, r) =>
     trees.every((tree) => (tree.x - x) ** 2 + (tree.z - z) ** 2 > r * r) &&
@@ -595,21 +613,35 @@ export function populate(root, land, seed) {
     trees.push(obj)
     place(type, x, y, z, scale, rotation, obj)
   }
-  const timber={beach:'palm',swamp:'mangrove',desert:'acacia',meadow:'jungle',jungle:'jungle',basalt:'acacia'}[region]
-  const flank=rand()<.5?1:-1
-  for(let i=0;i<3;i++){
-    const [x,z]=local(i===0?range(-2,2):range(-8.1,-4.3),i===1?-flank*range(3,6):flank*range(5.3,7.1))
-    if(height(x,z)>.22 && !reserved(x,z) && clear(x,z,4)) addTree(x,z,timber,range(.91,1.33),rand()*tau)
+  const timber = {
+    beach: 'palm',
+    swamp: 'mangrove',
+    desert: 'acacia',
+    meadow: 'jungle',
+    jungle: 'jungle',
+    basalt: 'acacia',
+  }[region]
+  const flank = rand() < 0.5 ? 1 : -1
+  // A trunk stays within reach but never in the player's forward lane or
+  // along the first steps to the coast.
+  for (let i = 0; i < 16 && trees.length < 2; i++) {
+    const t = (i % 2 ? 1 : -1) * flank * range(1.17, 2.62),
+      r = range(5.6, 7.9)
+    const [x, z] = local(cos(t) * r, sin(t) * r)
+    if (height(x, z) > 0.23 && !reserved(x, z) && clear(x, z, 5.31))
+      addTree(x, z, timber, range(0.96, 1.35), rand() * tau)
   }
-  if(!trees.length || !trees.some(t=>fromSpawn(t.x,t.z)<8)){
-    const [x,z]=local(-2,-flank*5.65)
-    addTree(x,z,timber,1.07,rand()*tau)
+  if (!trees.length) {
+    const [x, z] = [local(-3, -5), local(-3, 5)].find(([x, z]) => !reserved(x, z))
+    addTree(x, z, timber, 1.07, rand() * tau)
   }
   // The densest starts use high canopies on the flanks, leaving the path open.
-  if(region==='swamp'||region==='jungle')for(let i=0;i<18;i++){
-    const [x,z]=local(range(6,24),(i%2?1:-1)*range(5.3,16))
-    if(height(x,z)>.18 && !reserved(x,z)&&clear(x,z,4.2)&&slope(x,z)<.46)addTree(x,z,timber,range(1.05,1.74),rand()*tau)
-  }
+  if (region === 'swamp' || region === 'jungle')
+    for (let i = 0; i < 18; i++) {
+      const [x, z] = local(range(6, 24), (i % 2 ? 1 : -1) * range(5.3, 16))
+      if (height(x, z) > 0.18 && !reserved(x, z) && clear(x, z, 4.2) && slope(x, z) < 0.46)
+        addTree(x, z, timber, range(1.05, 1.74), rand() * tau)
+    }
   const point = () => {
     const r = Math.sqrt(rand()) * 138,
       t = rand() * tau
@@ -649,11 +681,18 @@ export function populate(root, land, seed) {
     obj.rotation = rarity ? range(-0.75, 0.75) : rand() * tau
     place(rarity || kind, x, y, z, 1, obj.rotation, obj)
   }
-  drop(...local(1.74,-.98),'stick')
-  drop(...local(1.55,1.23),'rock')
-  const crateSide=rand()<.5?-1:1
-  drop(...local(range(5.7,6.8),crateSide*range(2.34,4)),'chest','common')
-  drop(...local(range(5.4,7.6),-crateSide*range(3.12,4.9)),'ore')
+  const arc = (r, t) => local(r * cos(t), r * sin(t))
+  drop(...arc(range(1.84, 1.98), range(-0.68, -0.34)), 'stick')
+  drop(...arc(range(2.04, 2.24), range(0.43, 0.89)), 'rock')
+  for (const kind of ['chest', 'ore']) {
+    const radius = kind === 'chest' ? 8.8 : 10.65
+    for (let i = 0; i < 96; i++) {
+      const [x, z] = arc(range(5.15, radius), range(-PI, PI))
+      if (!clear(x, z, 2.3) || reserved(x, z) || height(x, z) < 0.33 || slope(x, z) > 0.25) continue
+      drop(x, z, kind, kind === 'chest' ? 'common' : undefined)
+      break
+    }
+  }
   // Distribute the five enchanted chests between high, traversable shelves.
   // Prefer a level crown within each landmark region, never on a sheer wall.
   const reached = reachableShelves(land, trees)
@@ -668,7 +707,8 @@ export function populate(root, land, seed) {
         fromSpawn(x, z) < 48 ||
         fromBoss(x, z) < 24 ||
         slope(x, z) > 0.39 ||
-        (fall && hypot(x-fall.x,z-fall.z)<12) || reserved(x,z)
+        (fall && hypot(x - fall.x, z - fall.z) < 12) ||
+        reserved(x, z)
       )
         continue
       // Check the chest footprint and standing room on a separate, wider ring.
@@ -694,22 +734,31 @@ export function populate(root, land, seed) {
       if (openings >= 12 && clear(x, z, 4.2)) ledges.push({ x, y, z })
     }
   const mythics = []
-  for (const target of [land.fall||land.ridge, land.karst, land.desert, volcano, land.lake]) {
-    let best = -Infinity,
-      position
-    for (const p of ledges) {
-      if (mythics.some((q) => hypot(p.x - q.x, p.z - q.z) < 26)) continue
-      const score = Math.min(38, p.y) - 0.44 * hypot(p.x - target.x, p.z - target.z)
-      if (score > best) {
-        best = score
-        position = p
+  const targets = [land.fall || land.ridge, land.karst, land.desert, volcano, land.lake]
+  for (const separation of [26, 19, 14])
+    for (const target of targets) {
+      if (mythics.length >= 5) break
+      let best = -Infinity,
+        position
+      for (const p of ledges) {
+        if (mythics.some((q) => hypot(p.x - q.x, p.z - q.z) < separation)) continue
+        const score = Math.min(38, p.y) - 0.44 * hypot(p.x - target.x, p.z - target.z)
+        if (score > best) {
+          best = score
+          position = p
+        }
+      }
+      if (position) {
+        mythics.push(position)
+        drop(position.x, position.z, 'chest', 'mythic')
       }
     }
-    if (position) {
-      mythics.push(position)
-      drop(position.x, position.z, 'chest', 'mythic')
-    }
-  }
+  if (
+    mythics.length !== 5 ||
+    !items.some((o) => o.kind === 'ore') ||
+    !items.some((o) => o.rarity === 'common')
+  )
+    return null
   for (const [kind, count] of [
     ['ore', 38],
     ['chest', 44],
@@ -719,7 +768,7 @@ export function populate(root, land, seed) {
     ['rock', 135],
   ]) {
     let n = 0
-    for (let i = 0; i < 3500 && n < count; i++) {
+    for (let i = 0; i < 6500 && n < count; i++) {
       const [x, z] = point(),
         y = height(x, z)
       if (
@@ -727,7 +776,8 @@ export function populate(root, land, seed) {
         y > 24 ||
         slope(x, z) > (kind === 'chest' ? 0.22 : 0.36) ||
         biome(x, z) === 'lava' ||
-        fromSpawn(x, z) < 9 || reserved(x,z) ||
+        fromSpawn(x, z) < 9 ||
+        reserved(x, z) ||
         fromBoss(x, z) < 7 ||
         (kind === 'chest' && sightline(x, z)) ||
         mythics.some((o) => (x - o.x) ** 2 + (z - o.z) ** 2 < 3.6 ** 2) ||
@@ -747,7 +797,7 @@ export function populate(root, land, seed) {
     const [x, z] = point(),
       y = height(x, z),
       area = biome(x, z)
-    if (y < 0.06 || area === 'lava' || fromSpawn(x, z) < 2 || reserved(x,z)) continue
+    if (y < 0.06 || area === 'lava' || fromSpawn(x, z) < 2 || reserved(x, z)) continue
     if (slope(x, z) > 1) continue
     const p = rand()
     let type = 'grass'
