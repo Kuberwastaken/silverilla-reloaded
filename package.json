@@ -5,9 +5,10 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/portable.mjs",
     "preview": "vite preview",
-    "test": "node --test"
+    "test": "node --test",
+    "test:browser": "node scripts/browser.mjs"
   },
   "dependencies": {
     "nipplejs": "^0.10.2",
