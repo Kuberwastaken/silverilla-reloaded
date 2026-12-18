@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { createForearm } from './models.js'
 import { Sculpt } from './models-mesh.js'
 const {sin,cos,random}=Math
 
@@ -6,29 +7,37 @@ export function makeTorch(){
   const root=new T.Group(),palm=new T.Group()
   root.add(palm)
   const b=new Sculpt()
-  b.oval(0xcb814f,0,-.025,-.05,.1,.122,.119)
-   .oval(0xb7633d,-.064,-.14,.22,.119,.367,.112,0,1.13)
-   .oval(0x5f3727,-.016,-.063,.069,.116,.089,.125,0,.59)
-   .oval(0xffb86c,-.014,-.056,.063,.119,.035,.127,0,.59)
-   .shard(0x784325,[0,-.18,-.014],[0,.37,-.184],.044,.044,7,1.42)
-  for(let i=0;i<4;i++){
-    b.oval(0xdf9253,.035,.055-i*.045,-.111+i*.014,.072,.027,.041)
-    b.oval(i%2?0x4d2b26:0x70442f,0,.24+i*.042,-.15-i*.01,.078+i*.008,.043,.079+i*.01)
+  const hand=createForearm()
+  hand.scale.x=-1
+  palm.add(hand)
+  b.shard(0x784325,[0,-.18,-.014],[0,.37,-.184],.044,.044,7,1.42)
+  for(let i=0;i<5;i++){
+    b.oval(i%2?0x422327:0x82432b,0,.22+i*.04,-.15-i*.01,.062+i*.008,.042,.065+i*.008,i%2?.13:-.14)
+    if(i>2)b.oval(0xff6a19,0,.205+i*.04,-.15-i*.01,.065+i*.007,.021,.068+i*.007)
   }
-  b.oval(0xe9975a,.084,.02,-.052,.038,.064,.046,.4)
   b.build(palm)
-  const flame=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),22)
+  const flame=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),44)
   const m=new T.Matrix4(),color=new T.Color()
-  palm.add(flame)
+  const glow=new T.Mesh(new T.PlaneGeometry(.75,.85),new T.ShaderMaterial({
+    transparent:true,blending:T.AdditiveBlending,depthWrite:false,
+    vertexShader:`varying vec2 v; void main(){v=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 v; void main(){float r=length(v); gl_FragColor=vec4(1.,.39,.045,.52*pow(max(0.,1.-r*2.),2.));}`
+  }))
+  glow.position.set(0,.49,-.08)
+  palm.add(flame,glow)
   root.userData.advance=(t,speed)=>{
-    palm.position.set(-.39+.01*cos(9*t)*speed,-.326+.015*speed*sin(18*t),-.66)
-    for(let i=0;i<22;i++){
-      const f=(t*(i<16?1.65:1.1)+i*.267)%1
-      const s=(i<16?.123:.026)*(1-f)
-      const x=.061*sin(t*11+i*5)+.043*f*sin(t*6+f*2)
-      m.makeScale(s,s*1.73,s).setPosition(x,.39+f*(i<16?.29:.49),-.2+.049*cos(i*7+t*6))
+    palm.position.set(-.531+.012*cos(9*t)*speed,-.443+.015*speed*sin(18*t),-.728)
+    glow.scale.setScalar(.98+.09*sin(29*t))
+    for(let i=0;i<44;i++){
+      const spark=i>=36,f=(t*(spark?.89:1.7)+i*.267)%1
+      const r=spark?.117:(.02+(i%6)*.013)*(1-.56*f)
+      const s=(spark?.016:.066)*(1-f*.85)
+      const x=r*sin(i*7)+.028*f*sin(t*13+f*3)
+      const y=.388+f*(spark?.51:.245+.081*cos(i*2))+.014*sin(11*t+i)
+      m.makeScale(s,s*1.59,s).setPosition(x,y,-.193+r*cos(i*7)-.037*f)
       flame.setMatrixAt(i,m)
-      flame.setColorAt(i,color.set(f<.3?0xfff68e:f<.54?0xffb613:f<.86?0xff6315:0xff370a))
+      const heat=f*.72+r*4+.09*sin(i)
+      flame.setColorAt(i,color.set(spark?0xffb52d:heat<.2?0xfff6b2:heat<.43?0xffdd56:heat<.65?0xff9423:heat<.84?0xff5911:0xff3c19))
     }
     flame.instanceMatrix.needsUpdate=flame.instanceColor.needsUpdate=true
   }
