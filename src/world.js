@@ -3,6 +3,7 @@ import { buildLand } from './worldLand.js'
 import { randomStream } from './worldTexture.js'
 import { populate } from './worldProps.js'
 import { makeSky } from './worldSky.js'
+import { meadow } from './worldGrass.js'
 export { createPalm } from './worldProps.js'
 
 const tau=Math.PI*2
@@ -163,6 +164,7 @@ export function createWorld(scene,seed) {
   const random=randomStream(seed ^ 0x923bc4a)
   const land=buildLand(root,seed)
   const props=populate(root,land,seed)
+  const updateGrass=meadow(root,land,seed)
   const sky=makeSky(root,scene,random)
   const sea=makeSea(root,land,sky)
   makeHorizon(root,random)
@@ -172,6 +174,7 @@ export function createWorld(scene,seed) {
     sky.update(elapsed,daylight,phase)
     sea.update(elapsed,daylight)
     props.updateDetail(elapsed,player)
+    updateGrass(elapsed,player)
     animate(elapsed,daylight,player)
     land.updateMagma(elapsed)
   }

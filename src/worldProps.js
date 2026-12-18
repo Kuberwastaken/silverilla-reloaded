@@ -326,7 +326,9 @@ export function populate(root,land,seed) {
     else if (p<.13) type='fern'
     else if (p<.27) type='flower'
     if ((type==='cactus'||type==='rocks'||type==='fern') && (!clear(x,z,1.7)||slope(x,z)>.55)) continue
-    place(type,x,y,z,range(.51, type==='rocks'?.86:1.22))
+    const scale=range(.51, type==='rocks'?.86:1.22)
+    const rotation=rand()*tau
+    if(type!=='grass') place(type,x,y,z,scale,rotation)
   }
   // Keep tree silhouettes across the whole island, with elaborate foliage
   // nearby. Compact instance matrices only after the viewer moves 1.6 m.
