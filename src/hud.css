@@ -69,7 +69,7 @@ kbd{font:inherit;color:#ffe387}
 #touch [data-press=attack]{width:calc(1.38 * var(--tap));height:calc(1.38 * var(--tap));background:#aa312cd6;border-color:#ffd7a0;right:calc(var(--safeR) + var(--tap)*.97);bottom:calc(var(--safeB) + var(--tap)*.66)}
 #touch [data-press=attack] b{font-size:calc(var(--tap)*.68)}
 #touch [data-press=jump]{bottom:calc(var(--safeB) + var(--tap)*2)}
-#touch [data-press=craft]{right:calc(var(--safeR) + var(--tap)*2.44)}
+#touch [data-go=craft]{right:calc(var(--safeR) + var(--tap)*2.44)}
 #touch [data-press=heal]{left:calc(var(--safeL) + 132px)}
 #touch [data-press=throw]{bottom:calc(var(--safeB) + var(--tap)*2.22);right:calc(var(--safeR) + var(--tap)*1.28)}
 #touch [data-press=use]{background:#ffcf3d;color:#11172a;right:calc(var(--safeR) + var(--tap)*2.83);bottom:calc(var(--safeB) + var(--tap)*1.34)}

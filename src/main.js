@@ -188,7 +188,7 @@ function action(name,value){
   if(active())game.interact(name,value)
 }
 const handlers={
-  guide,settings:settingsSheet,awards:book,pause,resume,seed:changeSeed,
+  guide,craft:crafting,settings:settingsSheet,awards:book,pause,resume,seed:changeSeed,
   play:()=>start(false),new:()=>start(true),home:()=>showMenu(),shuffle:()=>showMenu(randomSeed()),
   quit:()=>sheet('quit','Leave the run?',button('resume','Keep playing',true)+button('home','Leave island')),
   sound:()=>{settings.mute=!settings.mute;save()},
@@ -220,7 +220,7 @@ document.addEventListener('click',e=>{
   handlers[el.dataset.go]?.(el)
 })
 document.addEventListener('keydown',e=>{
-  if(e.code==='KeyE'&&modal==='craft'&&!e.repeat&&!e.defaultPrevented)resume()
+  if(e.code==='KeyE'&&modal==='craft'&&!e.repeat&&!e.defaultPrevented){e.preventDefault();resume()}
   if(e.code==='Enter'&&mode==='menu'&&!modal&&e.target===document.body){audio.unlock();start(false)}
 })
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pause()})

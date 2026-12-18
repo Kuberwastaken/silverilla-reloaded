@@ -9,7 +9,7 @@ export function controls(canvas,options,action,active){
   function touchMode(){
     document.body.classList.add('mobile')
     if(joystick) return
-    joystick=nipplejs.create({zone:stick,mode:'static',position:{left:'50%',top:'50%'},size:114,color:'#fff',restOpacity:.84,threshold:.12})
+    joystick=nipplejs.create({zone:stick,dynamicPage:true,mode:'static',position:{left:'50%',top:'50%'},size:114,color:'#fff',restOpacity:.84,threshold:.12})
     joystick.on('move',(_,s)=>{
       const force=Math.max(0,Math.min(1,(s.force-.12)/.8))
       mx=force*Math.cos(s.angle.radian)
@@ -19,7 +19,7 @@ export function controls(canvas,options,action,active){
   if(matchMedia('(pointer:coarse)').matches) touchMode()
   window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch') touchMode()},{capture:true})
   window.addEventListener('keydown',e=>{
-    if(e.metaKey||e.altKey||e.ctrlKey||e.target.tagName==='INPUT'&&e.code!=='Escape') return
+    if(e.defaultPrevented||e.metaKey||e.altKey||e.ctrlKey||e.target.tagName==='INPUT'&&e.code!=='Escape') return
     if(e.code==='Escape'&&!active())return action('back')
     if(!active())return
     e.preventDefault()
@@ -47,14 +47,14 @@ export function controls(canvas,options,action,active){
     if(b){
       e.preventDefault()
       const name=b.dataset.press
-      if(name==='attack'){input.swing=true;attack=e.pointerId}
+      if(name==='attack'){input.swing=true;attack=e.pointerId;action('swing')}
       else action(name,Number(b.dataset.index))
       b.setPointerCapture(e.pointerId)
       if(name!=='attack')return
     }else if(e.target!==canvas)return
     if(e.pointerType==='mouse'){
       if(!document.pointerLockElement)lock()
-      if(e.button===0) input.swing=true
+      if(e.button===0){input.swing=true;action('swing')}
       if(e.button===2)action('throw')
     }else if(!look){
       look={id:e.pointerId,x:e.clientX,y:e.clientY}

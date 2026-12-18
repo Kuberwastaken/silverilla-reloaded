@@ -27,7 +27,7 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
   const {boss,sharks}=battle
   hands.userData.equip(p.weapon)
   hud.map(world)
-  hud.radio('I dropped 100 men on an island with ONE silverback. Last one standing wins!',5.7)
+  hud.radio('I dropped 100 men on an island with ONE silverback. Escape by boat or take it down!',5.7)
   const has=k=>p.owned.includes(k)
   const enchanted=k=>p.charms.includes(k)
   function soundFx(type,x,y,z,hitPower,sourceKind){
@@ -172,6 +172,7 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
   }
   function interact(name,value){
     if(ending)return
+    if(name==='swing')swing()
     if(name==='jump'&&p.grounded&&!p.boat){p.vy=8;p.grounded=false;audio.fx('swing',.45)}
     if(name==='use')use()
     if(name==='heal')heal()
