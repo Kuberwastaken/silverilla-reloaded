@@ -163,6 +163,12 @@ export function createCombat(scene, world, player, seed, events) {
       debris.burst(x, y, z, radius, kind)
       events.impact?.(x, y, z, radius, kind)
     },
+    work(h, kind, target) {
+      const eye = events.view || player
+      if ((eye.x - target.x) ** 2 + (eye.z - target.z) ** 2 > 36 ** 2) return
+      trails.work(h, kind, target)
+      events.work?.(h, kind, target)
+    },
     timber: trails.timber,
     splashdown: trails.splashdown,
     blood: impacts.blood,

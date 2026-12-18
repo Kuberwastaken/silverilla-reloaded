@@ -62,6 +62,14 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   let ending,
     meleeHits = 0,
     tip
+  const workCues = {
+    chop: 'chop',
+    fell: 'timber',
+    open: 'chest',
+    collect: 'slot',
+    craft: 'bind',
+    finish: 'blade',
+  }
   const { world, battle, fx, camera, hands, sea, cracks, cutaway, hero, scene } = engine.start(
     seed,
     p,
@@ -74,6 +82,15 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
         notice(h.name + ' patched you up')
       },
       fx: soundFx,
+      work(h, kind, target) {
+        if (p.boat || ending) return
+        const dx = target.x - p.x,
+          dz = target.z - p.z
+        const d = hypot(dx, target.y - p.y, dz)
+        const pan = (dx * cos(yaw) - dz * sin(yaw)) / max(1, d)
+        const volume = (kind === 'fell' ? 0.72 : 0.57) * max(0, 1 - d / 29) ** 1.5
+        audio.fx(workCues[kind], volume, pan)
+      },
       impact(x, y, z, radius, kind) {
         const distance = hypot(x - p.x, y - p.y, z - p.z)
         const strength = clamp(1 - distance / (17 + radius * 3), 0, 1) * min(1, radius / 6)

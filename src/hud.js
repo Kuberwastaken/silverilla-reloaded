@@ -3,7 +3,7 @@ import { dashCost } from './traversal.js'
 import { belt } from './inventory.js'
 import { Vector3 } from 'three'
 import { sprite } from './sprites.js'
-import { escapeRadius, clock, dayTime, weapons } from './rules.js'
+import { escapeRadius, clock, dayTime, labels, weapons } from './rules.js'
 
 const $ = (id) => document.getElementById(id)
 const set = (id, value) => {
@@ -278,7 +278,8 @@ export function createHud(p) {
       const talking = h.shout && h.shoutUntil >= t
       if (!talking && count > 0) continue
       const d = Math.hypot(h.x - p.x, h.z - p.z)
-      if (d > (talking ? 25 : 9)) continue
+      const working = h.work && h.action !== 'eat'
+      if (d > (talking ? 25 : working ? 16 : 9)) continue
       point.set(h.x, h.y + 2.35, h.z).project(camera)
       if (point.z > 1 || point.z < 0 || Math.abs(point.x) > 0.82 || point.y > 0.57 || point.y < -0.44)
         continue
@@ -294,7 +295,15 @@ export function createHud(p) {
       el.hidden = false
       el.style.left = 50 + 50 * point.x + '%'
       el.style.top = 50 - 50 * point.y + '%'
-      const message = talking ? h.shout : h.goal || h.state
+      const message = talking
+        ? h.shout
+        : h.work?.recipe
+          ? 'Crafting ' + labels[h.work.recipe].toLowerCase()
+          : h.action === 'chop'
+            ? 'Chopping timber'
+            : h.action === 'open'
+              ? 'Opening chest'
+              : h.goal || h.state
       const health = h.hp < h.maxHp ? ' · ' + Math.ceil(h.hp) + ' HP' : ''
       if (el.dataset.msg !== h.name + message + health) {
         el.dataset.msg = h.name + message + health

@@ -178,6 +178,10 @@ export function soundSystem(options) {
         sound('chest', v * 0.15, vary(1.83))
         sound('chopB', v * 0.25, vary(1.65))
         break
+      case 'bind':
+        sound('chopF', v * 0.65, vary(1.47, 0.18))
+        sound('mine', v * 0.42, vary(1.65, 0.16), false, 0.023)
+        break
       case 'craft': {
         const metal = terrain === 'ironSword' || terrain === 'chestplate'
         const stone = ['pickaxe', 'axe', 'stoneSword', 'spear'].includes(terrain)

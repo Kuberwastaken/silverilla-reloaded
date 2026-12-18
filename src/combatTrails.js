@@ -98,6 +98,34 @@ export function createTrails(root, seed, world) {
       )
     }
   }
+  // Local contact bursts share the crowd's particle pool. Bark comes
+  // off the near face of a trunk, sparks from the binding in the palm.
+  function work(h, kind, target) {
+    if (kind === 'open') return // The hinged lid has its own reward effect.
+    const tree = kind === 'chop' || kind === 'fell'
+    const craft = kind === 'craft' || kind === 'finish'
+    const sx = Math.sin(h.yaw),
+      sz = Math.cos(h.yaw)
+    const x = craft ? h.x + 0.52 * sx + 0.24 * sz : target.x - (tree ? target.r * sx : 0)
+    const z = craft ? h.z + 0.52 * sz - 0.24 * sx : target.z - (tree ? target.r * sz : 0)
+    const y = target.y + (tree ? 1.19 : kind === 'finish' ? 1.25 : 0.69)
+    for (let i = 0; i < (tree ? 13 : 8); i++) {
+      const color = tree ? (i % 2 ? 0xffb75d : 0x97431e) : i % 2 ? 0xffdc63 : 0xfffacd
+      const spread = tree ? 4 : 2
+      puff(
+        x,
+        y,
+        z,
+        (rand() - 0.5) * spread - (tree ? sx : 0),
+        rand() * 3 + 0.8,
+        (rand() - 0.5) * spread - (tree ? sz : 0),
+        (tree ? 0.1 : 0.053) * (0.7 + rand()),
+        0.23 + rand() * 0.25,
+        color,
+        tree ? 20 : 13
+      )
+    }
+  }
   function cinders(point, dt) {
     for (let i = 0; i < Math.min(14, dt * 240); i++)
       puff(
@@ -306,5 +334,5 @@ export function createTrails(root, seed, world) {
     debris.count = count
     if (count) debris.instanceMatrix.needsUpdate = debris.instanceColor.needsUpdate = true
   }
-  return { tick, timber, splashdown, cinders }
+  return { tick, timber, splashdown, cinders, work }
 }
