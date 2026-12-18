@@ -1,3 +1,4 @@
+import { assignStrategy, createStrategy } from './npcStrategy.js'
 import { createNavigation } from './combatNavigation.js'
 const recipes = { axe: [2, 1], spear: [3, 2], sword: [4, 5] }
 
@@ -55,17 +56,13 @@ export function createSquads({
 }) {
   const nav = createNavigation(world)
   const squads = [],
-    claims = new Map(),
     deck = names.slice()
   let previousVoice = ''
   let now = 0,
-    chestsOpened = 0,
     aidReady = 0,
     nextVoice = 0
   const demo = !!events.demo,
     origin = world.spawn
-  const supplies = world.items || []
-  const isFood = (o) => o.kind === 'berry' || o.kind === 'mushroom'
   const terrainRadius = world.bossSpawn ? 112 : 70
   // Two groups start beside the player. Others arrive in waves from different
   // regions, with a vanguard already fighting at the gorilla's end of the map.
@@ -73,8 +70,10 @@ export function createSquads({
     const angle = i * 2.4
     let x, z, r
     if (i < 2 && !demo) {
-      x = origin.x + (i ? 10 : -10)
-      z = origin.z - 9
+      const yaw = origin.yaw || 0,
+        side = i ? 8 : -8
+      x = origin.x + Math.cos(yaw) * side - Math.sin(yaw) * 10
+      z = origin.z - Math.sin(yaw) * side - Math.cos(yaw) * 10
       r = 5
     } else if (i < 4 || demo) {
       const a = i * 2.4 + 0.27
@@ -96,6 +95,7 @@ export function createSquads({
     const camp = campsite(i)
     const squad = {
       members: [],
+      camp,
       side: i % 2 ? 1 : -1,
       leader: null,
       phase: rand() * TAU,
@@ -160,6 +160,8 @@ export function createSquads({
         jammed: 0,
         order: roll(0.1, 0.69),
       })
+      assignStrategy(h, i, j, demo)
+      if (h.strategy === 'treasure hunter' || h.strategy === 'gatherer') h.search *= 0.2
       h.yaw = face(h, boss)
       squad.members.push(h)
       humans.push(h)
@@ -167,6 +169,8 @@ export function createSquads({
     squad.leader = squad.members[0]
   }
 
+  const strategy = createStrategy({ world, boss, humans, squads, player, events, call })
+  const release = strategy.release
   function call(h, message, important = false) {
     if (
       demo ||
@@ -188,7 +192,16 @@ export function createSquads({
     if (demo || now < nextVoice || now < h.nextCall || now < 0.3) return
     if (h.state === 'guarding')
       call(h, h.personality === 'medic' ? 'I can patch you up!' : 'I’ve got your back!')
-    else if (h.state === 'scouting') call(h, 'Stay close!')
+    else if (h.state === 'leading') call(h, 'New camp! Follow me!')
+    else if (h.state === 'patrolling') call(h, 'All clear here.')
+    else if (h.state === 'supporting') call(h, 'Need a medic?')
+    else if (h.state === 'rallying') call(h, 'Squad ' + h.squad + ', close up!')
+    else if (h.state === 'searching') call(h, 'Find those chests!')
+    else if (h.state === 'looting') call(h, 'This one’s mine!')
+    else if (h.state === 'hiding') call(h, 'Shh! He’ll hear us!')
+    else if (h.state === 'delivering') call(h, 'Loot for the squad!')
+    else if (h.state === 'scouting') call(h, 'Checking the ridge!')
+    else if (h.state === 'hunting' && h.independent) call(h, 'I’ll take him alone!')
     else if (h.state === 'fleeing') call(h, h.hp < 41 ? 'HELP ME!' : 'RUN FOR IT!')
     else if (h.state === 'dodging') call(h, 'GET CLEAR!')
     else if (h.state === 'chopping') call(h, 'I need wood!')
@@ -246,25 +259,21 @@ export function createSquads({
           leader = h
         }
       }
+      s.size = alive
       s.leader = leader
       if (alive === 1 && leader && t > 12) regroup(s, leader)
       if (s.leader) {
         s.angle = face(boss, leader)
         s.phase += s.side * 0.043
+        strategy.command(s, t)
       }
     }
   }
 
-  function release(h) {
-    if (h.item) claims.delete(h.item)
-    h.item = null
-    h.chops = 0
-    h.work = null
-    h.repath = 0
-  }
   function hurt(h, amount) {
     if (h.work) release(h)
     h.wounds++
+    h.nextPlan = 0
     h.fear = clamp(h.fear + amount * 0.008)
     h.jump = 0
     if (h.hp && h.hp < 43) call(h, 'MEDIC!')
@@ -291,64 +300,18 @@ export function createSquads({
       events.heal?.(h, 0)
     }
   }
-  function chooseSupply(h, d) {
-    if (demo || h.search > now || h.item || d < 18) return
-    h.search = now + roll(1.2, 2.7)
-    const hungry = h.hp < 66 && !h.food
-    const gearing = h.weapon === 'rock' && now < h.scoutUntil + 7
-    const med = h.personality === 'medic'
-    if (!hungry && now > h.scoutUntil && !gearing && !(med && h.food === 0)) return
-    let best = 0,
-      item
-    function consider(o, priority) {
-      if (o.removed || claims.has(o) || priority <= 0) return
-      if (Math.abs(o.x - h.x) > 20 || Math.abs(o.z - h.z) > 20) return
-      const range = dist(h, o)
-      if (range > 19 || dist(o, origin) < 17 || dist(player, o) < 7) return
-      const score = priority / (range + 4)
-      if (score > best) {
-        best = score
-        item = o
-      }
-    }
-    for (const o of supplies) {
-      if (isFood(o)) consider(o, hungry ? 9 : med ? 4 : h.food ? 0 : 1)
-      if (gearing) {
-        if (o.kind === 'stick' && h.wood < 3) consider(o, 2)
-        else if (o.kind === 'rock' && h.stone < 2) consider(o, 2)
-        else if (o.kind === 'chest' && ['common', 'rare'].includes(o.rarity) && chestsOpened < 4 && now > 12)
-          consider(o, 5)
-      }
-    }
-    if (gearing && h.wood < 2) for (const tree of world.trees) consider(tree, 2)
-    if (item) {
-      h.item = item
-      h.deadline = now + 7
-      claims.set(item, h)
-      h.repath = 0
-    }
-  }
   function finishGather(h) {
     const item = h.item
-    if (!item || item.removed) return release(h)
+    if (!item || !strategy.eligible(item)) return release(h)
     if (item.kind === 'tree') {
       if (item.cut || dist(player, item) < 3.25) return release(h)
       h.chops = (h.chops || 0) + 1
       world.chop?.(item, h.chops / 4)
       if (h.chops < 4) return
       h.chops = 0
-      h.wood += 4
       events.timber?.(item)
-    } else if (isFood(item)) h.food++
-    else if (item.kind === 'stick') h.wood++
-    else if (item.kind === 'rock') h.stone++
-    else if (item.kind === 'chest') {
-      if (chestsOpened >= 4 || dist(player, item) < 7) return release(h)
-      chestsOpened++
-      h.wood += 3
-      h.stone += 2
-      h.food++
     }
+    if (!strategy.collect(h, item, now)) return release(h)
     world.remove?.(item)
     release(h)
     upgrade(h)
@@ -360,9 +323,26 @@ export function createSquads({
     if (h.personality !== 'medic') return null
     if (!demo && events.aid && player.hp > 0 && player.hp < 46 && now > aidReady && dist(h, player) < 10)
       return player
-    let ally
-    for (const mate of squads[h.squad - 1].members)
-      if (mate.hp > 0 && mate.hp < 52 && dist(h, mate) < 13 && (!ally || mate.hp < ally.hp)) ally = mate
+    let ally,
+      best = -Infinity
+    for (const mate of humans) {
+      if (
+        mate === h ||
+        !mate.hp ||
+        mate.hp >= 63 ||
+        (mate.patientOf?.hp && mate.patientOf !== h && mate.patientOf.ally === mate)
+      )
+        continue
+      const d = dist(h, mate)
+      if (d > 23) continue
+      const score = 100 - mate.hp - d * 1.55 + (mate.squad === h.squad ? 21 : 0)
+      if (score > best) {
+        ally = mate
+        best = score
+      }
+    }
+    if (ally) ally.patientOf = h
+    h.patient = ally
     return ally
   }
   function work(h, dt) {
@@ -390,7 +370,13 @@ export function createSquads({
       ally.fear *= 0.38
       events.heal?.(ally, 30)
     }
+    if (ally !== h) {
+      h.rescues++
+      call(h, 'You’re good! Move!')
+    }
     h.food--
+    h.ally = null
+    h.nextPlan = 0
   }
 
   function react(h, w) {
@@ -518,6 +504,7 @@ export function createSquads({
       h.speed = 0
       h.phase = 1 - h.attacking / 0.68
       if (h.attacking > 0.34 && h.attacking - dt <= 0.34) {
+        h.strikes++
         if (ranged) fromHunter(h)
         else if (d < 6.35 + growth && Math.abs(h.y - boss.y) < 3)
           hit(boss, h.weapon === 'rock' ? 4 : h.spec.damage, 'Contestant')
@@ -535,10 +522,18 @@ export function createSquads({
     const to = face(h, landing)
     if (d > Math.max(31, reach + 12)) {
       const leader = s.leader
-      if (leader && leader !== h && dist(h, leader) > 11 && dist(leader, landing) < d - 4 && h.courage < 0.82)
+      if (
+        !h.independent &&
+        leader &&
+        leader !== h &&
+        dist(h, leader) > 11 &&
+        dist(leader, landing) < d - 4 &&
+        h.courage < 0.82
+      )
         return goTo(h, leader, 1.14, 'regrouping', dt)
       // Opposite wings approach the group's chosen rally point. Change the
       // offset as the target crosses terrain to avoid filing down one path.
+      if (h.independent) return goTo(h, landing, 1.16, 'hunting', dt)
       const wing = s.angle + (s.style === 'pincer' ? 0.93 : 0.46) * h.flank + h.slot * 0.047
       const standoff = ranged ? reach : 10
       return goTo(
@@ -613,7 +608,10 @@ export function createSquads({
       h.attacking = 0
       release(h)
     }
-    if (h.panic > 0 && d < 33) return move(h, face(boss, h) + 0.38 * h.flank, 1.26, 'fleeing', dt)
+    if (h.panic > 0 && d < 33) {
+      h.goal = 'Get away'
+      return move(h, face(boss, h) + 0.38 * h.flank, 1.26, 'fleeing', dt)
+    }
     if (h.work) return work(h, dt)
     if (!h.attacking) {
       if (h.item && (h.item.removed || h.deadline < now || d < 13)) release(h)
@@ -622,6 +620,7 @@ export function createSquads({
         h.order = now + roll(0.51, 0.77)
       }
       if (h.ally && h.food && h.ally.hp > 0 && h.ally.hp < 66) {
+        h.goal = h.ally === h ? 'Recover' : h.ally === player ? 'Patch you up' : 'Help ' + h.ally.name
         if (d < 10) return move(h, face(boss, h), 1.25, 'withdrawing', dt)
         if (dist(h, h.ally) > 2.27) return goTo(h, h.ally, 1.12, 'assisting', dt)
         h.work = {
@@ -633,19 +632,21 @@ export function createSquads({
         }
         return work(h, dt)
       }
-      if (h.escort && !player.boat && player.hp > 0 && now < 18 && d > 31 && dist(player, boss) > 40) {
-        const medic = h.personality === 'medic'
-        const yaw = Math.PI + (player.yaw || 0) + (medic ? -0.84 : 0.57) + 0.31 * Math.sin(now * 1.7)
-        const radius = (medic ? 5 : 10) + 1.9 * Math.sin(now * 1.23)
-        const dest = { x: player.x + Math.sin(yaw) * radius, z: player.z + Math.cos(yaw) * radius }
-        if (dist(h, dest) > 2.3) return goTo(h, dest, medic ? 1.1 : 1.18, 'scouting', dt)
-        h.yaw = turn(h.yaw, medic ? face(h, player) : face(h, boss), dt * 5)
-        return idle(h, 'guarding')
+      const job = strategy.plan(h, now, d, upgrade)
+      if (job) {
+        if (dist(h, job.target) > job.stop) {
+          const travel =
+            job.state === 'hiding' ? 'sneaking' : job.state === 'guarding' ? 'escorting' : job.state
+          return goTo(h, job.target, job.pace, travel, dt)
+        }
+        const watch = h.strategy === 'field medic' && h.escort ? player : boss
+        h.yaw = turn(h.yaw, face(h, watch) + 0.31 * Math.sin(now * 2 + h.id), dt * 6)
+        return idle(h, job.state)
       }
-      chooseSupply(h, d)
       if (h.item) {
         const tree = h.item.kind === 'tree'
-        if (dist(h, h.item) > (tree ? 2.15 : 1.45)) return goTo(h, h.item, 1.01, 'foraging', dt)
+        if (dist(h, h.item) > (tree ? 2.15 : 1.45))
+          return goTo(h, h.item, 1.01, h.item.kind === 'chest' ? 'looting' : 'foraging', dt)
         h.work = {
           action: tree ? 'attack' : 'gather',
           target: h.item,
