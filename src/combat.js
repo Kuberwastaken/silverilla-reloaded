@@ -1,3 +1,4 @@
+import { createImpacts, createAura } from './combatImpacts.js'
 import * as T from 'three'
 import { createTrails } from './combatTrails.js'
 import { createBattle } from './combatSim.js'
@@ -94,6 +95,12 @@ function createDecals(root, world) {
     arc(w, r - 0.26, 0.12, white, 0.8, 32, y, start, len, true)
     arc(w, r * p, 0.18, amber, 0.85, 48, y, start, len)
     arc(w, r, 0.75, c, 0.19 + 0.13 * Math.cos(t * 16), 48, y, start, len)
+    if (w.type === 'jump') {
+      const ring = 4.5 + Math.sin(t * 18) * 0.41
+      arc(w, ring, ring, black, 0.42, 36, y)
+      arc(w, ring, 0.41, scarlet, 0.92, 36, y + 0.05)
+      arc(w, ring + 1, 0.28, amber, 0.94, 18, y + 0.14, t, TAU, true)
+    }
     if (w.type === 'jump' || w.type === 'boulder' || w.type === 'bite') {
       arc(w, 0.92, 0.22, c, 1, 16, y)
       arc(w, 0.29, 0.29, white, 0.9, 12, y)
@@ -110,10 +117,20 @@ function createDecals(root, world) {
       arc(gorilla, 3.45, 3.45, black, 0.28, 18, 0.09)
       warning(gorilla, t)
     }
+    if (gorilla.raging) {
+      arc(gorilla, 4.53, 0.47, scarlet, 0.84, 22, 0.18, -t * 1.7, TAU, true, 0.22)
+      arc(gorilla, 5.68, 0.15, amber, 0.72, 28, 0.23, t * 2, TAU, true, 0.31)
+    }
     for (const s of b.sharks) warning(s, t)
     for (const w of b.waves) {
       const fade = Math.min(1, 4 * (1 - w.r / w.radius))
-      arc(w, w.r, 0.52, amber, 0.87 * fade, 68, 0.14, 0, TAU, false, 0.53)
+      const energy = w.raging ? scarlet : amber
+      const amplitude = w.raging ? 1.34 : 1
+      arc(w, w.r, 2.1, energy, 0.24 * fade, 124, 0.14, 0, TAU, false, 1.78 * amplitude)
+      arc(w, w.r, 0.76, energy, 0.82 * fade, 124, 0.16, 0, TAU, false, 0.72 * amplitude)
+      arc(w, w.r, 0.42, white, fade, 124, 0.38, 0, TAU, false, 0.17)
+      arc(w, w.r, 1.1, energy, 0.64 * fade, 86, 1.12 * amplitude, t, TAU, true, 0.24)
+      if (w.r > 3) arc(w, w.r - 2.24, 0.55, energy, 0.36 * fade, 94, 0.52, -t, TAU, true, 0.43)
       arc(w, w.r, 0.2, white, fade, 68, 0.2)
       arc(w, w.r, 0.8, amber, 0.48 * fade, 40, 0.48, t, TAU, true, 0.58)
       if (w.r > 1) arc(w, w.r - 1, 0.28, white, 0.67 * fade, 40, 0.18, t, TAU, true)
@@ -135,7 +152,14 @@ export function createCombat(scene, world, player, seed, events) {
   scene.add(root)
   const paint = createDecals(root, world)
   const trails = createTrails(root, seed, world)
-  const battle = createBattle(world, player, seed, { ...events, timber: trails.timber })
+  const impacts = createImpacts(root, world, seed)
+  const aura = createAura(root)
+  const battle = createBattle(world, player, seed, {
+    ...events,
+    timber: trails.timber,
+    blood: impacts.blood,
+    heal: impacts.heal,
+  })
   const { boss, humans, sharks } = battle
   boss.mesh = createGorilla()
   for (const [i, h] of humans.entries()) {
@@ -222,6 +246,8 @@ export function createCombat(scene, world, player, seed, events) {
     drawShots(t)
     paint(battle, t, player, events.demo)
     trails.tick(dt, battle, player, events.demo)
+    impacts.tick(dt)
+    aura(boss, t)
   }
 
   function dispose() {

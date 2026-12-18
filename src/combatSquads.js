@@ -1,5 +1,5 @@
 import { createNavigation } from './combatNavigation.js'
-import { recipes } from './rules.js'
+const recipes = { axe: [2, 1], spear: [3, 2], sword: [4, 5] }
 
 const TAU = 2 * Math.PI
 const clamp = (v) => Math.max(0, Math.min(1, v))
@@ -14,13 +14,13 @@ const names =
 // Styles determine preferred tools, spacing, reaction times and risk appetite.
 // An individual also rolls nerves, foot speed, accuracy and a preferred side.
 const styles = {
-  captain: { weapon: 'sword', courage: 0.83, range: 5.1, reflex: 0.61, speed: 6.4, damage: 4 },
-  bruiser: { weapon: 'axe', courage: 0.96, range: 4.6, reflex: 0.28, speed: 6.1, damage: 5 },
-  duelist: { weapon: 'sword', courage: 0.65, range: 5.2, reflex: 0.81, speed: 7.4, damage: 4 },
-  hunter: { weapon: 'spear', courage: 0.56, range: 19, reflex: 0.64, speed: 6.1, damage: 5 },
-  scout: { weapon: 'spear', courage: 0.39, range: 25, reflex: 0.75, speed: 7.5, damage: 4 },
-  medic: { weapon: 'spear', courage: 0.35, range: 21, reflex: 0.62, speed: 6.6, damage: 3 },
-  woodcutter: { weapon: 'axe', courage: 0.64, range: 5.2, reflex: 0.52, speed: 6, damage: 4 },
+  captain: { weapon: 'sword', courage: 0.83, range: 5.1, reflex: 0.61, speed: 6.4, damage: 8 },
+  bruiser: { weapon: 'axe', courage: 0.96, range: 4.6, reflex: 0.28, speed: 6.1, damage: 10 },
+  duelist: { weapon: 'sword', courage: 0.65, range: 5.2, reflex: 0.81, speed: 7.4, damage: 8 },
+  hunter: { weapon: 'spear', courage: 0.56, range: 19, reflex: 0.64, speed: 6.1, damage: 10 },
+  scout: { weapon: 'spear', courage: 0.39, range: 25, reflex: 0.75, speed: 7.5, damage: 8 },
+  medic: { weapon: 'spear', courage: 0.35, range: 21, reflex: 0.62, speed: 6.6, damage: 6 },
+  woodcutter: { weapon: 'axe', courage: 0.64, range: 5.2, reflex: 0.52, speed: 6, damage: 8 },
   rookie: { weapon: 'rock', courage: 0.23, range: 4.4, reflex: 0.36, speed: 6.4, damage: 2 },
 }
 const roster = [
@@ -479,7 +479,7 @@ export function createSquads({
       if (h.attacking > 0.34 && h.attacking - dt <= 0.34) {
         if (ranged) fromHunter(h)
         else if (d < 6.35 && Math.abs(h.y - boss.y) < 3)
-          hit(boss, h.weapon === 'rock' ? 2 : h.spec.damage, 'Contestant')
+          hit(boss, h.weapon === 'rock' ? 4 : h.spec.damage, 'Contestant')
       }
       h.attacking = Math.max(0, h.attacking - dt)
       return

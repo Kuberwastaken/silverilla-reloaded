@@ -3,7 +3,7 @@ import * as T from 'three'
 // Short-lived fragments for movement through sand, water, and air. Fixed pool
 // keeps a large shockwave and a whole crowd running in one instanced draw.
 export function createTrails(root, seed, world) {
-  const limit = 420,
+  const limit = 1100,
     buffer = Array.from({ length: limit }, () => ({ life: 0 }))
   const debris = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial(), limit)
   debris.frustumCulled = false
@@ -75,12 +75,53 @@ export function createTrails(root, seed, world) {
     }
   }
   function tick(dt, battle, player, demo) {
-    for (const w of battle.waves)
+    for (const w of battle.waves) {
+      const sprays = Math.min(38, Math.ceil(dt * (143 + w.r * 13)))
+      for (let i = 0; i < sprays; i++) {
+        const a = rand() * Math.PI * 2,
+          dx = Math.cos(a),
+          dz = Math.sin(a)
+        const x = w.x + dx * w.r,
+          z = w.z + dz * w.r
+        const wet = world.height(x, z) < 0
+        const c = wet ? 0xbafafa : rand() > 0.54 ? 0xffdc86 : w.raging ? 0xff4a1b : 0xc78454
+        puff(
+          x,
+          Math.max(0, world.height(x, z)) + 0.21,
+          z,
+          dx * 8,
+          3 + rand() * 7,
+          dz * 8,
+          0.11 + rand() * 0.24,
+          0.38 + rand() * 0.4,
+          c,
+          20
+        )
+      }
       if (!w.debris) {
         gravel(w)
         w.debris = true
       }
+    }
     for (const p of battle.shots) {
+      if (p.arrow && p.enchanted) {
+        for (let i = 0; i < 5; i++) {
+          const delay = dt * i * 0.21
+          puff(
+            p.x - p.vx * delay,
+            p.y - p.vy * delay,
+            p.z - p.vz * delay,
+            rand() * 2 - 1,
+            rand() * 2,
+            rand() * 2 - 1,
+            0.12,
+            0.21,
+            rand() < 0.5 ? 0x71f6ff : 0xee60ff,
+            1
+          )
+        }
+        continue
+      }
       if (p.owner !== 'player' && rand() > dt * 8) continue
       puff(
         p.x,
@@ -96,13 +137,59 @@ export function createTrails(root, seed, world) {
       )
     }
     for (const h of battle.humans) {
-      if (h.action !== 'run' || rand() > dt * 2.45 || !h.mesh.visible || h.y < 0) continue
+      if ((h.action !== 'run' && h.action !== 'panic') || rand() > dt * 2.45 || !h.mesh.visible || h.y < 0)
+        continue
       if (!demo && (player.x - h.x) ** 2 + (player.z - h.z) ** 2 > 34 * 34) continue
       const x = h.x - h.dx * 0.4,
         z = h.z - h.dz * 0.4
       puff(x, h.y + 0.078, z, -h.dx, 0.63, -h.dz, 0.09 + rand() * 0.11, 0.34, 0xd8b985, 1)
     }
     const boss = battle.boss
+    if (boss.raging && boss.hp > 0) {
+      for (let i = 0; i < Math.min(20, Math.ceil(dt * 225)); i++) {
+        const a = rand() * Math.PI * 2,
+          dx = Math.sin(a),
+          dz = Math.cos(a)
+        const y = boss.y + 0.43 + rand() * 4
+        puff(
+          boss.x + dx * 3.15,
+          y,
+          boss.z + dz * 3.15,
+          dz * 3,
+          4 + rand() * 7,
+          -dx * 3,
+          0.08 + rand() * 0.3,
+          0.34 + rand() * 0.31,
+          rand() < 0.71 ? 0xff3425 : 0xffb71e,
+          -1
+        )
+      }
+    }
+    if (boss.action === 'jump' && boss.telegraph && boss.phase > 0.18) {
+      const w = boss.telegraph
+      if (!w.launched) {
+        gravel({ x: w.fromX, z: w.fromZ, radius: 24 })
+        w.launched = true
+      }
+      const down = boss.phase > 0.59
+      for (let i = 0; i < Math.ceil(dt * 131); i++) {
+        const a = rand() * Math.PI * 2,
+          dx = Math.sin(a),
+          dz = Math.cos(a)
+        puff(
+          boss.x + dx * 2,
+          boss.y + 2,
+          boss.z + dz * 2,
+          dx * 2,
+          down ? 14 : -11,
+          dz * 2,
+          0.25,
+          0.33,
+          boss.raging ? 0xff8836 : 0xffdfaf,
+          3
+        )
+      }
+    }
     if (boss.action === 'run' && rand() < 28 * dt) {
       const s = rand() < 0.5 ? -1 : 1
       const x = boss.x + Math.cos(boss.yaw) * 1.5 * s,
