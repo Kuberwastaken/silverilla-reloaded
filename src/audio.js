@@ -1,13 +1,22 @@
 import { takePicker, takes, surfaces } from './foley.js'
 import { samples } from './samples.js'
 export function soundSystem(options) {
-  const menu = new Audio('/game-menu.mp3'),
-    end = new Audio('/game-end.mp3')
+  // Reuse the same unlocked media element on touch browsers. Stream the
+  // current score rather than retaining four fully decoded PCM buffers.
+  const tracks = {
+    menu: ['/game-menu.mp3', 0.55],
+    island: ['/game-island.mp3', 0.39],
+    chase: ['/game-chase.mp3', 0.68],
+    end: ['/game-end.mp3', 0.55],
+  }
+  const music = new Audio(tracks.menu[0])
   let ctx,
     master,
     noise,
     clips,
-    music = menu,
+    musicGain,
+    current = 'menu',
+    paused = false,
     output
   const asset = fetch('/island-fx.mp3')
     .then((r) => r.arrayBuffer())
@@ -53,9 +62,12 @@ export function soundSystem(options) {
       gain.setTargetAtTime(active ? volume : 0, ctx.currentTime, 0.35)
     }
   }
-  menu.loop = end.loop = true
+  music.loop = true
   function levels() {
-    menu.volume = end.volume = options.mute ? 0 : options.music * 0.55
+    const volume = options.mute || !current ? 0 : options.music * tracks[current][1]
+    if (musicGain) musicGain.gain.setTargetAtTime(volume, ctx.currentTime, 0.025)
+    else music.volume = volume
+    music.muted = options.mute || !options.music
     if (master) master.gain.value = options.mute ? 0 : options.effects * 0.65
   }
   function unlock() {
@@ -64,6 +76,10 @@ export function soundSystem(options) {
       if (!Context) return
       ctx = new Context()
       master = ctx.createGain()
+      musicGain = ctx.createGain()
+      musicGain.gain.value = 0
+      music.volume = 1
+      ctx.createMediaElementSource(music).connect(musicGain).connect(ctx.destination)
       const compressor = ctx.createDynamicsCompressor()
       master.connect(compressor).connect(ctx.destination)
       noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
@@ -80,18 +96,23 @@ export function soundSystem(options) {
       levels()
     }
     if (ctx.state === 'suspended') ctx.resume()
-    if (music?.paused) music.play().catch(() => {})
+    play()
+  }
+  function play() {
+    if (current && ctx && music.paused && !document.hidden && !paused) music.play().catch(() => {})
+  }
+  function pauseMusic(value) {
+    paused = value
+    if (paused) music.pause()
+    else play()
   }
   function track(name) {
-    const next = name === 'menu' ? menu : name === 'end' ? end : null
-    if (music !== next) {
-      music?.pause()
-      music = next
-      if (music && ctx) {
-        music.currentTime = 0
-        music.play().catch(() => {})
-      }
-    }
+    if (name === current) return
+    music.pause()
+    current = name
+    if (name) music.src = tracks[name][0]
+    levels()
+    play()
   }
   function tone(type, hz, to, duration, amp, delay = 0) {
     const t = ctx.currentTime + delay
@@ -278,5 +299,5 @@ export function soundSystem(options) {
       ctx?.suspend()
     } else if (ctx) unlock()
   })
-  return { track, fx, levels, unlock, ambience }
+  return { track, pauseMusic, fx, levels, unlock, ambience }
 }

@@ -79,4 +79,4 @@ The Node tests exercise procedural generation, collision and lava surfaces, tree
 
 ## Credits
 
-A ground-up reimagining of [Kuberwastaken/Silverilla](https://github.com/Kuberwastaken/Silverilla). The three MrBest pixel portraits and the menu and ending music come from the original. The host dialogue is fictional. The game mixes [39 credited sound recordings](CREDITS.md) with original Web Audio cues. Three.js renders the world and nipplejs powers the touch stick. Bundled font licenses are under `public/fonts/`.
+A ground-up reimagining of [Kuberwastaken/Silverilla](https://github.com/Kuberwastaken/Silverilla). The three MrBest pixel portraits and the menu, island and ending music come from the original. The third-person boat chase uses an edit of Kevin MacLeod’s “Volatile Reaction” (CC BY 4.0). The host dialogue is fictional. The game mixes [39 credited sound recordings](CREDITS.md) with original Web Audio cues. Three.js renders the world and nipplejs powers the touch stick. Bundled font licenses are under `public/fonts/`.

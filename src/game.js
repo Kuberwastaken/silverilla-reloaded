@@ -341,6 +341,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       if (completeness(p) >= 1) {
         attack = null
         sea.launch()
+        audio.track('chase')
         ui.unlocks.clearHints()
         audio.fx('splash')
         audio.fx('roar', 0.74)

@@ -98,6 +98,7 @@ function award(key) {
 }
 function setMode(next) {
   mode = next
+  audio.pauseMusic(next === 'paused' || next === 'craft')
   document.body.dataset.mode = next
   if (next !== 'play') {
     input.reset()
@@ -222,7 +223,7 @@ function drop() {
   $('#intro').hidden = true
 
   input.lock()
-  audio.track('')
+  audio.track('island')
   unlocks.reset()
   game = runGame(engine, seed, settings, audio, { notice, award, touch, over, unlocks, death }, !!game)
   setMode('play')
@@ -296,7 +297,7 @@ function settingsSheet() {
     ${slider('fov', 'Field of view', 62, 96, 1)}
     ${slider('sensitivity', 'Look sensitivity', 0.35, 2.1, 0.05)}
     ${slider('effects', 'Sound effects', 0, 1, 0.02)}
-    ${slider('music', 'Menu music', 0, 1, 0.02)}
+    ${slider('music', 'Music', 0, 1, 0.02)}
     ${toggle('mute', 'Mute all')}
   </div>${button('back', 'Done', true)}`
   )

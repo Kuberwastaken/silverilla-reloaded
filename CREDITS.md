@@ -42,4 +42,12 @@ These [CC0](https://creativecommons.org/publicdomain/zero/1.0/) Freesound clips 
 - [Clothes movements (walking foley)](https://freesound.org/people/xkeril/sounds/788342/) by xkeril
 - [Walking forest wet leaves foley trousers rustle.wav](https://freesound.org/people/nickmaysoundmusic/sounds/503262/) by nickmaysoundmusic
 
-The two chiptunes and all three pixel portraits come from [the original Silverilla](https://github.com/Kuberwastaken/Silverilla).
+## Music and portraits
+
+The three MrBest portraits and the following tracks come from [the original Silverilla](https://github.com/Kuberwastaken/Silverilla).
+
+- Menu — 8bit game menu by Suenobu
+- Island — K Rool Boss Battle 8-bit | Donkey Kong Bananza Chiptune Remix by FusionTunes, shortened to fit one round
+- Results — Game Over by MB Music
+
+The boat chase uses [Volatile Reaction](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Volatile%20Reaction.mp3) by [Kevin MacLeod](https://incompetech.com/), [licensed](https://incompetech.com/music/royalty-free/licenses/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The 38-second excerpt starts at 23.7 seconds, with short fades, loudness normalization and MP3 compression.

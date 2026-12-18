@@ -154,7 +154,9 @@ export function showCredits(sheet) {
     <h3>Created by</h3>
     <a href="https://x.com/kuberwastaken" target="_blank" rel="noopener noreferrer">Kuber Mehta</a>
     <h3>Music</h3>
-    <p>8bit game menu by Suenobu<br>Game Over by MB Music</p>
+    <p>8bit game menu by Suenobu<br>Game Over by MB Music<br>Donkey Kong Bananza Chiptune Remix by FusionTunes<br>
+    <a target="_blank" rel="noopener noreferrer" href="https://incompetech.com/">Volatile Reaction by Kevin MacLeod</a>
+    · <a target="_blank" rel="noopener noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · chase edit</p>
     <h3>Code assistance</h3>
     <p>Codex by OpenAI</p>
     <h3>Engine & controls</h3>
