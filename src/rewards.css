@@ -63,3 +63,13 @@ body:is([data-mode=paused],[data-mode=craft]) #unlock{visibility:hidden}
  .mobile[data-mode=play] #unlock{font-size:14px;top:calc(var(--safeT) + 4.4em);right:calc(var(--safeR) + 76px)}
 }
 @media(prefers-reduced-motion:reduce){#unlock.leaving{transition:none}}
+.byline span a,.roll>a{color:#ffda55;text-decoration-line:underline;text-decoration-thickness:2px;text-underline-offset:.14em}
+.byline span a:hover,.roll>a:hover{color:white}
+.creatorLinks{display:flex;align-items:center;gap:.37em;padding:.32em .25em 0}
+.creatorLinks a{display:block;width:clamp(36px,2em,60px);aspect-ratio:1;filter:drop-shadow(0 3px 0 #0a0b1ca8);transition:transform .14s,filter .14s}
+.creatorLinks svg{width:100%;height:100%}
+.creatorLinks a:hover,.creatorLinks a:focus-visible{transform:translateY(-3px) rotate(-5deg);filter:brightness(1.22) drop-shadow(0 4px #10132a90)}
+.creatorLinks a:nth-of-type(2) svg{transform:rotate(-3deg)}
+.creatorLinks a:nth-of-type(3) svg{transform:rotate(4deg)}
+.byline button{padding:.48em .62em;font-size:1em}
+@media(max-height:480px){.creatorLinks a{width:33px}.creatorLinks{gap:6px}}

@@ -30,7 +30,27 @@ const paths = {
 }
 export const icon = (name) =>
   `<svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" fill-rule="evenodd"><path d="${paths[name]}"/></svg>`
+const emblems={
+  github:'M5 4h3v1h2v1h4V5h2V4h3v5h1v5h-1v1h-1v1h-3v1h1v3H8v-1H6v-1H5v-2H3v-1h3v1h1v1h2v-1H6v-1H5v-1H4V9h1Z',
+  x:'M4 5h5l4 5 4-5h3l-6 7 6 7h-5l-5-5-4 5H3l6-7Zm3 2 9 10h1L8 7Z',
+  linkedin:'M5 5h3v3H5Zm0 5h3v9H5Zm5 0h3v1h1v-1h4v1h1v8h-3v-6h-3v6h-3Z'
+}
+function charm(key){
+ return `<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">
+ <path fill="#161021" d="M3 1h18v2h2v18h-2v2H3v-2H1V3h2Z"/>
+ <path fill="#a06835" d="M3 2h18v2h1v16h-2v2H4v-2H2V4h1Z"/>
+ <path fill="#f4be63" d="M3 2h7v1h3V2h7v1h1v1H3v14H2V4h1Z"/>
+ <path fill="#392627" d="M4 4h16v16H4Z"/>
+ <path fill="#281f2a" d="M4 10h16v2H4zm0 6h16v3H4Z"/>
+ <path fill="#fff4ce" fill-rule="evenodd" d="${emblems[key]}"/>
+ <path fill="#1b3422" d="M0 2h2V1h3V0h4v2H7v2H4v2H2v3H0zm15 21h2v-2h3v-2h1v-3h3v5h-2v2h-2v1h-5Z"/>
+ <path fill="#62b739" d="M1 3h2V2h4V1h1v1H7v1H5v1H3v1H2v2H1zm16 20v-1h3v-2h2v-3h1v4h-2v2Z"/>
+ <path fill="#cced62" d="M1 3h2V2h2v1H3v1H1zm19 17h1v1h-1v1h-2v-1h2Z"/>
+ </svg>`
+}
 export function decorate() {
+ document.querySelectorAll('[data-network]').forEach(el=>el.innerHTML=charm(el.dataset.network))
+
   document
     .querySelectorAll('[data-icon]')
     .forEach((b) => (b.innerHTML = sprite(b.dataset.icon) || icon(b.dataset.icon)))
