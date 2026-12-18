@@ -155,6 +155,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       p.stone++
       hud.gain('+1 stone')
     } else if (a.kind === 'chest') {
+      audio.fx('chest')
       p.chests++
       const tier = ['common', 'rare', 'legendary'].indexOf(a.rarity)
       const wood = 2 + tier + Math.floor(loot() * 3),
@@ -190,6 +191,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (tree.cut >= 6) {
       world.remove(tree)
       p.wood += 4
+      audio.fx('timber',.72)
       p.trees++
       fx.burst('chop', x, tree.y + 2, z)
       foodDrop(tree)
@@ -488,8 +490,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     const left = deadline - t
     if (left <= 0) finish('Nuclear blast')
     if (left <= 10 && Math.ceil(left) < Math.ceil(left + dt)) audio.fx('tick')
-    if (Math.floor(t / 2) > Math.floor((t - dt) / 2)) audio.fx('wave', swimming || p.boat ? 1 : 0.28)
-    if (random() < dt * 0.18) audio.fx(daylight > 0.48 ? 'birds' : 'cricket', 1, random() * 1.5 - 0.75)
+    if(Math.floor(t*4)!==Math.floor((t-dt)*4))audio.ambience(daylight,clamp((hypot(p.x,p.z)-89)/32,0,1),true)
     if (p.lit && random() < dt * 4) audio.fx('embers', 1, -0.4)
     if (p.hp <= 30 && Math.floor(t) > Math.floor(t - dt)) audio.fx('heart')
     daylight = engine.environment(dt, t, phase, p.lit)

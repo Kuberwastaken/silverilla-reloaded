@@ -25,6 +25,7 @@ let html = read('/index.html')
     (_, url) => '<style>' + read(url) + '</style>'
   )
   .replace(/\/fonts\/[\w-]+\.woff2/g, (url) => data(url, 'font/woff2'))
+  .replace(/\/island-fx\.mp3/g, (url)=>data(url,'audio/mpeg'))
   .replace(/\/game-(end|menu)\.mp3/g, (url) => data(url, 'audio/mpeg'))
   .replace(/\/(?:m[oc]|to)\.png/g, (url) => data(url, 'image/png'))
 if (/(?:src|href)="\/|url\(\//.test(html)) throw new Error('Unexpected external asset in offline build')

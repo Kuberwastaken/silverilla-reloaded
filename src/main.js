@@ -76,7 +76,7 @@ function award(key) {
 function setMode(next) {
   mode = next
   document.body.dataset.mode = next
-  if (next !== 'play') input.reset()
+  if (next !== 'play'){ input.reset(); audio.ambience() }
   if (next === 'play' || next === 'menu') close()
 }
 function close() {

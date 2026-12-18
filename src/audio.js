@@ -1,13 +1,38 @@
-// Effects are synthesized locally. The two legacy tracks play only outside runs.
+import {samples} from './samples.js'
 export function soundSystem(options) {
   const menu = new Audio('/game-menu.mp3'),
     end = new Audio('/game-end.mp3')
   let ctx,
     master,
     noise,
-    roar,
+    clips,
     music = menu,
     output
+  const asset = fetch('/island-fx.mp3').then(r=>r.arrayBuffer()).catch(()=>null)
+  let step=0
+  const layers = {}
+  function sound(name,volume,rate=1,loop=false){
+    if(!clips)return
+    const [offset,length]=samples[name]
+    const s=ctx.createBufferSource(),gain=ctx.createGain()
+    s.buffer=clips
+    gain.gain.value=volume
+    s.playbackRate.value=rate
+    s.connect(gain).connect(loop?master:output)
+    if(loop){
+      s.loop=true
+      s.loopStart=offset
+      s.loopEnd=offset+length
+      layers[name]=gain.gain
+      s.start(0,offset)
+    }else s.start(0,offset,length)
+  }
+  function ambience(light=0,coast=0,active=false){
+    for(const [name,gain] of Object.entries(layers)){
+      const volume=name==='surf'?.034+.23*coast:name==='night'?.12*(1-light):.048*light*(1-coast)
+      gain.setTargetAtTime(active?volume:0,ctx.currentTime,.35)
+    }
+  }
   menu.loop = end.loop = true
   function levels() {
     menu.volume = end.volume = options.mute ? 0 : options.music * 0.55
@@ -24,34 +49,10 @@ export function soundSystem(options) {
       noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
       const channel = noise.getChannelData(0)
       for (let i = 0; i < channel.length; i++) channel[i] = 2 * Math.random() - 1
-      // Synthesize a two-register call with a noisy, beating throat and
-      // a second, breathier falling note, then reuse the sample for each roar.
-      const sampleRate = 24000
-      roar = ctx.createBuffer(1, 1.67 * sampleRate, sampleRate)
-      const call = roar.getChannelData(0)
-      let phase = 0,
-        wind = 0,
-        noiseFloor = 0
-      for (let i = 0; i < call.length; i++) {
-        const t = i / sampleRate
-        const amp = Math.min(1, t * 14) * Math.max(0, 1 - t / 1.67) ** 0.55
-        const tremor = 1 + 0.21 * Math.sin(117 * t) + 0.14 * Math.sin(153 * t)
-        const pitch =
-          53 +
-          51 * Math.sin(Math.PI * Math.min(1, t * 1.26)) ** 0.7 +
-          9 * Math.sin(19 * t) +
-          5 * Math.sin(33 * t)
-        wind = 0.69 * wind + 0.31 * channel[i]
-        noiseFloor = 0.91 * noiseFloor + 0.09 * wind
-        phase += (Math.PI * 2 * (pitch + 21 * noiseFloor)) / sampleRate
-        const rasp =
-          Math.sin(phase) +
-          0.51 * Math.sin(2.012 * phase) +
-          0.37 * Math.sin(3.025 * phase) +
-          0.34 * Math.sin(phase * 0.483)
-        const pulse = Math.tanh(rasp * 1.3 + 0.67 * wind)
-        call[i] = amp * tremor * (0.46 * pulse + 1.03 * noiseFloor + 0.23 * wind)
-      }
+      asset.then(bytes=>bytes?ctx.decodeAudioData(bytes):null).then(bank=>{
+        clips=bank
+        for(const name of ['surf','night','jungle'])sound(name,0,1,true)
+      }).catch(()=>{})
       output = master
       levels()
     }
@@ -121,40 +122,24 @@ export function soundSystem(options) {
         tone('noise', 6200, 300, 0.2, 0.45 * v)
         notes([330, 659, 988])
         break
-      case 'swing':
-      case 'throw':
-        tone('noise', 2300, 270, 0.22, v * 0.3)
+      case 'voice':tone('triangle',280+Math.random()*100,180,.075,.37*v);break
+      case 'leap': case 'timber': case 'chest': case 'mine': case 'blade': case 'grunt':
+        sound(type,v*.7,.91+Math.random()*.16);break
+      case 'throw':case 'swing':
+        sound(Math.random()<.5?'swish':'swing',v*.58,.8+Math.random()*.3);break
+      case 'hit':sound(Math.random()<.5?'hit':'hitB',v,.78+Math.random()*.3);rumble(.16,.7);break
+      case 'chop':sound(Math.random()<.35?'chopB':'chop',v*.73,.8+Math.random()*.24);rumble(.13,.4);break
+      case 'damage':case 'bite':
+        rumble(.34);sound(Math.random()<.45?'damage':'grunt',.68*v,.84+Math.random()*.18);break
+      case 'boom':sound('boom',.83*v,.85);rumble(1.9,1.4);break
+      case 'slam':case 'tremor':case 'jump':case 'charge':
+        sound('slam',v*1.14,.68+Math.random()*.32);rumble(.72)
+        if(type==='charge')sound('snarl',.68*v,.9)
         break
-      case 'hit':
-      case 'chop':
-        rumble(0.16)
-        tone('triangle', 480, 85, 0.12, v * 0.5)
-        break
-      case 'damage':
-      case 'bite':
-        rumble(0.33)
-        tone('sawtooth', 130, 48, 0.23, v * 0.33)
-        break
-      case 'boom':
-        rumble(1.9, 2)
-        tone('noise', 3600, 120, 1.8, v, 0.15)
-        break
-      case 'slam':
-      case 'jump':
-      case 'charge':
-        rumble(0.72)
-        break
-      case 'roar': {
-        const src = ctx.createBufferSource(),
-          gain = ctx.createGain()
-        gain.gain.value = v * 0.93
-        src.buffer = roar
-        src.playbackRate.value = 0.91 + 0.14 * Math.random()
-        src.connect(gain).connect(output)
-        src.start()
-        rumble(1.25, 0.65)
-        break
-      }
+      case 'roar':case 'rage':
+        sound('roar',.84*v,type==='rage'?.57:.74+Math.random()*.1)
+        sound(type==='rage'?'rage':'snarl',v*.72,.86)
+        rumble(1.25,.65);break
       case 'embers':
         tone('noise', 1800, 80, 0.14, 0.085 * v)
         break
@@ -166,10 +151,10 @@ export function soundSystem(options) {
         tone('sine', 83, 39, 0.26, 0.38 * v, 0.18)
         break
       case 'splash':
-        tone('noise', 1800, 800, 0.51, v * 0.48)
+        sound('splash',v*.54,.8+Math.random()*.35)
         break
       case 'step':
-        tone('noise', 840, 91, 0.12, v * 0.24)
+        sound(['footA','footB','footC'][step++%3],v*.56,.9+Math.random()*.2)
         break
       case 'tick':
         tone('square', 880, 880, 0.09, 0.18 * v)
@@ -193,5 +178,5 @@ export function soundSystem(options) {
       ctx?.suspend()
     } else if (ctx) unlock()
   })
-  return { track, fx, levels, unlock }
+  return { track, fx, levels, unlock,ambience }
 }
