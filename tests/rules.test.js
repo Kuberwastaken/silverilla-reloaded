@@ -14,10 +14,10 @@ test('an empty backpack cannot craft, each purchase charges once', () => {
     p.iron = iron
     p.wood = wood
     p.stone = stone
-    if(kind==='planks'){
-      assert.equal(craft(p,kind),true)
-      assert.equal(p.planks,8)
-    }else{
+    if (kind === 'planks') {
+      assert.equal(craft(p, kind), true)
+      assert.equal(p.planks, 8)
+    } else {
       assert.equal(craft(p, kind), false)
       assert.equal(p.wood + p.stone, wood + stone)
     }

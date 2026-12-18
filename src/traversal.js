@@ -8,12 +8,12 @@ export const dashCost = 18,
 export function fallDamage(distance, depth = 0) {
   const drop = max(0, distance - 7)
   const cushion = clamp(1 - depth / 1.45, 0, 1)
-  return Math.round(drop * (3 + min(5,drop * .39)) * cushion)
+  return Math.round(drop * (3 + min(5, drop * 0.39)) * cushion)
 }
 
 // Distances are in metres. Subdivide travel, not camera interpolation, so a
 // fast dash can't skip a thin trunk or a ledge when rendering gets expensive.
-export function runner(p,world,boss,camera,settings,audio,damage) {
+export function runner(p, world, boss, camera, settings, audio, damage) {
   let yaw = world.spawn?.yaw ?? 0
   let pitch = 0.012,
     roll = 0,
@@ -114,40 +114,47 @@ export function runner(p,world,boss,camera,settings,audio,damage) {
       }
       // The wreck stays solid while under repair. Sliding around the hull
       // leaves a generous interaction radius on the entire shoreline.
-      const hull=world.wreck
-      if(hull&&hypot(p.x-hull.x,p.z-hull.z)<5){
-        const a=hull.yaw,dx=p.x-hull.x,dz=p.z-hull.z
-        const u=cos(a)*dx-sin(a)*dz,v=sin(a)*dx+cos(a)*dz
-        const d=hypot(u/1.96,v/4.83)
-        if(d<1){
-          p.x=hull.x+dx/(d||.001)
-          p.z=hull.z+dz/(d||.001)
+      const hull = world.wreck
+      if (hull && hypot(p.x - hull.x, p.z - hull.z) < 5) {
+        const a = hull.yaw,
+          dx = p.x - hull.x,
+          dz = p.z - hull.z
+        const u = cos(a) * dx - sin(a) * dz,
+          v = sin(a) * dx + cos(a) * dz
+        const d = hypot(u / 1.96, v / 4.83)
+        if (d < 1) {
+          p.x = hull.x + dx / (d || 0.001)
+          p.z = hull.z + dz / (d || 0.001)
         }
       }
       const ground = world.height(p.x, p.z)
       const travel = hypot(p.x - oldX, p.z - oldZ)
-      const grade = (ground-world.height(oldX,oldZ))/max(travel,.00001)
+      const grade = (ground - world.height(oldX, oldZ)) / max(travel, 0.00001)
       // Check the terrain gradient, not just the elevation change in this
       // frame. Short joystick steps and diagonal dashes cannot scale a wall.
-      if(travel>.00001 && grade>.08){
-        const gx=(world.height(p.x+.1,p.z)-world.height(p.x-.1,p.z))*5
-        const gz=(world.height(p.x,p.z+.1)-world.height(p.x,p.z-.1))*5
-        const slope=max(grade,hypot(gx,gz))
-        const cliff=slope>2.65
-        const ahead=world.height(p.x+(p.x-oldX)/travel*.6,p.z+(p.z-oldZ)/travel*.6)
-        const above=p.y>max(ground,ahead)+.03
+      if (travel > 0.00001 && grade > 0.08) {
+        const gx = (world.height(p.x + 0.1, p.z) - world.height(p.x - 0.1, p.z)) * 5
+        const gz = (world.height(p.x, p.z + 0.1) - world.height(p.x, p.z - 0.1)) * 5
+        const slope = max(grade, hypot(gx, gz))
+        const cliff = slope > 2.65
+        const ahead = world.height(p.x + ((p.x - oldX) / travel) * 0.6, p.z + ((p.z - oldZ) / travel) * 0.6)
+        const above = p.y > max(ground, ahead) + 0.03
 
-        const gripping=!cliff&&input.jump&&pitch>.13&&mag>.2&&!boost&&!p.exhausted&&p.stamina>0
-        if(!above&&!gripping&&(grade>1.05||cliff)){
-          p.x=oldX
-          p.z=oldZ
-          if(mag>.2)p.climbing=cliff?'cliff':'ready'
-        }else if(!above&&ground>p.y&&grade>1.05){
-          if(!vault){vault=.5;audio.fx('grunt',.23)}
-          const fraction=min(1,(3.55*h)/max(ground-p.y,.001))
-          p.x=oldX+(p.x-oldX)*fraction
-          p.z=oldZ+(p.z-oldZ)*fraction
-          p.climbing=true
+        const gripping =
+          !cliff && input.jump && pitch > 0.13 && mag > 0.2 && !boost && !p.exhausted && p.stamina > 0
+        if (!above && !gripping && (grade > 1.05 || cliff)) {
+          p.x = oldX
+          p.z = oldZ
+          if (mag > 0.2) p.climbing = cliff ? 'cliff' : 'ready'
+        } else if (!above && ground > p.y && grade > 1.05) {
+          if (!vault) {
+            vault = 0.5
+            audio.fx('grunt', 0.23)
+          }
+          const fraction = min(1, (3.55 * h) / max(ground - p.y, 0.001))
+          p.x = oldX + (p.x - oldX) * fraction
+          p.z = oldZ + (p.z - oldZ) * fraction
+          p.climbing = true
         }
       }
       const base = world.height(p.x, p.z)
@@ -209,12 +216,12 @@ export function runner(p,world,boss,camera,settings,audio,damage) {
       p.y + 1.62 + lag + (settings.motion ? bob - crouch : 0) + jiggle * 0.18 * sin(t * 48),
       p.z
     )
-    const shore=boss.telegraph
-    if(shore?.shoreReveal&&settings.motion&&!lookedAway){
-      const bearing=atan2(p.x-shore.x,p.z-shore.z)
-      const angle=atan2(sin(bearing-yaw),cos(bearing-yaw))
-      if(abs(input.dx)>.015)lookedAway=true
-      else yaw+=angle*(1-Math.exp(-dt*3.5))
+    const shore = boss.telegraph
+    if (shore?.shoreReveal && settings.motion && !lookedAway) {
+      const bearing = atan2(p.x - shore.x, p.z - shore.z)
+      const angle = atan2(sin(bearing - yaw), cos(bearing - yaw))
+      if (abs(input.dx) > 0.015) lookedAway = true
+      else yaw += angle * (1 - Math.exp(-dt * 3.5))
     }
     const firstLeap = boss.telegraph?.reveal ? boss.telegraph : null
     const since = boss.sightTime == null ? Infinity : t - boss.sightTime

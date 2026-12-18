@@ -216,7 +216,7 @@ test('seed 89 permits sprinting and scrambling into interaction range of every m
       new T.PerspectiveCamera(),
       { motion: false, fov: 71 },
       { fx() {} },
-      (n,cause)=>assert.fail(cause)
+      (n, cause) => assert.fail(cause)
     )
     let i = 0
     const dist = (o) => Math.hypot(p.x - o.x, p.z - o.z)

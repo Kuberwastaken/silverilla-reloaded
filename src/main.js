@@ -1,5 +1,5 @@
-import {terrainChart} from './hud.js'
-import {jungle} from './jungle.js'
+import { terrainChart } from './hud.js'
+import { jungle } from './jungle.js'
 import { decorate, icon } from './icons.js'
 import { createEngine } from './engine.js'
 import { soundSystem } from './audio.js'
@@ -123,13 +123,20 @@ function sheet(id, title, body, dismiss = true) {
 function button(id, title, main = false) {
   return '<button data-go="' + id + '" class="action' + (main ? ' primary' : '') + '">' + title + '</button>'
 }
-const regions={meadow:'Meadow',beach:'Beach',desert:'Dunes',jungle:'Jungle',basalt:'Volcanic ridge',swamp:'Swamp'}
+const regions = {
+  meadow: 'Meadow',
+  beach: 'Beach',
+  desert: 'Dunes',
+  jungle: 'Jungle',
+  basalt: 'Volcanic ridge',
+  swamp: 'Swamp',
+}
 function showMenu(newSeed) {
   if (newSeed !== undefined) seed = newSeed
   $('#seed').textContent = seed
   unlocks.reset()
   engine.preview(seed, !!game)
-  $('#coastName').textContent=regions[engine.island.region]
+  $('#coastName').textContent = regions[engine.island.region]
   game = null
   setMode('menu')
   audio.track('menu')
@@ -161,7 +168,7 @@ function start(fresh) {
   if (game || fresh) engine.preview(seed, true)
   game = null
   $('#intro').hidden = false
-  $('#introSeed').textContent=seed+' • '+regions[engine.island.region]
+  $('#introSeed').textContent = seed + ' • ' + regions[engine.island.region]
   $('#notices').replaceChildren()
   shot = shotTime = spoken = 0
   setLine()
@@ -213,7 +220,7 @@ function drop() {
   audio.track('')
   if (touch() && document.fullscreenElement) screen.orientation?.lock?.('landscape').catch(() => {})
   unlocks.reset()
-  game = runGame(engine, seed, settings, audio, { notice, award, touch, over,unlocks,death }, !!game)
+  game = runGame(engine, seed, settings, audio, { notice, award, touch, over, unlocks, death }, !!game)
   setMode('play')
   canvas.focus()
   last = performance.now()
@@ -237,15 +244,15 @@ function resume() {
   input.lock()
   last = performance.now()
 }
-function death(cause){
+function death(cause) {
   input.reset()
-  $('#death').hidden=false
-  $('#cause').textContent=cause
+  $('#death').hidden = false
+  $('#cause').textContent = cause
   $('#notices').replaceChildren()
 }
 function over({ win, cause, t, p, alive, boss, follow }) {
-  $('#death').hidden=true
-  overlay.classList.toggle('watch',follow)
+  $('#death').hidden = true
+  overlay.classList.toggle('watch', follow)
   setMode('end')
   audio.track('end')
   const key = cause === 'Sea escape' ? 'escape' : 'fight'
@@ -264,7 +271,7 @@ function over({ win, cause, t, p, alive, boss, follow }) {
       <div class="row">Survived <strong>${clock(t)}</strong></div>
       <div class="row">Gorilla HP <strong>${Math.ceil((boss.hp / boss.maxHp) * 100)}%</strong></div>
       <div class="row">Your damage <strong>${p.damage}</strong></div>
-      ${p.voyage?'<div class="row">Gates <strong>'+p.voyage.passed+'/6</strong></div><div class="row">Hull <strong>'+p.hull+'</strong></div>':''}
+      ${p.voyage ? '<div class="row">Gates <strong>' + p.voyage.passed + '/6</strong></div><div class="row">Hull <strong>' + p.hull + '</strong></div>' : ''}
       <div class="row">Men left <strong>${cause === 'Nuclear blast' ? 0 : alive - (p.hp <= 0 ? 1 : 0)}</strong></div>
     </div>
     ${button('new', 'New island', true)}${button('play', 'Retry this seed')}${button('home', 'Main menu')}`,
@@ -360,36 +367,54 @@ function book() {
   )
 }
 function crafting() {
-  if (!game || game.ending||game.p.boat) return
+  if (!game || game.ending || game.p.boat) return
   setMode('craft')
   sheet('craft', 'Inventory', '', false)
   inventory(panel, game, resume, audio)
 }
-function changeSeed(){
- const w=engine.island
- const trials=[['Dunes',0],['Jungle',1],['Volcanic ridge',2],['Meadow',4],['Beach',7],['Swamp',18]]
- sheet('seed','Island seed',`
+function changeSeed() {
+  const w = engine.island
+  const trials = [
+    ['Dunes', 0],
+    ['Jungle', 1],
+    ['Volcanic ridge', 2],
+    ['Meadow', 4],
+    ['Beach', 7],
+    ['Swamp', 18],
+  ]
+  sheet(
+    'seed',
+    'Island seed',
+    `
  <div class="chartDetails"><div id="chart"></div>
  <div><small>Landing site</small><h3>${regions[w.region]}</h3>
- <p>${w.lakes.length} lake${w.lakes.length===1?'':'s'} · ${w.rivers.length} river${w.rivers.length===1?'':'s'}${w.fall?' · Falls':''}</p>
+ <p>${w.lakes.length} lake${w.lakes.length === 1 ? '' : 's'} · ${w.rivers.length} river${w.rivers.length === 1 ? '' : 's'}${w.fall ? ' · Falls' : ''}</p>
  <p>White marks your start. Gold marks the shipwreck.</p></div></div>
  <form><input inputmode="numeric" type="text" pattern="[0-9]{1,10}" maxlength="10" value="${seed}" required aria-label="Island seed"><button class="action primary">Load island</button></form>
  <small>Try a different landing</small>
- <div class="landings">${trials.map(([name,id])=>'<button data-go="preset" data-value="'+id+'">'+name+' · '+id+'</button>').join('')}</div>`)
- const map=terrainChart(w),c=map.getContext('2d')
- for(const [o,hue] of [[w.spawn,'#fff'],[w.wreck,'#ffe532']]){
-   const x=o.x+map.width*.5,y=o.z+map.height*.5
-   c.fillStyle='#120d22';c.fillRect(x-14,y-14,28,28)
-   c.fillStyle=hue;c.fillRect(x-9,y-9,18,18)
- }
- $('#chart').append(map)
- $('form').onsubmit=e=>{
-   e.preventDefault()
-   const next=Number($('form input').value)
-   if(next>4294967295)return notice('Choose a number up to 4294967295')
-   showMenu(next)
- }
- $('form input').select()
+ <div class="landings">${trials.map(([name, id]) => '<button data-go="preset" data-value="' + id + '">' + name + ' · ' + id + '</button>').join('')}</div>`
+  )
+  const map = terrainChart(w),
+    c = map.getContext('2d')
+  for (const [o, hue] of [
+    [w.spawn, '#fff'],
+    [w.wreck, '#ffe532'],
+  ]) {
+    const x = o.x + map.width * 0.5,
+      y = o.z + map.height * 0.5
+    c.fillStyle = '#120d22'
+    c.fillRect(x - 14, y - 14, 28, 28)
+    c.fillStyle = hue
+    c.fillRect(x - 9, y - 9, 18, 18)
+  }
+  $('#chart').append(map)
+  $('form').onsubmit = (e) => {
+    e.preventDefault()
+    const next = Number($('form input').value)
+    if (next > 4294967295) return notice('Choose a number up to 4294967295')
+    showMenu(next)
+  }
+  $('form input').select()
 }
 function toggleMap() {
   if (!active()) return
@@ -418,7 +443,8 @@ function action(name, value) {
 const handlers = {
   map: toggleMap,
   guide,
-  skip: drop,skipDeath:()=>game?.skip(),
+  skip: drop,
+  skipDeath: () => game?.skip(),
   advance,
   craft: crafting,
   settings: settingsSheet,
@@ -427,7 +453,8 @@ const handlers = {
   credits: () => showCredits(sheet),
   pause,
   resume,
-  seed: changeSeed,preset:el=>showMenu(Number(el.dataset.value)),
+  seed: changeSeed,
+  preset: (el) => showMenu(Number(el.dataset.value)),
   play: () => start(false),
   new: () => start(true),
   home: () => showMenu(),
@@ -463,7 +490,11 @@ document.addEventListener('click', (e) => {
   handlers[el.dataset.go]?.(el)
 })
 document.addEventListener('keydown', (e) => {
-  if(!$('#death').hidden&&['Space','Escape','Enter'].includes(e.code)){e.preventDefault();game.skip();return}
+  if (!$('#death').hidden && ['Space', 'Escape', 'Enter'].includes(e.code)) {
+    e.preventDefault()
+    game.skip()
+    return
+  }
   if (mode === 'intro' && ['Enter', 'Space'].includes(e.code) && !e.repeat) {
     e.preventDefault()
     advance()
@@ -494,7 +525,7 @@ function frame(now) {
     if (mode === 'menu') engine.spectator(dt)
     else if (mode === 'intro') briefing(Math.min(0.22, Math.max(0, raw)))
     else if (mode === 'play') game.tick(dt, input.read())
-    else if(mode==='end')game?.followBattle(dt)
+    else if (mode === 'end') game?.followBattle(dt)
     if (mode === 'menu' || mode === 'play') engine.adjust(raw)
   }
   if (!$('#loading').classList.contains('done')) {

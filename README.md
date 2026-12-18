@@ -2,7 +2,9 @@
 
 You, 99 computer-controlled contestants and a gorilla on a volcanic island. You have a rock, 100 HP and at most three minutes. **Escape by boat or bring down the gorilla.** The last man standing can still lose.
 
-The title screen orbits a live battle. Click the seed to revisit an island, shuffle for a different one or open `/?seed=89`. Play opens MrBest’s challenge briefing. The clock starts automatically after the briefing, or you can skip ahead. You start with 100 HP on the far side of the island. Starting a round resets the fight. The seed determines terrain, plant life, chest locations, loot rolls and the cast. The starting hour, eruptions and apple drops vary even on a retry.
+The title screen orbits a live battle. Click the seed for a chart of the current island, enter a number, or pick a sample landing. Try `/?seed=0` for dunes, `1` for jungle, `2` for volcanic rock, `4` for meadow, `7` for a beach or `18` for swamp. Coastlines, plateaus, river networks, lakes, optional waterfalls, volcanoes, camps and shipwreck positions all come from the seed.
+
+Play opens MrBest’s challenge briefing. The clock starts automatically after the briefing, or you can skip ahead. You start with 100 HP on the far side of the island. Starting a round resets the fight. The seed determines terrain, plant life, chest locations, loot rolls and the cast. The starting hour, eruptions and apple drops vary even on a retry.
 
 ## Run
 
@@ -25,8 +27,10 @@ For a production build, run `npm run build`. Serve `dist/` from the root of a st
 | Throw returning spear | Right mouse or R | Throw |
 | Jump | Space | Up arrow |
 | Dash | C or double-tap a movement key | Chevrons |
-| Climb | Look up and move into the slope | Aim upward and push forward |
-| Collect, open, launch | F | Take, Open or Sail |
+| Climb | Look up, move forward and hold Space | Aim up, push forward and hold jump |
+| Collect, open, repair or launch | F | Take, Open, Fix or Sail |
+| Steer the ship | A/D or left/right arrows | Left stick |
+| Change speed / boost | W/S and Space | Left stick and chevrons |
 | Inventory and crafting | E or I | Hammer |
 | Heal | Q | Fruit |
 | Light or extinguish torch | T | Tap torch in belt |
@@ -39,7 +43,7 @@ On phones, rotate into landscape before starting. The stick, aim and action cont
 
 ## Surviving the challenge
 
-- The lightning bar tracks stamina. Sprinting and climbing drain it, jumps spend 8 and dashes spend 18. Walk or stop to recover. A drop of more than five metres can hurt you. Water cushions the landing.
+- The lightning bar tracks stamina. Sprinting and climbing drain it, jumps spend 8 and dashes spend 18. Walk or stop to recover. Drops up to seven metres are safe. Short falls beyond that cost a few HP, while tall cliffs can kill you. Sheer rock faces block climbing even when you jump or dash. Water cushions the landing.
 - Walk over sticks, rocks and food. Hold attack while facing a trunk. A stone axe fells a tree in two hits. A tree yields four wood and can drop an apple.
 - Berries grow in meadows and jungle. Mushrooms favor swamp and sheltered forest. Each food heals 30 HP. Craft an off-hand torch with one wood to see farther at night.
 - Press F to open a chest, or hold attack to smash it. The split on the lid or trunk grows with each hit. Fists take eight hits on a chest. The axe is faster.
@@ -47,11 +51,14 @@ On phones, rotate into landscape before starting. The stick, aim and action cont
 - Tap the portrait for a close-up. The upper slot beside your portrait holds an iron chestplate. It costs five iron and absorbs 25% of incoming damage. The lower slot holds your off-hand item. Drag a spare tool or torch there, or tap the empty slot and then an item. Use X or tap the off-hand shortcut to swap weapons or toggle the torch.
 - Craft a pickaxe and strike copper-colored ore three times for iron and stone. Try all three sword tiers, a returning spear or a bow with unlimited arrows.
 - Common chests hold supplies. Rare and legendary chests can grant charms for the current run. The five mythic chests on remote ledges are the only source of the enchanted Emberblade, Thunder Axe and Spirit Bow. Look for the pink beacons.
-- The other 99 men form eleven squads. Watch for their calls as they forage, arm themselves, flank and retreat. A nearby medic may patch you up. The gorilla’s rage meter fills with time and damage. During a frenzy, expect 43-metre leaps and wide shockwaves.
+- The other 99 men form eleven squads, with fifteen specialties including treasure hunters, gatherers, skirmishers, bodyguards, medics and survivalists. They form camps, share supplies, hide, rally, respond to casualties and mount coordinated attacks. Look at a nearby contestant to see their role and current goal. The gorilla’s rage meter fills with time and damage. During a frenzy, expect 43-metre leaps and wide shockwaves.
 - The gorilla starts out of sight across the island. If you haven’t spotted it yet, it leaps into view during the first minute. It keeps fighting the others unless you deliberately close in, attack it or launch a boat. Rage lasts 12 seconds, with a peak size of 4× and a faster charge.
 - A gorilla face on the map marks its location. The arrow beside the boss health bar points toward it relative to where you’re facing. White dots mark contestants, orange marks sharks, and chest markers match their rarity. Watch for warning circles. Jump over the outer edge of a shockwave and run out of its center.
-- A boat costs 20 wood and 5 stone. Launch at a shallow stretch of ocean with a clear route out. Keep moving and change course after the gorilla aims. Dash sideways to avoid the landing, then sail past 181 metres from the center. Once you launch, the gorilla prioritizes you.
-- When 20 contestants remain or two minutes elapse, the host pulls out and the nuke countdown begins. Survive the final minute by finishing one of the two objectives before impact.
+- New recipes and nighttime advice slide into the top right. A recipe appears once per run when you have the materials. The full recipe list stays visible in the inventory.
+- Follow the gold ship and its direction arrow to the wreck. Install **36 planks, 3 iron and 3 food** with F or Fix. Two wood craft four planks. You can also cut raw wood on site, so bringing 18 wood works too. Partial deliveries stay installed, and the hull and rigging change as you repair them.
+- Launch with F or Sail. Your ship follows the coast automatically for a 260-metre chase. Steer away from the attack circles. Sharks lunge at the hull, and the enraged gorilla throws boulders from dry land. Each pair of green flags you pass between restores up to 18 hull points. Cross the checkered finish before the nuke hits.
+- When 20 contestants remain or two minutes elapse, the host pulls out and the nuke countdown begins. MrBest announces the deadline, which remains visible next to the clock. Leave time for about 24 seconds of sailing.
+- After an elimination, the camera pulls away from your avatar and finds the live gorilla battle. Press Space or tap Skip to get to the results right away.
 
 ## Development
 
@@ -67,7 +74,7 @@ The Node tests exercise procedural generation, collision and lava surfaces, tree
 - `src/world*.js` generates terrain, biomes, shader-driven water, lava and stars, instanced props and grass.
 - `src/models*.js` builds and animates the gorilla, hunters, sharks, boat, arms and tools from local geometry.
 - `src/combatSim.js` is the headless simulation. `src/combat.js` draws the cast and attack warnings.
-- `src/game.js` and `src/rules.js` manage the player, interactions, crafting, time and win conditions. `src/traversal.js` handles momentum, climbing, dashing and sailing. `src/finale.js` handles the missile sequence.
+- `src/game.js` and `src/rules.js` manage the player, interactions, crafting, time and win conditions. `src/traversal.js` handles movement. `src/voyage.js` and `src/sea.js` run ship repairs and the chase. `src/cutaway.js` controls the death camera and `src/finale.js` handles the missile sequence.
 - `src/main.js`, `src/input.js`, `src/hud.js`, the pixel artwork and styles handle menus, controls and HUD.
 
 ## Credits

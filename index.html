@@ -43,7 +43,8 @@
         </nav>
         <div class="seed">
           <button data-go="seed" title="Change island seed">
-            <b data-icon="dice"></b><span><span id="coastName"></span> • Seed <strong id="seed"></strong></span></button
+            <b data-icon="dice"></b
+            ><span><span id="coastName"></span> • Seed <strong id="seed"></strong></span></button
           ><button data-go="shuffle" title="Random island" aria-label="Random island">
             <b data-icon="shuffle"></b>
           </button>
@@ -170,12 +171,19 @@
       </div>
       <div id="mission"></div>
       <div id="wreckInfo">
-        <div class="routeLabel"><b id="shipIcon"></b><span id="wreckName">Shipwreck</span><svg id="wreckDir" viewBox="0 0 16 16"><path d="M8 0l7 15-7-4-7 4Z" fill="currentColor"/></svg><span id="wreckRange"></span></div>
+        <div class="routeLabel">
+          <b id="shipIcon"></b><span id="wreckName">Shipwreck</span
+          ><svg id="wreckDir" viewBox="0 0 16 16"><path d="M8 0l7 15-7-4-7 4Z" fill="currentColor" /></svg
+          ><span id="wreckRange"></span>
+        </div>
         <div id="parts"></div>
         <div id="dockHint">2 planks per wood</div>
       </div>
       <div id="sailPanel">
-        <div class="raceTop"><span>HULL <strong id="hullHP">100</strong></span><span id="repairs"></span><span id="raceLeft"></span></div>
+        <div class="raceTop">
+          <span>HULL <strong id="hullHP">100</strong></span
+          ><span id="repairs"></span><span id="raceLeft"></span>
+        </div>
         <div class="bar"><div id="raceBar"></div></div>
         <div id="courseHint"></div>
       </div>
@@ -200,7 +208,8 @@
         <img src="/mc.png" alt="" />
         <div>
           <strong>MRBEST</strong>
-          <div id="line"></div><div id="impactTime">NUCLEAR IMPACT IN <strong></strong></div>
+          <div id="line"></div>
+          <div id="impactTime">NUCLEAR IMPACT IN <strong></strong></div>
         </div>
       </div>
       <div id="touch">
@@ -214,7 +223,11 @@
         <button data-press="throw">THROW</button>
       </div>
     </section>
-    <section id="death" hidden><div><h2>Eliminated</h2><span id="cause"></span></div>
+    <section id="death" hidden>
+      <div>
+        <h2>Eliminated</h2>
+        <span id="cause"></span>
+      </div>
       <button data-go="skipDeath">Skip ▸</button>
     </section>
     <section id="rotate">

@@ -491,7 +491,7 @@ kijjjjkk
 kjjjkk
 kjkk
 kk`)
-atlas.planks=paint(`
+atlas.planks = paint(`
 ...ppppppppppppp
 ..ponmnnooonnnob
 .onnmmccmmnnnncb

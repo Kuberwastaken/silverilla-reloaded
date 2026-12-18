@@ -1,11 +1,13 @@
-import {armorSprite} from './portrait.js'
+import { armorSprite } from './portrait.js'
 import { sprite } from './sprites.js'
-import { awards,labels } from './rules.js'
+import { awards, labels } from './rules.js'
 import sources from '../CREDITS.md?raw'
 import './rewards.css'
 
 const badges = {
-  shipwright:'boat',navigator:'boat',diy: 'axe',
+  shipwright: 'boat',
+  navigator: 'boat',
+  diy: 'axe',
   timber: 'wood',
   loot: 'cup',
   night: 'torch',
@@ -34,71 +36,102 @@ export function awardFeed(earned, audio) {
   const toast = document.querySelector('#unlock')
   const count = document.querySelector('#trophyCount span')
   const pending = []
-  let age=0,active=null,lastItem=-1
-  const progress=()=>count.textContent=earned.length+' / '+Object.keys(awards).length
-  const art=key=>sprite(badges[key]||'cup')
+  let age = 0,
+    active = null,
+    lastItem = -1
+  const progress = () => (count.textContent = earned.length + ' / ' + Object.keys(awards).length)
+  const art = (key) => sprite(badges[key] || 'cup')
   progress()
-  function hide(){
-    active=null
-    toast.hidden=true
+  function hide() {
+    active = null
+    toast.hidden = true
     toast.replaceChildren()
   }
-  function reset(){
+  function reset() {
     hide()
-    pending.length=0
+    pending.length = 0
   }
-  function tick(dt,mode){
-    if(mode==='paused'||mode==='craft')return
-    if(active){
-      age+=dt
-      if(age>active.duration)toast.classList.add('leaving')
-      if(age>active.duration+.34||active.valid?.()===false)hide()
+  function tick(dt, mode) {
+    if (mode === 'paused' || mode === 'craft') return
+    if (active) {
+      age += dt
+      if (age > active.duration) toast.classList.add('leaving')
+      if (age > active.duration + 0.34 || active.valid?.() === false) hide()
     }
-    while(!active&&pending.length){
-      const message=pending.shift()
-      if(message.valid?.()===false)continue
-      active=message
-      age=0;lastItem=-1
-      toast.className=message.kind
-      toast.innerHTML='<div class="badge"></div><div><strong></strong><div class="toastText"></div></div>'
-      toast.querySelector('strong').textContent=message.title
-      toast.hidden=false
-      if(message.kind==='recipe')audio.fx('recipe',.7)
-      else if(message.kind!=='tip'){
-        audio.fx('award',.84)
-        if(message.kind==='challenge')audio.fx('blade',.38)
+    while (!active && pending.length) {
+      const message = pending.shift()
+      if (message.valid?.() === false) continue
+      active = message
+      age = 0
+      lastItem = -1
+      toast.className = message.kind
+      toast.innerHTML = '<div class="badge"></div><div><strong></strong><div class="toastText"></div></div>'
+      toast.querySelector('strong').textContent = message.title
+      toast.hidden = false
+      if (message.kind === 'recipe') audio.fx('recipe', 0.7)
+      else if (message.kind !== 'tip') {
+        audio.fx('award', 0.84)
+        if (message.kind === 'challenge') audio.fx('blade', 0.38)
       }
     }
-    if(!active)return
-    const index=Math.floor(age/.95)%active.items.length
-    if(index===lastItem)return
-    lastItem=index
-    const key=active.items[index]
-    toast.querySelector('.badge').innerHTML=sprite(key)||armorSprite(key)
-    toast.querySelector('.toastText').textContent=active.kind==='recipe'?labels[key]+'  ·  '+(document.body.classList.contains('mobile')?'Tap the hammer':'Press E to craft'):active.text
+    if (!active) return
+    const index = Math.floor(age / 0.95) % active.items.length
+    if (index === lastItem) return
+    lastItem = index
+    const key = active.items[index]
+    toast.querySelector('.badge').innerHTML = sprite(key) || armorSprite(key)
+    toast.querySelector('.toastText').textContent =
+      active.kind === 'recipe'
+        ? labels[key] +
+          '  ·  ' +
+          (document.body.classList.contains('mobile') ? 'Tap the hammer' : 'Press E to craft')
+        : active.text
   }
   return {
-    tick,reset,art,
-    push(key){
+    tick,
+    reset,
+    art,
+    push(key) {
       progress()
       // Never hold an achievement behind a hint for an item just crafted.
-      if(active?.kind==='tip'||active?.kind==='recipe')hide()
-      pending.unshift({title:epic.has(key)?'Challenge cleared!':goal.has(key)?'Island goal reached!':'Achievement unlocked!',text:awards[key][0],kind:epic.has(key)?'challenge':'award',items:[badges[key]||'cup'],duration:3.4})
+      if (active?.kind === 'tip' || active?.kind === 'recipe') hide()
+      pending.unshift({
+        title: epic.has(key)
+          ? 'Challenge cleared!'
+          : goal.has(key)
+            ? 'Island goal reached!'
+            : 'Achievement unlocked!',
+        text: awards[key][0],
+        kind: epic.has(key) ? 'challenge' : 'award',
+        items: [badges[key] || 'cup'],
+        duration: 3.4,
+      })
     },
-    recipes(keys,player){
-      if(!keys.length)return
-      const queued=pending.find(m=>m.kind==='recipe')
-      if(queued){queued.items.push(...keys);queued.duration=Math.max(3,queued.items.length*.95);return}
-      const items=[...keys]
-      pending.push({title:'New recipes unlocked!',items,duration:Math.max(3,items.length*.95),kind:'recipe',valid:()=>items.some(k=>!player.owned.includes(k))})
+    recipes(keys, player) {
+      if (!keys.length) return
+      const queued = pending.find((m) => m.kind === 'recipe')
+      if (queued) {
+        queued.items.push(...keys)
+        queued.duration = Math.max(3, queued.items.length * 0.95)
+        return
+      }
+      const items = [...keys]
+      pending.push({
+        title: 'New recipes unlocked!',
+        items,
+        duration: Math.max(3, items.length * 0.95),
+        kind: 'recipe',
+        valid: () => items.some((k) => !player.owned.includes(k)),
+      })
     },
-    tip(item,title,text,valid){
-      pending.push({title,text,kind:'tip',items:[item],duration:4.2,valid})
+    tip(item, title, text, valid) {
+      pending.push({ title, text, kind: 'tip', items: [item], duration: 4.2, valid })
     },
-    clearHints(){
-      if(['tip','recipe'].includes(active?.kind))hide()
-      for(let i=pending.length-1;i>=0;i--)if(['tip','recipe'].includes(pending[i].kind))pending.splice(i,1)
-    }
+    clearHints() {
+      if (['tip', 'recipe'].includes(active?.kind)) hide()
+      for (let i = pending.length - 1; i >= 0; i--)
+        if (['tip', 'recipe'].includes(pending[i].kind)) pending.splice(i, 1)
+    },
   }
 }
 

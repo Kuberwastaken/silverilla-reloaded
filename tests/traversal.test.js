@@ -16,8 +16,7 @@ import {
 function fixture(height = () => 0) {
   const p = makePlayer(),
     camera = new PerspectiveCamera()
-  const
-    injuries = []
+  const injuries = []
   const r = runner(
     p,
     { height, trees: [], biome: () => 'meadow' },
@@ -25,10 +24,10 @@ function fixture(height = () => 0) {
     camera,
     { motion: true, fov: 74 },
     { fx() {} },
-    (amount,cause)=>injuries.push([amount,cause])
+    (amount, cause) => injuries.push([amount, cause])
   )
-  const tick = (frames, z = 1, dt = 1 / 60, jump=false) => {
-    for (let i = 0; i < frames; i++) r.move(dt, i * dt, { x: 0, z, dx: 0, dy: 0,jump }, 0, 0)
+  const tick = (frames, z = 1, dt = 1 / 60, jump = false) => {
+    for (let i = 0; i < frames; i++) r.move(dt, i * dt, { x: 0, z, dx: 0, dy: 0, jump }, 0, 0)
   }
   return { p, camera, r, tick, injuries }
 }
@@ -55,8 +54,8 @@ test('steep ramps require an intentional uphill scramble', () => {
   assert.ok(p.y > 0.75)
   r.move(1 / 60, 1.2, { x: 0, z: 1, dx: 0, dy: -0.45 }, 0, 0)
   tick(25)
-  assert.ok(p.y<3)
-  tick(215,1,1/60,true)
+  assert.ok(p.y < 3)
+  tick(215, 1, 1 / 60, true)
   assert.ok(p.z < -7 && p.grounded && p.y === 10)
 })
 test('mythic gear cannot be crafted, and re-equipping a stored tool always puts it back on the belt', () => {
@@ -147,21 +146,22 @@ test('real drops hurt once, with deep water absorbing the impact', () => {
   assert.equal(fallDamage(80, 2), 0)
 })
 
-test('sheer walls reject jumps, repeated dashes and slow stick movement at different frame rates',()=>{
- for(const fps of [24,60,144]){
-  const {p,r,tick}=fixture((x,z)=>Math.min(22,Math.max(0,-z-2)*4.8))
-  r.move(1/fps,0,{x:0,z:0,dx:0,dy:-.7},0,0)
-  for(let attempt=0;attempt<4;attempt++){
-   r.dash();r.jump()
-   tick(fps*2,attempt===2?.25:1,1/fps,true)
+test('sheer walls reject jumps, repeated dashes and slow stick movement at different frame rates', () => {
+  for (const fps of [24, 60, 144]) {
+    const { p, r, tick } = fixture((x, z) => Math.min(22, Math.max(0, -z - 2) * 4.8))
+    r.move(1 / fps, 0, { x: 0, z: 0, dx: 0, dy: -0.7 }, 0, 0)
+    for (let attempt = 0; attempt < 4; attempt++) {
+      r.dash()
+      r.jump()
+      tick(fps * 2, attempt === 2 ? 0.25 : 1, 1 / fps, true)
+    }
+    assert.ok(p.y < 2.5)
+    assert.ok(p.z > -2.6)
   }
-  assert.ok(p.y<2.5)
-  assert.ok(p.z>-2.6)
- }
 })
-test('short drops are forgiving without making the high cliffs safe',()=>{
- assert.equal(fallDamage(7),0)
- assert.equal(fallDamage(8),3)
- assert.ok(fallDamage(11)<25)
- assert.ok(fallDamage(22)>=100)
+test('short drops are forgiving without making the high cliffs safe', () => {
+  assert.equal(fallDamage(7), 0)
+  assert.equal(fallDamage(8), 3)
+  assert.ok(fallDamage(11) < 25)
+  assert.ok(fallDamage(22) >= 100)
 })
