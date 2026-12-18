@@ -9,12 +9,14 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-swiftshader', '--user-agent=' + userAgent],
 })
 const errors = []
-async function offline(mobile = false) {
+const tall = { width: 390, height: 844 }
+const wide = { width: 844, height: 390 }
+async function offline(mobile = false, coldPortrait = false) {
   const page = await browser.newPage({
     userAgent,
     hasTouch: mobile,
-    isMobile: mobile,
-    viewport: mobile ? { width: 844, height: 390 } : { width: 1280, height: 720 },
+    isMobile: mobile || coldPortrait,
+    viewport: coldPortrait ? tall : mobile ? wide : { width: 1280, height: 720 },
   })
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('request', (r) => {
@@ -32,8 +34,20 @@ async function offline(mobile = false) {
       return decoded
     }
   })
+  if (coldPortrait && mobile) {
+    // Simulate a browser that refuses orientation requests even in fullscreen.
+    await page.addInitScript(() => {
+      window.lockAttempts = []
+      Object.defineProperty(screen.orientation, 'lock', {
+        value: async (direction) => {
+          window.lockAttempts.push(direction)
+          throw new DOMException('Cannot lock', 'NotSupportedError')
+        },
+      })
+    })
+  }
   await page.goto(url)
-  await page.waitForSelector('#loading', { state: 'hidden' })
+  await page.waitForFunction(() => document.querySelector('#loading').hidden)
   assert.equal(await page.textContent('#seed'), '89')
   return page
 }
@@ -138,6 +152,31 @@ try {
   await desktop.close()
   console.log('Desktop offline play, settings, seed, gathering, craft and pause passed')
 
+  // A mobile viewport can report a mouse before the first touch.
+  for (const touchSupport of [false, true]) {
+    const entry = await offline(touchSupport, true)
+    await entry.waitForSelector('#rotate')
+    assert.equal(await entry.isVisible(button('play')), false)
+    assert.equal(await entry.isVisible('#view'), false)
+    await entry.keyboard.press('Enter')
+    await entry.evaluate(() => document.querySelector('[data-go=play]').click())
+    assert.equal(await entry.getAttribute('body', 'data-mode'), 'menu')
+    if (touchSupport) {
+      assert.deepEqual(await entry.evaluate(() => window.lockAttempts), ['landscape'])
+      if (await entry.isVisible('#turnScreen')) {
+        await entry.tap('#turnScreen')
+        await entry.waitForSelector('#turnScreen', { state: 'hidden' })
+        assert.equal(await entry.isVisible('#rotate'), true)
+        assert.equal(await entry.isVisible(button('play')), false)
+      }
+    }
+    await entry.setViewportSize(wide)
+    await entry.waitForSelector(button('play'))
+    assert.equal(await entry.isVisible('#rotate'), false)
+    assert.equal(await entry.getAttribute('body', 'data-mode'), 'menu')
+    await entry.close()
+  }
+  console.log('Portrait entry blocked with and without touch support, including rejected native lock')
   const mobile = await offline(true)
   const touch = await mobile.context().newCDPSession(mobile)
   const dispatch = (type, points) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: points })
@@ -168,10 +207,17 @@ try {
   await mobile.waitForSelector('#belt .lit')
   await mobile.waitForSelector('#unlock:not([hidden])')
   assert.match(await mobile.textContent('#unlock'), /Some assembly required/)
-  await mobile.setViewportSize({ width: 390, height: 844 })
+  await mobile.setViewportSize(tall)
   await mobile.waitForSelector('#rotate')
   await mobile.waitForSelector('body[data-mode=paused]')
-  await mobile.setViewportSize({ width: 844, height: 390 })
+  assert.equal(await mobile.isVisible(button('resume')), false)
+  const frozen = await mobile.textContent('#clock')
+  await mobile.keyboard.press('Escape')
+  await mobile.evaluate(() => document.querySelector('[data-go=resume]').click())
+  await mobile.waitForTimeout(1200)
+  assert.equal(await mobile.textContent('#clock'), frozen)
+  assert.equal(await mobile.getAttribute('body', 'data-mode'), 'paused')
+  await mobile.setViewportSize(wide)
   await mobile.tap(button('resume'))
   await mobile.waitForSelector('body[data-mode=play]')
   console.log('Landscape touch, wood gathering, torch, rotation and resume passed')
