@@ -1,0 +1,71 @@
+#overlay{background:radial-gradient(ellipse at center,#0d131f40,#060b15b5)}
+#frame{position:relative;max-width:100%;width:fit-content}
+#frame:has(.panel:not([data-sheet=craft])){
+ padding:clamp(10px,1.2vw,17px);
+ background:var(--bark) center/384px 228px;
+ image-rendering:pixelated;
+ border:4px solid #1d1019;
+ box-shadow:inset 3px 3px #edaa64,inset -4px -5px #4a241e,0 5px #170f1d,0 14px 26px #120c1766;
+}
+#frame:not(:has([data-sheet=craft])):before,#frame:not(:has([data-sheet=craft])):after{
+ content:'';pointer-events:none;position:absolute;z-index:3;
+ top:calc(-1 * var(--sprig) * .28);width:var(--sprig);height:calc(var(--sprig) * 1.12);
+ image-rendering:pixelated;filter:drop-shadow(0 4px 0 #1c0e1870);
+ background:var(--canopy) top left/contain no-repeat;
+}
+#frame{--sprig:clamp(58px,min(9vw,13vh),120px)}
+#frame:before{left:calc(var(--sprig) * -.29)}
+#frame:after{right:calc(var(--sprig) * -.29);transform:scaleX(-1)}
+#frame .panel:not([data-sheet=craft]){
+ border-radius:0;border:3px solid #281520;clip-path:none;
+ width:min(510px,calc(100vw - 108px));max-height:calc(100dvh - max(102px,13dvh));
+ background:linear-gradient(#2f1622db,#21151cde),var(--bark) center/390px 234px;
+ color:#ffeabf;text-shadow:1px 2px #1c0b12;backdrop-filter:none;
+ box-shadow:inset 0 3px #10091688,0 2px #edaa63;
+ scrollbar-color:#be7138 #351b18;padding:22px 26px 26px;
+}
+#frame .panel:not([data-sheet=craft]) header{justify-content:center;position:relative;margin-bottom:.52em;min-height:1.65em}
+#frame .panel:not([data-sheet=craft]) h2{font:1.85em/.95 Arcade;color:#ffda55;text-shadow:0 2px #bb521c,0 5px #1d0d17;letter-spacing:.04em}
+#frame header button{position:absolute;right:-.2em;background:#8d4023;box-shadow:inset 2px 3px #db8441,inset -2px -4px #562321;z-index:4}
+#frame .panel:is([data-sheet=pause],[data-sheet=end],[data-sheet=credits],[data-sheet=quit]){text-align:center}
+#frame .panel[data-sheet=pause]{width:min(414px,calc(100vw - 108px))}
+#frame .panel[data-sheet=pause] small{display:block;margin-bottom:1.4em;color:#ffd68a}
+#frame .panel:is([data-sheet=credits],[data-sheet=guide],[data-sheet=awards]){width:min(660px,calc(100vw - 108px))}
+#frame .panel:not([data-sheet=craft]) .action{
+ position:relative;
+ background:linear-gradient(#90492660,#48201688),var(--bark) center top/360px 222px;
+ box-shadow:inset 0 3px #fab26e,inset 4px 0 #ac632f,inset -4px 0 #72321c,inset 0 -6px #48201c;
+ border-color:#1e0f16;text-shadow:1px 3px #381622;letter-spacing:.03em
+}
+#frame .panel:not([data-sheet=craft]) .primary{
+ background:linear-gradient(#ffe479ef,#f9ab2dda),var(--bark) center/360px 222px;
+ color:#3e1713;text-shadow:0 2px #ffdb8b;
+ box-shadow:inset 0 4px #fff4ae,inset 4px 0 #ffc955,inset -4px 0 #ea882a,inset 0 -6px #c15719
+}
+#frame .action:before,#frame .action:after{
+ content:'';position:absolute;width:6px;height:6px;top:42%;left:11px;background:#ffd080;box-shadow:inset 0 -2px #b06c34,0 0 0 2px #482021,0 3px #411b18
+}
+#frame .action:after{left:auto;right:11px}
+#frame .panel:not([data-sheet=craft]) p,.panel .row span{color:#ffe9cc}
+#frame .row,#frame .controls label{border-color:#c58b553b}
+#frame .controls label{color:#ffeac1}
+#frame input,#frame select{border:2px solid #b87c4a;box-shadow:inset 0 2px #160f12;background:#25141a;border-radius:0;color:#fff2cd;accent-color:#ffce3e}
+#frame input[type=range]{box-shadow:none;background:none;cursor:pointer}
+#frame input[type=range]::-webkit-slider-runnable-track{height:10px;background:#160d14;border:2px solid #99542f}
+#frame input[type=range]::-webkit-slider-thumb{margin-top:-5px}
+#frame .roll h3{color:#aeda65}
+#frame .panel[data-sheet=end] small,#frame .panel[data-sheet=awards] small{color:#ffd384}
+#frame .panel[data-sheet=awards] .row{padding:.5em .3em}
+#frame .panel[data-sheet=awards] .dim{color:#c6b097}
+#frame .panel[data-sheet=awards] .dim span{color:#bca58e}
+@media(max-height:575px){
+ #frame{--sprig:53px}
+ #frame:has(.panel:not([data-sheet=craft])){padding:8px;border-width:3px}
+ #frame .panel:not([data-sheet=craft]){max-height:calc(100dvh - 64px);padding:12px 18px 16px;font-size:19px}
+ #frame .panel:not([data-sheet=craft]) header{margin-bottom:.33em}
+ #frame .panel[data-sheet=pause] small{margin-bottom:.5em}
+ #frame .panel:not([data-sheet=craft]) h2{font-size:1.62em}
+ #frame .panel[data-sheet=settings],#frame .panel[data-sheet=end]{width:min(780px,calc(100vw - 110px))}
+ #frame header button{padding:7px;font-size:16px}
+ #frame .panel:not([data-sheet=craft]) .action{min-height:40px;margin-top:6px;padding:.4em 1em .54em}
+}

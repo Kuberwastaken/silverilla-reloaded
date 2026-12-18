@@ -1,3 +1,4 @@
+import {jungle} from './jungle.js'
 import { decorate, icon } from './icons.js'
 import { createEngine } from './engine.js'
 import { soundSystem } from './audio.js'
@@ -52,6 +53,7 @@ const active = () => mode === 'play' && !game?.ending && !portrait()
 const audio = soundSystem(settings)
 const input = controls(canvas, settings, action, active)
 decorate()
+jungle()
 const unlocks = awardFeed(trophies, audio)
 let soundStarted = false
 function showSound() {
