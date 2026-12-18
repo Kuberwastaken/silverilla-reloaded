@@ -1,4 +1,4 @@
-import { atWreck, completeness, provision } from './voyage.js'
+import { atWreck, bill, completeness, provision } from './voyage.js'
 import { discovery } from './discovery.js'
 import { runner } from './traversal.js'
 import * as T from 'three'
@@ -338,7 +338,11 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
         return
       }
       if (!provision(p)) {
-        notice('Bring wood, iron and food to repair the wreck.')
+        notice(
+          p.fitted.planks < bill.planks
+            ? 'Craft planks in inventory • 2 wood → 4 planks'
+            : 'Bring iron and food to the wreck.'
+        )
         return
       }
       audio.fx('craft', 1, 0, 'boat')
@@ -685,7 +689,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       ui.unlocks.tip(
         'boat',
         'Escape by sea',
-        'Follow the gold ship. Bring 18 wood, 3 iron and 3 food.',
+        'Follow the gold ship. Bring 36 planks, 3 iron and 3 food.',
         () => !p.boat && !nuked
       )
     }

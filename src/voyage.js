@@ -2,21 +2,18 @@ import { MathUtils } from 'three'
 const { sin, cos, atan2, hypot, min, max, PI } = Math
 const { clamp, lerp, damp } = MathUtils
 
-// Fitting planks at the wreck also works straight from logs: no inventory
-// juggling required once you reach shore. Extra provisions stay in the bag.
+// Only finished planks fit the hull. Extra provisions stay in the bag.
 export const bill = { planks: 36, iron: 3, berries: 3 }
 export function provision(p) {
   const fitted = p.fitted
   const planks = min(bill.planks - fitted.planks, p.planks)
-  const wood = min(p.wood, Math.ceil((bill.planks - fitted.planks - planks) / 2))
   const iron = min(p.iron, bill.iron - fitted.iron)
   const food = min(p.berries, bill.berries - fitted.berries)
-  if (!wood && !planks && !iron && !food) return false
+  if (!planks && !iron && !food) return false
   p.planks -= planks
-  p.wood -= wood
   p.iron -= iron
   p.berries -= food
-  fitted.planks += planks + 2 * wood
+  fitted.planks += planks
   fitted.iron += iron
   fitted.berries += food
   return true

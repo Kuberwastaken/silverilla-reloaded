@@ -197,12 +197,12 @@ export function createHud(p) {
     const done = completeness(p) === 1
     set('wreckName', done ? 'Ready to sail' : 'Shipwreck')
     for (const [k, need] of Object.entries(bill)) {
-      const available = p.fitted[k] + p[k] + (k === 'planks' ? p.wood * 2 : 0)
+      const available = p.fitted[k] + p[k]
       const el = $('supply-' + k)
       set(el.id, Math.min(need, available) + '/' + need)
       el.parentElement.classList.toggle('met', available >= need)
     }
-    set('dockHint', dock ? (done ? 'Launch to escape' : 'Planks • Iron • Food') : '2 planks per wood')
+    set('dockHint', dock ? (done ? 'Launch to escape' : 'Planks • Iron • Food') : 'Craft 2 wood → 4 planks')
   }
   let site
   $('numbers').replaceChildren()
@@ -388,6 +388,7 @@ export function createHud(p) {
       p.weapon,
       p.lit,
       p.wood,
+      p.planks,
       p.stone,
       p.iron,
       p.berries,

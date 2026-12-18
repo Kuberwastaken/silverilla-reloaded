@@ -33,13 +33,18 @@ test('repair stages accept supplies in any order and never spend surplus', () =>
   assert.ok(craft(p, 'planks'))
   assert.equal(p.planks, 4)
   assert.ok(provision(p))
-  assert.deepEqual(p.fitted, { planks: 16, iron: 3, berries: 1 })
+  assert.deepEqual(p.fitted, { planks: 4, iron: 3, berries: 1 })
   assert.equal(p.iron, 1)
   assert.ok(completeness(p) < 1)
+  p.wood = 21
+  assert.equal(provision(p), false)
+  assert.equal(p.wood, 21)
+  assert.equal(p.fitted.planks, 4)
+  for (let i = 0; i < 9; i++) assert.ok(craft(p, 'planks'))
   p.berries = 4
-  p.wood = 13
   assert.ok(provision(p))
   assert.equal(p.wood, 3)
+  assert.equal(p.planks, 4)
   assert.equal(p.berries, 2)
   assert.equal(completeness(p), 1)
   assert.ok(!provision(p))
