@@ -314,8 +314,8 @@ function guide() {
     ? [
         ['Left stick', 'Move • push fully to sprint'],
         ['Drag right side', 'Look around'],
-        ['Hold sword', 'Attack or chop'],
-        ['Hammer', 'Craft'],
+        ['Hold crossed swords', 'Attack or chop'],
+        ['Backpack', 'Inventory and crafting'],
         ['Fruit', 'Heal'],
         ['Up arrow', 'Jump • hold to climb'],
         ['Chevrons', 'Dash'],

@@ -766,13 +766,6 @@ header button,
   height: 0.77em;
   left: 1.02em;
 }
-#touch [data-press='attack'] b {
-  font-size: calc(var(--tap) * 0.88);
-}
-#touch [data-press='heal'] b {
-  font-size: calc(var(--tap) * 0.65);
-}
-
 .mark img,
 .banana img {
   height: auto;

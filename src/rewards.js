@@ -84,7 +84,7 @@ export function awardFeed(earned, audio) {
       active.kind === 'recipe'
         ? labels[key] +
           '  ·  ' +
-          (document.body.classList.contains('mobile') ? 'Tap the hammer' : 'Press E to craft')
+          (document.body.classList.contains('mobile') ? 'Tap the backpack' : 'Press E to craft')
         : active.text
   }
   return {

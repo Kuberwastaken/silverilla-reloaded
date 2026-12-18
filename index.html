@@ -34,6 +34,7 @@
     <link rel="stylesheet" href="/src/glass.css" />
     <link rel="stylesheet" href="/src/jungle.css" />
     <link rel="stylesheet" href="/src/voyage.css" />
+    <link rel="stylesheet" href="/src/mobile.css" />
   </head>
   <body data-mode="menu">
     <canvas id="view"></canvas>
@@ -124,40 +125,51 @@
       <div id="vignette"></div>
       <div id="voices"></div>
       <div id="hurt"></div>
-      <div class="topLeft">
-        <div id="helm" class="pill">
-          <div class="instrument"><b id="hullIcon"></b> Hull <strong id="hullHP">100</strong></div>
-          <div class="bar"><div id="hullMeter"></div></div>
-          <div class="instrument">Boost <strong id="boostStatus">Ready</strong></div>
-          <div class="bar"><div id="boostMeter"></div></div>
+      <div class="statusDock">
+        <div class="topLeft">
+          <div id="helm" class="pill">
+            <div class="instrument"><b id="hullIcon"></b> Hull <strong id="hullHP">100</strong></div>
+            <div class="bar"><div id="hullMeter"></div></div>
+            <div class="instrument">Boost <strong id="boostStatus">Ready</strong></div>
+            <div class="bar"><div id="boostMeter"></div></div>
+          </div>
+          <div class="pill hp">
+            <b data-icon="heart"></b><strong id="health">100</strong>
+            <div class="bar"><div id="hpFill"></div></div>
+          </div>
+          <div
+            class="pill hp"
+            id="stamina"
+            role="meter"
+            title="Stamina"
+            aria-label="Stamina"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="100"
+          >
+            <b
+              ><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                <path fill="#39243a" d="M7 0h8l-4 5h4L5 16H2l2-6H0z" />
+                <path fill="#ffba17" d="M8 1h5L9 6h4L4 15l2-6H2z" />
+                <path fill="#fff691" d="M8 1h3L7 7h4L5 13l2-5H4z" /></svg
+            ></b>
+            <strong id="energy">100</strong>
+            <div class="bar"><div id="staminaFill"></div></div>
+          </div>
+          <div class="pill" id="resources">
+            <b id="ironIcon" hidden></b><span id="iron" hidden>0</span> <b data-icon="wood"></b
+            ><span id="wood">0</span><b data-icon="rock"></b><span id="stone">0</span><b data-icon="berry"></b
+            ><span id="berries">0</span>
+          </div>
         </div>
-        <div class="pill hp">
-          <b data-icon="heart"></b><strong id="health">100</strong>
-          <div class="bar"><div id="hpFill"></div></div>
-        </div>
-        <div
-          class="pill hp"
-          id="stamina"
-          role="meter"
-          title="Stamina"
-          aria-label="Stamina"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          aria-valuenow="100"
-        >
-          <b
-            ><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-              <path fill="#39243a" d="M7 0h8l-4 5h4L5 16H2l2-6H0z" />
-              <path fill="#ffba17" d="M8 1h5L9 6h4L4 15l2-6H2z" />
-              <path fill="#fff691" d="M8 1h3L7 7h4L5 13l2-5H4z" /></svg
-          ></b>
-          <strong id="energy">100</strong>
-          <div class="bar"><div id="staminaFill"></div></div>
-        </div>
-        <div class="pill" id="resources">
-          <b id="ironIcon" hidden></b><span id="iron" hidden>0</span> <b data-icon="wood"></b
-          ><span id="wood">0</span><b data-icon="rock"></b><span id="stone">0</span><b data-icon="berry"></b
-          ><span id="berries">0</span>
+        <div id="wreckInfo">
+          <div class="routeLabel">
+            <b id="shipIcon"></b><span id="wreckName">Shipwreck</span
+            ><svg id="wreckDir" viewBox="0 0 16 16"><path d="M8 0l7 15-7-4-7 4Z" fill="currentColor" /></svg
+            ><span id="wreckRange"></span>
+          </div>
+          <div id="parts"></div>
+          <div id="dockHint">Craft 2 wood → 4 planks</div>
         </div>
       </div>
       <div id="boss">
@@ -183,15 +195,6 @@
         <button class="square" data-go="pause" aria-label="Pause"><b data-icon="pause"></b></button>
       </div>
       <div id="mission"></div>
-      <div id="wreckInfo">
-        <div class="routeLabel">
-          <b id="shipIcon"></b><span id="wreckName">Shipwreck</span
-          ><svg id="wreckDir" viewBox="0 0 16 16"><path d="M8 0l7 15-7-4-7 4Z" fill="currentColor" /></svg
-          ><span id="wreckRange"></span>
-        </div>
-        <div id="parts"></div>
-        <div id="dockHint">Craft 2 wood → 4 planks</div>
-      </div>
       <div id="sailPanel">
         <div class="raceTop">
           <span id="knots"></span><span id="repairs"></span><span id="raceLeft"></span>
@@ -229,13 +232,15 @@
       </div>
       <div id="touch">
         <div id="stick"></div>
-        <button id="dash" data-press="dash" aria-label="Dash"><b data-icon="dash"></b></button
-        ><button data-press="attack" aria-label="Attack"><b data-icon="sword"></b></button>
-        <button data-press="jump" aria-label="Jump"><b data-icon="jump"></b></button>
-        <button data-go="craft" aria-label="Craft"><b data-icon="hammer"></b></button>
+        <button id="dash" data-press="dash" aria-label="Dash"><b data-icon="rush"></b></button
+        ><button data-press="attack" aria-label="Attack"><b data-icon="strike"></b></button>
+        <button data-press="jump" aria-label="Jump"><b data-icon="leap"></b></button>
+        <button data-go="craft" aria-label="Craft"><b data-icon="pack"></b></button>
         <button data-press="heal" aria-label="Heal"><b data-icon="berry"></b></button>
-        <button data-press="use">USE</button>
-        <button data-press="throw">THROW</button>
+        <button data-press="use" aria-label="Use"><b data-icon="take"></b><span>USE</span></button>
+        <button data-press="throw" aria-label="Throw spear">
+          <b data-icon="spear"></b><span>Throw</span>
+        </button>
       </div>
     </section>
     <section id="death" hidden>

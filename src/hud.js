@@ -284,6 +284,13 @@ export function createHud(p) {
       if (point.z > 1 || point.z < 0 || Math.abs(point.x) > 0.82 || point.y > 0.57 || point.y < -0.44)
         continue
       if (!talking && Math.abs(point.x) > 0.092) continue
+      // Keep the speech bubble and its pointer out from under the
+      // instrument panels, even when the character is near a screen edge.
+      if (
+        document.body.classList.contains('mobile') &&
+        ((point.y > 0.07 && Math.abs(point.x) > 0.26) || (point.y > 0.38 && Math.abs(point.x) < 0.48))
+      )
+        continue
       let visible = true
       for (let k = 0.12; k < 1; k += 0.13)
         if (world.height(p.x + (h.x - p.x) * k, p.z + (h.z - p.z) * k) > p.y + 1.6 + (h.y + 0.5 - p.y) * k) {
@@ -347,7 +354,10 @@ export function createHud(p) {
     set('bossTitle', boss.raging ? 'GORILLA ×' + Math.round(boss.size || 1) : 'GORILLA')
     set('distance', Math.round(Math.hypot(dx, dz)) + 'm')
     $('direction').style.transform = 'rotate(' + (Math.atan2(dx, -dz) + p.yaw) + 'rad)'
-    $('dashFill').style.transform = 'scaleX(' + Math.max(0, 1 - (p.dashCool || 0) / 1.45) + ')'
+    const charged = Math.max(0, 1 - (p.dashCool || 0) / (p.boat ? boostCooldown : 1.45))
+    $('dashFill').style.transform = 'scaleX(' + charged + ')'
+    if (p.dashCool > 0 || $('dash').classList.contains('charging'))
+      $('dash').style.setProperty('--charge', charged * 360 + 'deg')
     $('dash').classList.toggle(
       'charging',
       p.dashCool > 0 || (!p.boat && (p.exhausted || p.stamina < dashCost))
@@ -414,10 +424,15 @@ export function createHud(p) {
     if (hint && !touch && enable) hint = '[F]  ' + hint
     set('prompt', hint)
     $('prompt').style.color = tint
-    use.textContent = label
+    if (use.getAttribute('aria-label') !== label) {
+      use.setAttribute('aria-label', label)
+      use.querySelector('span').textContent = label
+      use.querySelector('b').innerHTML = sprite(label === 'SAIL' ? 'boat' : label === 'FIX' ? 'axe' : 'take')
+    }
     show(use, enable)
     show(toss, p.weapon === 'spear')
     const key = [
+      touch,
       p.owned,
       p.slots,
       p.offhand,
@@ -437,7 +452,7 @@ export function createHud(p) {
       const occupied = $('belt').querySelectorAll('.socket:not(.empty)').length
       $('belt').style.setProperty('--count', touch ? occupied : $('belt').childElementCount)
       $('belt').classList.toggle('crowded', occupied > 7)
-      $('iron').hidden = $('ironIcon').hidden = !p.iron
+      $('iron').hidden = $('ironIcon').hidden = !touch && !p.iron
     }
     $('belt').style.setProperty('--progress', Math.min(1, Math.max(0, cool / weapons[p.weapon].time)))
     radar(p, battle, t)

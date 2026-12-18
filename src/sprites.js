@@ -47,6 +47,83 @@ const mirror = (source) =>
     .map((line) => line + [...line].reverse().join(''))
     .join('\n')
 const art = {
+  pack: mirror(`
+.....oo
+....nkk
+..pnnnn
+.pommcc
+.nncbbb
+.nnnnnn
+.nckkkk
+.ckmnon
+.cmnnnn
+.cmcbYY
+.cmmbym
+.cmmccc
+.bccbbb
+..baaaa`),
+  leap: mirror(`
+......w
+.....ww
+....wwq
+...wwqq
+..wwqqq
+.wwqqqq
+weeewqq
+dddDwqq
+....wqq
+....wee
+....EDD
+....DCB
+..qq...
+.oo..YE
+.....DD`),
+  rush: `
+...EE.....ww
+....EE.....ww
+.....EE.....ww
+..D...EE.....wE
+.......ED.....EE
+.TTT....DD.....ED
+.......DE.....EE
+..E...DE.....wE
+.....DE.....ww
+....CE.....ww
+...CD.....EE`,
+  take: `
+.......qq
+....pq.qp.qp
+....qp.po.po
+....po.po.po.n
+..q.pn.no.on.n
+..pnononoonnnm
+...pnononnnnnm
+...onnoonnnnmc
+....onnnnnnmmc
+.....mmnnmmmc
+.....cmmmmmcb
+.....kaaaaak
+.....ooYYnom
+.....ccyybcb`,
+  strike: `
+ww...............ww
+wEE.............EEw
+.EEC...........DEE.
+..EEC.........DEE..
+...EEC.......DEE...
+....EEC.....DEE....
+.....EEC...DEE.....
+......EEC.DEE......
+.......EEDEE.......
+........DEE........
+.....Y.DEEEC.Y.....
+....oyDEE.EECyo....
+.....oYE...EYo.....
+....maoy...yoam....
+...mc..m...m..cm...
+..Yo...........oY..
+..mn...........nm..`,
+
   heart: mirror(`
 ..tttt..
 .ttuuts.

@@ -1,0 +1,447 @@
+/* Keep the two upper corners on one baseline, above the thumb zones. */
+.statusDock {
+  display: contents;
+}
+.mobile {
+  --tap: clamp(44px, min(13.5dvh, 6.55vw), 72px);
+  --dial: clamp(62px, 22dvh, 136px);
+  --panel: clamp(136px, 20vw, 228px);
+  --readout: clamp(15px, min(2.27vw, 4.95dvh), 24px);
+}
+.mobile #hud .statusDock {
+  display: grid;
+  gap: 5px;
+  position: absolute;
+  top: var(--safeT);
+  left: var(--safeL);
+  width: var(--panel);
+  font-size: var(--readout);
+}
+.mobile #hud:not(.sailing) .topLeft,
+.mobile #hud #wreckInfo,
+.mobile #hud .tools {
+  background: var(--glint), linear-gradient(#142437a8, #0d192ce3);
+  box-shadow: var(--glass-depth);
+  border: 1px solid #e3f6ff70;
+  border-top-color: #f3fbffb3;
+  border-radius: 10px;
+  clip-path: none;
+  backdrop-filter: var(--filter);
+  -webkit-backdrop-filter: var(--filter);
+  padding: 0.3em 0.48em;
+}
+.mobile #hud .topLeft,
+.mobile #hud #wreckInfo {
+  position: static;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  transform: none;
+}
+.mobile #hud .topLeft {
+  justify-items: stretch;
+  gap: 0.16em;
+}
+.mobile #hud .pill:not(#helm) {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.mobile #hud .hp {
+  display: grid;
+  grid-template-columns: 1.14em 1.4em 1fr;
+  gap: 0.28em;
+  align-items: center;
+}
+.mobile #hud .hp b {
+  width: 1.12em;
+  height: 1.12em;
+}
+.mobile #hud .hp .bar {
+  height: 0.56em;
+  width: 100%;
+  border-width: 1px;
+  border-radius: 2px;
+  box-shadow: 0 1px #fff3;
+}
+.mobile #hud #resources {
+  display: grid;
+  grid-template-columns: repeat(4, auto 1fr);
+  gap: 0.12em;
+  align-items: center;
+  font-size: 0.9em;
+  border-top: 1px solid #f4faff47;
+  border-radius: 0;
+  padding-top: 0.25em;
+  margin-top: 0.12em;
+}
+.mobile #hud #resources span {
+  margin: 0;
+  text-align: center;
+}
+.mobile #hud #wreckInfo {
+  font-size: 0.94em;
+}
+.mobile #wreckInfo #shipIcon {
+  width: 1.21em;
+  height: 1.21em;
+}
+.mobile #wreckName {
+  margin-right: auto;
+}
+.mobile #wreckRange {
+  min-width: 1.8em;
+  text-align: right;
+}
+.mobile #hud #parts {
+  font-size: 0.9em;
+  gap: 0;
+}
+.mobile #hud #parts span {
+  gap: 0.2em;
+}
+.mobile #hud #parts svg {
+  width: 1.06em;
+  height: 1.06em;
+}
+.mobile #hud:not(.atDock) #dockHint {
+  display: none;
+}
+.mobile #hud.atDock #dockHint {
+  margin-bottom: 0;
+}
+.mobile #hud .tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  right: var(--safeR);
+  width: var(--panel);
+  padding: 0.24em 0.42em;
+  font-size: var(--readout);
+  gap: 0.2em;
+}
+.mobile #hud .tools .square {
+  width: 1.42em;
+  height: 1.24em;
+  background: none;
+  border: 0;
+  border-left: 1px solid #fffa;
+  padding-left: 0.36em;
+  box-shadow: none;
+  border-radius: 0;
+  clip-path: none;
+  color: #fff1cb;
+  font-size: 1em;
+}
+.mobile #hud .tools .square:after {
+  content: '';
+  position: absolute;
+  right: -10px;
+  inset-block: -10px;
+  width: 44px;
+}
+.mobile #hud #time {
+  font-size: 1em;
+  gap: 0.23em;
+}
+.mobile #hud #time.danger {
+  color: #ffac88;
+}
+.mobile #time:has(#nukeLabel:not([hidden])):before {
+  display: none;
+}
+.mobile #nukeLabel:not([hidden]) {
+  font-size: 0.65em;
+  max-width: 2.1em;
+}
+.mobile #hud #radar:not(.zoomed) {
+  width: var(--dial);
+  top: calc(var(--safeT) + var(--readout) * 2 + 16px);
+  right: calc(var(--safeR) + 4px);
+  bottom: auto;
+  border-width: 2px;
+  outline-width: 2px;
+}
+.mobile #radar:not(.zoomed) #map {
+  border-width: 2px;
+}
+.mobile #hud #radar.zoomed {
+  right: 50%;
+  top: 50%;
+  transform: translate(50%, -50%);
+  width: min(46vw, 62dvh);
+}
+.mobile #hud #sunTime {
+  font-size: calc(0.8 * var(--readout));
+}
+.mobile #hud #boss {
+  font-size: calc(var(--readout) * 0.9);
+  width: clamp(174px, 32vw, 364px);
+  padding-left: 3.12em;
+}
+.mobile #bossFace {
+  width: 3em;
+  height: 3em;
+}
+.mobile #hud #mission {
+  top: calc(var(--safeT) + var(--readout) * 3.24);
+  font-size: calc(var(--readout) * 0.9);
+  max-width: 44vw;
+  white-space: normal;
+  text-align: center;
+}
+.mobile #hud:not(.atDock) #prompt {
+  top: 67%;
+  font-size: var(--readout);
+  max-width: 39vw;
+  white-space: normal;
+  text-align: center;
+}
+.mobile[data-mode='play'] #notices {
+  left: 50%;
+  top: auto;
+  bottom: calc(var(--safeB) + clamp(44px, 12dvh, 78px) + 10px);
+  transform: translateX(-50%);
+  font-size: var(--readout);
+  justify-items: center;
+}
+.mobile[data-mode='play'] #notices div {
+  max-width: 37vw;
+  text-align: center;
+}
+.mobile[data-mode='play'] #notices div:not(:last-child) {
+  display: none;
+}
+.mobile:has(#notices:not(:empty)) #hud #prompt {
+  visibility: hidden;
+}
+.mobile[data-mode='play'] #unlock:not([hidden]) {
+  top: calc(var(--safeT) + var(--readout) * 3.24);
+  right: calc(var(--safeR) + var(--dial) + 12px);
+  font-size: calc(0.89 * var(--readout));
+  min-width: 0;
+  max-width: 30vw;
+  padding: 0.32em 0.5em;
+}
+.mobile:has(#unlock:not([hidden])) #mission {
+  visibility: hidden;
+}
+
+/* A fixed arc around attack lets the thumb learn each position.
+   Context actions disappear without shifting the other targets. */
+#stick,
+#touch button {
+  position: absolute;
+  touch-action: none;
+}
+#stick {
+  width: clamp(108px, 32dvh, 132px);
+  height: clamp(108px, 32dvh, 132px);
+  left: var(--safeL);
+  bottom: var(--safeB);
+}
+#stick .back {
+  border: 2px solid #ffeebe !important;
+  background: #1420329c !important;
+  box-shadow:
+    0 0 0 2px #112039b0,
+    inset 0 0 0 5px #fff1 !important;
+}
+#stick .front {
+  border: 2px solid #fff5c7 !important;
+  background: linear-gradient(#fef4dec9, #8ca2bfb5) !important;
+  box-shadow:
+    0 3px 4px #0e15276b,
+    inset 0 -4px 0 #16284350 !important;
+}
+#touch button {
+  --x: 0.5;
+  --y: 0.55;
+  --size: 1;
+  --rim: #d5e5db;
+  --base: #162639bd;
+  --gem: #fcf7d4;
+  width: calc(var(--size) * var(--tap));
+  height: calc(var(--size) * var(--tap));
+  right: calc(var(--safeR) + var(--tap) * (var(--x) - var(--size) * 0.5));
+  bottom: calc(var(--safeB) + var(--tap) * (var(--y) - var(--size) * 0.5));
+  border-radius: 50%;
+  border: 2px solid var(--rim);
+  background: linear-gradient(145deg, #fff3, transparent 50%, #03092147), var(--base);
+  box-shadow:
+    0 0 0 2px #0e1422ad,
+    0 3px 5px #06102966,
+    inset 0 2px #ffffff40,
+    inset 0 -4px #030e2959;
+  color: var(--gem);
+  font-size: calc(0.3 * var(--tap));
+  text-shadow: 1px 1px 1px #141022;
+  transition:
+    scale 0.09s,
+    background-color 0.09s;
+}
+#touch button b {
+  width: 66%;
+  height: 66%;
+  pointer-events: none;
+}
+#touch button b svg {
+  width: 100%;
+  height: 100%;
+}
+#touch button:active {
+  scale: 0.92;
+  background-color: #998354de;
+}
+#touch [data-press='attack'] {
+  --x: 1.8;
+  --y: 1.28;
+  --size: 1.49;
+  --rim: #ffc860;
+  --base: #733922c7;
+  border-width: 3px;
+}
+#touch [data-press='attack']::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid #ffe5a488;
+  border-radius: 50%;
+  background: linear-gradient(120deg, #ffc47236, transparent 55%);
+  pointer-events: none;
+}
+#touch [data-press='attack'] b {
+  width: 63%;
+  height: 63%;
+  z-index: 1;
+}
+#touch [data-press='jump'] {
+  --y: 1.95;
+}
+#touch [data-go='craft'] {
+  --x: 3.1;
+}
+#touch [data-press='heal'] {
+  left: calc(var(--safeL) + clamp(108px, 32dvh, 132px) + 8px);
+  right: auto;
+}
+#touch [data-press='heal'] b {
+  width: 75%;
+  height: 75%;
+}
+#touch [data-press='throw'] {
+  --x: 1.8;
+  --y: 2.8;
+}
+#touch [data-press='use'] {
+  --x: 3.1;
+  --y: 1.95;
+  --rim: #ffdc83;
+  --base: #49321ee6;
+}
+#touch :is([data-press='throw'], [data-press='use']) b {
+  width: 55%;
+  height: 55%;
+  translate: 0 -19%;
+}
+#touch button span {
+  position: absolute;
+  bottom: 7%;
+  line-height: 1;
+  pointer-events: none;
+}
+#touch #dash {
+  --rim: #81f5dd;
+  --base: #0b3e48bb;
+}
+#touch #dash.charging {
+  opacity: 0.56;
+}
+.mobile #hud.sailing #dash {
+  --size: 1.32;
+  --x: 0.74;
+  --y: 1.05;
+}
+#hud.sailing #dash:after {
+  content: 'BOOST';
+  position: absolute;
+  bottom: -1.28em;
+  font-size: calc(0.32 * var(--tap));
+  color: #d5fffa;
+}
+
+/* Reserve both thumb zones, including the notch on either side. */
+.mobile #hud {
+  --edge-room: max(
+    calc(var(--safeR) + 3.6 * var(--tap) + 8px),
+    calc(var(--safeL) + clamp(108px, 32dvh, 132px) + var(--tap) + 16px)
+  );
+  --belt-space: calc(100vw - 2 * var(--edge-room));
+}
+.mobile #hud #belt {
+  gap: 1px;
+  border-radius: 5px;
+  max-width: var(--belt-space);
+  box-shadow: 0 1px 0 1px #eafcff73;
+}
+.mobile #hud #belt .socket {
+  min-width: 0;
+  width: min(var(--slot), calc((var(--belt-space) - 17px) / var(--count)));
+}
+.mobile #hud #belt .socket strong {
+  font-size: clamp(13px, 1.8vw, 18px);
+  right: 1px;
+}
+.mobile #hud #dashGauge {
+  display: none;
+}
+#touch #dash.charging:before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  background: conic-gradient(#c0fff8 var(--charge, 0deg), #091e31bd 0);
+  mask: radial-gradient(closest-side, transparent calc(100% - 4px), black 0);
+  border-radius: 50%;
+}
+.mobile #hud.sailing #sailPanel {
+  font-size: var(--readout);
+}
+.mobile #hud #alert {
+  max-width: 40vw;
+  text-align: center;
+  white-space: normal;
+  font-size: var(--readout);
+}
+@media (max-width: 750px) {
+  .mobile #hud #belt.crowded {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    width: min(var(--belt-space), 175px);
+  }
+  .mobile #hud #belt.crowded .socket {
+    width: 100%;
+  }
+  .mobile #hud:has(#belt.crowded) #prompt {
+    top: 61%;
+  }
+  .mobile:has(#belt.crowded)[data-mode='play'] #notices {
+    bottom: calc(var(--safeB) + 83px);
+  }
+}
+/* The pause control retains a 44px hit area even on short screens. */
+.mobile #hud .tools .square {
+  position: relative;
+  overflow: visible;
+}
+.mobile #hud .tools .square::after {
+  width: 44px;
+  height: 44px;
+  top: 50%;
+  right: 50%;
+  transform: translate(50%, -50%);
+}

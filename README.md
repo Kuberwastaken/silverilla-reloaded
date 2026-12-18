@@ -31,7 +31,7 @@ For a production build, run `npm run build`. Serve `dist/` from the root of a st
 | Collect, open, repair or launch | F                                             | Take, Open, Fix or Sail                        |
 | Steer the ship                  | A/D or left/right arrows                      | Left stick                                     |
 | Change speed / boost            | W/S and Space                                 | Left stick and chevrons                        |
-| Inventory and crafting          | E or I                                        | Hammer                                         |
+| Inventory and crafting          | E or I                                        | Backpack                                       |
 | Heal                            | Q                                             | Fruit                                          |
 | Light or extinguish torch       | T                                             | Tap torch in belt                              |
 | Select slot or cycle tools      | 1 to 9 or mouse wheel                         | Tap the hotbar                                 |

@@ -218,57 +218,16 @@
 #hud.sailing #radio {
   bottom: calc(var(--safeB) + 4.8em);
 }
-#hud.sailing #dash {
-  width: calc(var(--tap) * 1.44);
-  height: calc(var(--tap) * 1.44);
-  bottom: calc(var(--safeB) + 0.78em);
-  background: #196162be;
-}
-.mobile #wreckInfo {
-  top: calc(var(--safeT) + 6.7em);
-  bottom: auto;
-  left: var(--safeL);
-  right: auto;
-  font-size: clamp(14px, 1.87vw, 21px);
-}
-.mobile #wreckInfo #dockHint {
-  display: none;
-}
-.mobile #hud.atDock #wreckInfo {
-  top: auto;
-  left: auto;
-  bottom: calc(var(--safeB) + var(--slot) + 12px);
-  font-size: clamp(16px, 2.25vw, 24px);
-}
-.mobile #hud.atDock #dockHint {
-  display: block;
-}
-.mobile #hud.sailing #sailPanel {
-  font-size: clamp(14px, 2.3vw, 24px);
-}
-.mobile #hud.sailing #courseHint {
-  white-space: normal;
-}
 @media (max-height: 490px) {
   #hud.atDock #prompt {
     top: 53%;
     font-size: 0.76em;
-  }
-  .mobile #wreckInfo {
-    top: calc(var(--safeT) + 5.8em);
   }
   .mobile #notices {
     top: calc(var(--safeT) + 8.7em);
   }
 }
 @media (max-width: 650px) {
-  .mobile #wreckInfo {
-    top: calc(var(--safeT) + 5.35em);
-    font-size: 14px;
-  }
-  .mobile #wreckInfo:not(.active) #parts {
-    font-size: 0.86em;
-  }
   #hud.sailing #sailPanel {
     width: 42vw;
   }
@@ -330,18 +289,6 @@
 }
 #hud.sailing #alert {
   top: 30%;
-}
-#hud.sailing #dash:after {
-  content: 'BOOST';
-  position: absolute;
-  bottom: -1.25em;
-  font-size: 15px;
-  color: #e2ffff;
-}
-.mobile #hud.sailing #dash {
-  clip-path: none;
-  border-radius: 8px;
-  bottom: calc(var(--safeB) + 1.42em);
 }
 @media (max-width: 690px) {
   .mobile #hud.receiving #radio {

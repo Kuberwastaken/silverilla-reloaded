@@ -341,78 +341,6 @@ kbd {
   color: #ffdd69;
   border-color: var(--yellow);
 }
-#touch button,
-#stick {
-  position: absolute;
-}
-#stick {
-  width: 128px;
-  height: 128px;
-  left: var(--safeL);
-  bottom: var(--safeB);
-}
-#stick .back {
-  border: 3px solid #fff !important;
-  background: #10182ca6 !important;
-  box-shadow: 0 2px #131739 !important;
-}
-#stick .front {
-  border: 3px solid #fff !important;
-  background: #e0e7f5ad !important;
-}
-#touch button {
-  background: #131b32ad;
-  box-shadow: 0 2px #0b132675;
-  border: 2px solid #ffffffa8;
-  border-radius: 50%;
-  width: var(--tap);
-  height: var(--tap);
-  font-size: 18px;
-  right: var(--safeR);
-  bottom: var(--safeB);
-}
-#touch b {
-  font-size: calc(var(--tap) * 0.48);
-}
-#touch [data-press='attack'] {
-  width: calc(1.38 * var(--tap));
-  height: calc(1.38 * var(--tap));
-  background: #aa312cd6;
-  border-color: #ffd7a0;
-  right: calc(var(--safeR) + var(--tap) * 0.97);
-  bottom: calc(var(--safeB) + var(--tap) * 0.66);
-}
-#touch [data-press='attack'] b {
-  font-size: calc(var(--tap) * 0.68);
-}
-#touch [data-press='jump'] {
-  bottom: calc(var(--safeB) + var(--tap) * 2);
-}
-#touch [data-go='craft'] {
-  right: calc(var(--safeR) + var(--tap) * 2.44);
-}
-#touch [data-press='heal'] {
-  left: calc(var(--safeL) + 132px);
-}
-#touch [data-press='throw'] {
-  bottom: calc(var(--safeB) + var(--tap) * 2.22);
-  right: calc(var(--safeR) + var(--tap) * 1.28);
-}
-#touch [data-press='use'] {
-  background: #ffcf3d;
-  color: #11172a;
-  right: calc(var(--safeR) + var(--tap) * 2.83);
-  bottom: calc(var(--safeB) + var(--tap) * 1.34);
-}
-.mobile {
-  --tap: clamp(44px, 12vh, 65px);
-}
-.mobile #radar {
-  bottom: auto;
-  top: calc(var(--safeT) + 2.48em);
-  width: clamp(75px, 23vh, 140px);
-  right: calc(var(--safeR) + 4px);
-}
 .mobile #radio {
   width: 44vw;
   max-width: 400px;
@@ -532,12 +460,6 @@ kbd {
     gap: 2px;
     --slot: 33px;
   }
-  #touch [data-press='heal'] {
-    left: calc(var(--safeL) + 110px);
-  }
-  .mobile #radar {
-    width: 62px;
-  }
 }
 #notices {
   top: calc(var(--safeT) + 4.7em);
@@ -578,9 +500,6 @@ body[data-mode='paused'] #notices {
   .mobile #radio img {
     width: 2.45em;
     height: 2.45em;
-  }
-  #touch [data-press='use'] {
-    right: calc(var(--safeR) + var(--tap) * 2.49);
   }
   .mobile #hud .tools {
     right: max(14px, env(safe-area-inset-right));
@@ -649,15 +568,6 @@ body[data-mode='paused'] #notices {
   transform-origin: 0 0;
   background: #73fadb;
 }
-#touch #dash {
-  right: var(--safeR);
-  bottom: var(--safeB);
-  color: #9af7ed;
-}
-#touch .charging {
-  opacity: 0.5;
-}
-#touch button,
 .pill,
 #radio,
 #alert,
@@ -669,9 +579,6 @@ body[data-mode='paused'] #notices {
   box-shadow:
     inset 0 3px #fff3,
     inset 0 -3px #100e274f;
-}
-#touch button {
-  border: 2px solid #fff8;
 }
 #keys {
   bottom: calc(var(--safeB) + var(--slot) + 8px);
@@ -708,36 +615,8 @@ body[data-mode='paused'] #notices {
 .mobile #belt .socket small {
   display: none;
 }
-.mobile #belt .socket {
-  width: min(var(--slot), calc(46vw / var(--count)));
-}
 .mobile #belt .empty {
   display: none;
-}
-.mobile #belt {
-  max-width: 49vw;
-}
-.mobile #dashGauge {
-  bottom: calc(var(--safeB) + var(--slot) + 9px);
-  height: 4px;
-}
-.mobile #prompt {
-  font-size: 0.85em;
-}
-.mobile #touch [data-press='jump'] {
-  bottom: calc(var(--safeB) + var(--tap) * 1.57);
-}
-@media (max-width: 680px) {
-  .mobile #belt .socket {
-    width: min(33px, calc(35vw / var(--count)));
-  }
-  .mobile #belt {
-    max-width: 39vw;
-  }
-  .mobile #belt .socket strong {
-    right: 1px;
-    font-size: 13px;
-  }
 }
 #numbers .gain {
   animation: gainFade 1.3s forwards;
@@ -753,20 +632,5 @@ body[data-mode='paused'] #notices {
   }
   100% {
     opacity: 0;
-  }
-}
-.mobile #belt.crowded .socket {
-  width: min(var(--slot), calc((46vw - 20px) / var(--count)));
-}
-.mobile #belt.crowded {
-  max-width: 46vw;
-  gap: 1px;
-}
-@media (max-width: 680px) {
-  .mobile #belt.crowded .socket {
-    width: min(34px, calc((40vw - 24px) / var(--count)));
-  }
-  .mobile #belt.crowded {
-    max-width: 40vw;
   }
 }
