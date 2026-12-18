@@ -202,6 +202,127 @@ function buildHull(base, patch, trim, splinters) {
   trim.shard(brass, [0, 1.323, 4.071], [0, 0.279, 4.222], 0.111, 0.133, 6)
 }
 
+// Wreck details are tied to repair stages. The first stage clears the
+// salvage and patches holes. The next replaces the damaged rail and rudder.
+function weathering(debris, gunwale) {
+  const rust = 0x84321f,
+    moss = 0x3a7849,
+    algae = 0x79a13d
+  for (const side of [-1, 1]) {
+    // Ragged ribs and the two stubs of the old stern rail.
+    const x = side * 0.964
+    beam(gunwale, timber, [x, 0.891, -3.992], [x + side * 0.167, 1.89, -4.028], 0.098, 5)
+    gunwale.shard(oak, [x + side * 0.139, 1.862, -4.014], [x + side * 0.221, 2.162, -4.077], 0.116, 0.087)
+    gunwale.shard(
+      timber,
+      [x + side * 0.139, 1.781, -4.003],
+      [side * 0.21, 1.653 - side * 0.173, -4.032],
+      0.087,
+      0.091,
+      5
+    )
+    const offset = side * 0.484
+    gunwale
+      .box(tar, offset, 1.013, -4.094, 0.776, 0.529, 0.053)
+      .box(oak, offset, 0.999, -4.133, 0.796, 0.128, 0.054, 0, 0, 0, side * 0.463)
+      .box(timber, offset, 1.118, -4.16, 0.852, 0.104, 0.053, 0, 0, 0, -side * 0.211)
+      .oval(rust, side * 0.714, 1.067, -4.197, 0.039, 0.039, 0.022)
+    for (const length of [-2.86, -1.28, 0.32, 1.341, 2.797]) {
+      const [, width, h] = station(length)
+      const y = h - 0.22
+      debris.shard(
+        timber,
+        [width * side, y, length],
+        [(width + 0.197) * side, h + 0.43, length + 0.116],
+        0.099,
+        0.078,
+        5
+      )
+      debris.shard(
+        oak,
+        [width * side, y, length],
+        [(width + 0.237) * side, h + 0.35, length - 0.251],
+        0.088,
+        0.061,
+        4
+      )
+      for (let i = 0; i < 4; i++) {
+        const u = (width + 0.053) * side,
+          v = length + i * 0.071
+        const color = i % 2 ? moss : algae
+        debris
+          .shard(
+            color,
+            [u, h - 0.03, v],
+            [u + side * 0.142, h - 0.333 - debris.rand() * 0.59, v + 0.11],
+            0.063,
+            0.092
+          )
+          .oval(color, u, h - 0.124, v, 0.092, 0.161, 0.129, 0, 0, 0, 4)
+      }
+    }
+    for (let i = 0; i < 17; i++) {
+      const x = side * (0.107 + debris.rand() * 0.899),
+        y = 0.351 + debris.rand() * 0.474
+      const r = 0.028 + debris.rand() * 0.049
+      debris
+        .oval(i % 4 ? 0xc5b891 : 0x8b9a6c, x, y, -4.048, r, r * 0.871, r, 0, 0, 0, 4)
+        .oval(0x67514a, x, y, -4.041 - r, r * 0.48, r * 0.48, 0.014, 0, 0, 0, 4)
+    }
+  }
+  // Weathered steps and snapped pole strewn across the quarterdeck.
+  for (let i = 0; i < 7; i++) {
+    const z = -3.238 + i * 0.195,
+      x = debris.rand() - 0.5
+    debris.box(
+      i % 2 ? 0x523029 : 0x98603d,
+      x,
+      1.471 + i * 0.023,
+      z,
+      1.028 + debris.rand() * 0.689,
+      0.094,
+      0.198,
+      0,
+      0.06,
+      0.296 * sin(i * 1.661),
+      0.116 * cos(i * 2.14)
+    )
+  }
+  beam(debris, keel, [-1.218, 1.464, -2.797], [0.874, 2.006, -1.993], 0.101, 6)
+  for (let i = 0; i < 4; i++) {
+    const p = -1.133 + i * 0.163
+    debris.box(
+      rope,
+      p,
+      1.496 + 0.041 * i,
+      -2.767 + 0.064 * i,
+      0.066,
+      0.228,
+      0.225,
+      0.169,
+      -0.2,
+      -0.316,
+      0.259
+    )
+  }
+  // Salvage anchor still slung from the port side.
+  const anchor = [-1.418, 1.256, -3.253]
+  beam(gunwale, rope, [-1.121, 1.829, -4.011], anchor, 0.034, 5)
+  beam(gunwale, rust, anchor, [-1.519, 0.387, -3.253], 0.059, 6)
+  beam(gunwale, iron, [-1.486, 1.057, -3.489], [-1.486, 1.057, -3.021], 0.047)
+  for (const s of [-1, 1]) {
+    beam(gunwale, iron, [-1.519, 0.387, -3.253], [-1.527, 0.551, -3.253 + s * 0.273], 0.062)
+    gunwale.shard(
+      iron,
+      [-1.527, 0.551, -3.253 + s * 0.273],
+      [-1.528, 0.729, -3.253 + s * 0.313],
+      0.099,
+      0.076,
+      5
+    )
+  }
+}
+
 function fittings(parts) {
   for (const s of [-1, 1]) {
     // Hanging lamps. Their warm cores remain readable at a distance.
@@ -256,7 +377,6 @@ function rigging(b, broken) {
   for (const y of [1.134, 1.26, 3.19, 5.956, 6.116, 6.246])
     b.box(brass, 0, y, 0.48, 0.247, 0.081, 0.254, 0.288)
   beam(b, oak, [-2.319, 6.061, 0.663], [2.319, 6.061, 0.663], 0.078, 8)
-  beam(b, timber, [-1.978, 3.318, 0.663], [1.978, 3.318, 0.663], 0.071, 8)
   beam(b, rope, [0, 6.681, 0.48], [0, 1.708, 4.94], 0.033, 5)
   for (const s of [-1, 1]) {
     b.box(gold, s * 2.298, 6.061, 0.663, 0.113, 0.156, 0.167, 0.29)
@@ -274,7 +394,6 @@ function rigging(b, broken) {
         4
       )
     }
-    beam(b, rope, [s * 1.395, 1.446, 0.66], [s * 1.939, 3.344, 0.663], 0.025, 4)
   }
   // Splintered mast and fallen yard, removed once rigging is repaired.
   broken
@@ -320,7 +439,7 @@ function cloth(parent, material, kind) {
     const u = i / nx,
       v = j / ny
     if (flag) return [0, -v * 0.51, -u * 1.431]
-    if (jib) return [0, -v * 3.776, 0.046 + u * v * 3.394]
+    if (jib) return [0, -v * 3.776, 0.046 + u * v * 3.206]
     if (!main) return [u * 1.173, -v * 0.814, -u * 0.773]
     return [(u - 0.5) * (4.368 - v * 0.811), -v * 2.642, 0]
   }
@@ -345,7 +464,7 @@ function cloth(parent, material, kind) {
   const m = combine(b, parent, material)
   m.castShadow = false
   if (main) m.position.set(0, 6.031, 0.684)
-  else if (jib) m.position.set(0, 5.933, 0.735)
+  else if (jib) m.position.set(0, 5.76, 1.068)
   else if (flag) m.position.set(0, 6.898, 0.459)
   else m.position.set(0.389, 2.686, 0.573)
   const position = m.geometry.attributes.position
@@ -373,20 +492,30 @@ function cloth(parent, material, kind) {
   m.geometry.boundingSphere.radius += 0.55
   return (t, speed, reef) => {
     if (!m.visible) return
-    if (main || jib) m.scale.y = 1 - reef * 0.922
+    if (jib) m.scale.y = 1 - reef * 0.922
     if (jib) m.scale.z = 1 - reef * 0.814
     const wind = t * (flag ? 9.117 : 4.395) + speed
     const flutter = 0.055 + speed * 0.062
+    const billow = 0.448 + 0.317 * speed + 0.059 * sin(wind * 0.68)
+    const remaining = 2.642 * (1 - reef * 0.922)
     for (let i = 0; i < position.count; i++) {
       const x = initial[i * 3],
         y = initial[i * 3 + 1],
         z = initial[i * 3 + 2]
       const bend = factors[i]
       if (main) {
-        const billow = 0.448 + 0.317 * speed + 0.059 * sin(wind * 0.68)
-        position.setZ(i, (1 - 0.88 * reef) * bend * (billow + 0.078 * sin(4.79 * x + wind)))
-        position.setY(i, y + flutter * 0.59 * sin(wind + x * 3.4) * Math.min(1, -y * 0.58))
-      } else if (jib) position.setX(i, bend * (0.39 + flutter * sin(wind + z * 3.3)))
+        // Furl the cloth around the rising spar rather than stretching the
+        // painted skull. Each turn increases the rolled canvas thickness.
+        const excess = Math.max(0, -y - remaining)
+        const radius = 0.114 + 0.014 * excess
+        const fold = excess / 0.136
+        const free = Math.min(remaining, -y)
+        const curve = sin((PI * free) / remaining) * (1 - 0.922 * reef)
+        const z = curve * (billow + 0.078 * sin(4.79 * x + wind))
+        const ripple = curve * flutter * 0.591 * sin(wind + x * 3.4)
+        position.setY(i, -free - radius * sin(fold) + ripple)
+        position.setZ(i, z + radius * (1 - cos(fold)))
+      } else if (jib) position.setX(i, bend * (0.172 + flutter * sin(wind + z * 3.3)))
       else {
         position.setX(i, x + 0.22 * bend * sin(wind + z * 4.3))
         position.setY(i, y + 0.095 * bend * sin(wind + z * 5.313))
@@ -404,7 +533,7 @@ function wake(ship) {
       opacity: 0.78,
       depthWrite: false,
     }),
-    88
+    146
   )
   const mat = new T.Matrix4()
   const color = new T.Color()
@@ -415,13 +544,19 @@ function wake(ship) {
     foam.visible = speed > 0.027
     if (!foam.visible) return
     for (let i = 0; i < foam.count; i++) {
-      const f = (t * 0.894 + i * 0.5791) % 1
-      const x = (i % 2 === 0 ? 1 : -1) * (1.076 + 1.493 * f + 0.167 * sin(i * 7.1))
-      const z = 2.679 - f * (8.397 + speed * 5.88)
-      const w = (0.083 + 0.133 * cos(f * 2)) * (0.65 + 0.45 * sin(i * 74.32) ** 2) * speed
+      const spray = i > 92
+      const f = (t * (spray ? 1.534 : 0.86) + i * 0.593451) % 1
+      const side = i % 2 === 0 ? 1 : -1
+      const spread = sin(i * 6.818)
+      const dz = spray ? 3.94 : 9.871
+      const x =
+        side * (0.731 + Math.min(1, f * dz * 0.32) * 0.858 + f * (0.877 + 0.769 * spread) + 0.18 * sin(i + t))
+      const z = 3.036 - f * dz * (0.659 + speed * 0.541) + 0.35 * spread
+      const w = (0.128 + 0.158 * cos(f * 1.79)) * (0.643 + 0.37 * spread * spread) * speed
+      const height = spray ? Math.sin(f * PI) * (0.431 + 0.29 * spread) * speed : 0
       mat
-        .makeScale(w + 0.052, 0.028 + Math.max(w, 0) * 0.537, 0.344 + 0.692 * f)
-        .setPosition(x, 0.087 + 0.13 * speed * Math.abs(sin(i * 1.456 + 4 * t)) * (1 - f), z)
+        .makeScale(w + 0.042, spray ? w : 0.059, w * (spray ? 1.19 : 2.27) + 0.037)
+        .setPosition(x, 0.087 + height + 0.047 * speed * sin(i * 1.456 + t * 4), z)
       foam.setMatrixAt(i, mat)
     }
     foam.instanceMatrix.needsUpdate = true
@@ -441,6 +576,8 @@ export function createShip() {
     splinters = new Sculpt(),
     rig = new Sculpt(),
     wreck = new Sculpt()
+  const damaged = new Sculpt()
+  weathering(splinters, damaged)
   buildHull(base, patch, trim, splinters)
   fittings(trim)
   rigging(rig, wreck)
@@ -448,12 +585,17 @@ export function createShip() {
   const boards = combine(patch, deck, material),
     rails = combine(trim, deck, material),
     mast = combine(rig, deck, material)
+  const debris = combine(damaged, deck, material)
   const broken = combine(splinters, deck, material),
     fallen = combine(wreck, deck, material)
   const main = cloth(sails, canvas, 'main'),
     jib = cloth(sails, canvas, 'jib')
   const flag = cloth(sails, canvas, 'flag'),
     rag = cloth(fallen, canvas, 'rag')
+  const spar = new Sculpt()
+  beam(spar, timber, [-1.978, 0, 0], [1.978, 0, 0], 0.071, 8)
+  for (const s of [-1, 1]) spar.box(brass, 1.951 * s, 0, 0, 0.113, 0.155, 0.168, 0.24)
+  const yard = combine(spar, sails, material)
   const foam = wake(ship)
   let repaired = 1,
     reef = 0
@@ -462,6 +604,8 @@ export function createShip() {
     boards.visible = repaired >= 0.25
     broken.visible = !boards.visible
     rails.visible = repaired >= 0.5
+    debris.visible = !rails.visible
+    material.color.setRGB(0.48 + 0.52 * repaired, 0.55 + 0.45 * repaired, 0.62 + 0.38 * repaired)
     mast.visible = repaired >= 0.75
     fallen.visible = !mast.visible
     sails.visible = repaired >= 1
@@ -475,6 +619,8 @@ export function createShip() {
     )
     deck.position.y = 0.057 * sin(t * 2.181) - 0.314 * (1 - repaired)
     if (sails.visible) {
+      yard.scale.x = 1 + 0.215 * reef
+      yard.position.set(0, 3.334 + reef * 2.436, 0.727)
       main(t, speed, reef)
       jib(t, speed, reef)
       flag(t, speed, reef)
