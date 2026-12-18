@@ -1,7 +1,6 @@
 // A sighting is separate from combat. The animal's own movement never
 // contributes to the distance the player has deliberately closed.
 const { sin, cos, abs, hypot, min, max } = Math
-const clamp = (v, low, high) => max(low, min(high, v))
 
 export function createEncounter(world, player, boss, humans, events) {
   boss.engaged = false
@@ -36,7 +35,7 @@ export function createEncounter(world, player, boss, humans, events) {
       z = player.z + vz * predict
     const eye = elevation(x, z) + 1.62
     const size = boss.raging && boss.rageLeft > 2.5 ? 4 : 1
-    const preferred = size === 4 ? 44 : 28
+    const preferred = size === 4 ? 48 : 28
     const yaw = player.yaw || 0
     let best = Infinity,
       place
@@ -44,7 +43,7 @@ export function createEncounter(world, player, boss, humans, events) {
       const angle = yaw + offset
       for (const delta of [0, -4, 4, -8, -13, -18, -22, -28, -34]) {
         const d = preferred + delta
-        if (d < 7 + size * 2.7) continue
+        if (d < 7 + size * 2.7 || d > 48) continue
         const tx = x - sin(angle) * d,
           tz = z - cos(angle) * d
         const y = elevation(tx, tz)
@@ -52,6 +51,8 @@ export function createEncounter(world, player, boss, humans, events) {
         let cost = abs(delta) * 0.28 + abs(offset) * 10 + abs(y - eye) * 0.22
         if (!visible(x, z, eye, tx, tz, chest)) cost += visible(x, z, eye, tx, tz, y + 6.7 * size) ? 19 : 100
         if (abs(delta) > 4) cost += 11
+        // Keep the crest inside a typical first-person vertical field of view.
+        cost += max(0, y + size * 8.5 - eye - d * 0.71) * 0.9
         if (world.biome(tx, tz) === 'lava') cost += 15
         if (y === 0) cost += 4
         const slope = abs(y - elevation(tx + 2, tz)) + abs(y - elevation(tx, tz + 2))
@@ -63,7 +64,7 @@ export function createEncounter(world, player, boss, humans, events) {
         cost -= opponents * 0.68
         if (cost < best) {
           best = cost
-          place = { x: tx, z: tz, y, bearing: angle }
+          place = { x: tx, z: tz, bearing: angle + (offset < 0 ? -0.96 : 0.96) }
         }
       }
     }
@@ -79,8 +80,11 @@ export function createEncounter(world, player, boss, humans, events) {
     pz = player.z
     if (player.boat) return
     if (!boss.engaged) {
-      const near = d < 14 + 3.8 * boss.size
-      const advancing = player.speed === undefined || player.speed > 0.1
+      const near = d < 11 + 3.8 * boss.size
+      // Running past a landing, backing up and being pushed by the
+      // growing collision volume are not requests to start a fight.
+      const facing = player.yaw === undefined || -sin(player.yaw) * dx - cos(player.yaw) * dz > d * 0.45
+      const advancing = player.speed === undefined || (player.speed > 0.1 && facing)
       if (near && advancing && !boss.telegraph?.reveal && t >= linger) {
         approach = max(0, approach + closing - dt * 0.41)
         if (approach > 1.22) boss.engaged = true

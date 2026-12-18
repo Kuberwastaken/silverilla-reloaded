@@ -478,6 +478,7 @@ export function createBattle(world, player, seed, events) {
       boss.x = w.fromX + (w.x - w.fromX) * t
       boss.z = w.fromZ + (w.z - w.fromZ) * t
       boss.y = Math.max(floor(boss.x, boss.z), w.fromY + (w.y - w.fromY) * t + 4 * w.apex * t * (1 - t))
+      if (w.reveal && t > 0.6) boss.yaw = turn(boss.yaw, w.bearing, dt * 8)
       if (w.intercept && t > 0.66) boss.yaw = turn(boss.yaw, face(w, player), dt * 11)
       if (p >= 1) {
         flattenTrees(4.7 * boss.size)
@@ -575,6 +576,7 @@ export function createBattle(world, player, seed, events) {
       const reveal = warn(boss, 'jump', spot.x, spot.z, 15, 1.94)
       reveal.apex = Math.min(76, 35 + dist(spot, boss) * 0.23)
       reveal.reveal = true
+      reveal.bearing = spot.bearing
       boss.yaw = face(boss, spot)
       boss.action = 'jump'
       boss.target = null
@@ -599,7 +601,9 @@ export function createBattle(world, player, seed, events) {
       boss.target = chooseTarget()
     if (!boss.target) {
       boss.speed = 0
-      boss.action = 'idle'
+      const idleCycle = elapsed % 9
+      boss.action = idleCycle < 1.62 ? 'roar' : 'idle'
+      boss.phase = idleCycle < 1.62 ? idleCycle / 1.62 : 0
       boss.cooldown = 0.54
       return
     }

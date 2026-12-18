@@ -289,3 +289,88 @@ test('the hull floats above water but still takes splash damage unless steered c
     assert.deepEqual(damage, evade ? [] : [[46, 'Gorilla leap']])
   }
 })
+
+test('a bystander gets a nearby sighting inside the first minute without being attacked', () => {
+  const player = { x: 0, y: 1, z: 80, hp: 100, yaw: Math.PI / 2, speed: 0 }
+  const world = {
+    spawn: { x: 0, z: 80 },
+    bossSpawn: { x: 0, z: -47 },
+    trees: [],
+    height: (x, z) => (x < -11 && x > -16 && Math.abs(z - 80) < 2 ? 31 : 1),
+    biome: () => 'meadow',
+  }
+  const sightings = [],
+    injuries = []
+  const b = createBattle(world, player, 89, {
+    kill() {},
+    damage(n, cause) {
+      injuries.push(cause)
+    },
+    fx(type, x, y, z) {
+      if (type === 'sighting') sightings.push({ x, y, z })
+    },
+  })
+  // Isolate the encounter from stray projectiles and confirm that no
+  // remaining NPC targets doesn't force the boss to hunt the player.
+  for (const h of b.humans) b.hit(h, 100, 'Lava')
+  for (let i = 0; i < 600; i++) {
+    b.update(0.1)
+    assert.notEqual(b.boss.target, player)
+    assert.equal(b.boss.engaged, false)
+  }
+  assert.ok(b.boss.sighted)
+  assert.ok(b.boss.sightTime > 0 && b.boss.sightTime < 60)
+  assert.equal(sightings.length, 1)
+  const seen = sightings[0]
+  assert.ok(seen.x < -18 && seen.x > -50)
+  assert.ok(Math.abs(seen.z - 80) > 4, 'Landing must be visible around the obstruction')
+  assert.deepEqual(injuries, [])
+  player.speed = 1
+  for (let i = 0; i < 45; i++) {
+    const yaw = Math.atan2(b.boss.x - player.x, b.boss.z - player.z)
+    player.x += Math.sin(yaw)
+    player.z += Math.cos(yaw)
+    b.update(0.1)
+    if (b.boss.engaged) break
+  }
+  assert.equal(b.boss.engaged, true)
+})
+
+test('rage scales the giant and its projectile hitbox together before returning to normal', () => {
+  const { battle } = fixture()
+  const boss = battle.boss
+  assert.equal(boss.size, 1)
+  assert.equal(boss.engaged, false)
+  battle.hit(boss, 1950, 'player')
+  assert.equal(boss.engaged, true)
+  battle.update(0.48)
+  assert.ok(boss.size > 1 && boss.size < 4)
+  battle.update(0.75)
+  assert.equal(boss.size, 4)
+  // Shot 11 m off center would sail past his ordinary 3.8 m hitbox.
+  const health = boss.hp
+  battle.shootArrow(0.399, 0, -0.917, 90)
+  battle.update(0.55)
+  assert.ok(boss.hp <= health - 90)
+  battle.update(11)
+  assert.equal(boss.size, 1)
+  assert.equal(boss.raging, false)
+})
+
+test('a nearby spectator takes no spillover from a drum attack and can opt in by attacking', () => {
+  const { battle, player, injuries } = fixture()
+  const boss = battle.boss
+  player.speed = 0
+  for (let i = 0; i < 1000 && boss.action !== 'drum'; i++) battle.update(1 / 60)
+  assert.equal(boss.action, 'drum')
+  Object.assign(player, { x: boss.x + 8, z: boss.z })
+  battle.update(2.4)
+  assert.equal(boss.engaged, false)
+  assert.notEqual(boss.target, player)
+  assert.equal(
+    injuries.some(([, cause]) => cause === 'Thunder drums'),
+    false
+  )
+  battle.hit(boss, 10, 'player')
+  assert.equal(boss.engaged, true)
+})

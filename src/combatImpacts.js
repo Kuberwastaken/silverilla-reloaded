@@ -162,6 +162,6 @@ export function createAura(root) {
       boss.z
     )
     flare.material.uniforms.size.value = boss.size
-    flare.material.uniforms.pulse.value = 0.8 + 0.2 * Math.sin(t * 11)
+    flare.material.uniforms.pulse.value = 0.48 + 0.14 * Math.sin(t * 11)
   }
 }
