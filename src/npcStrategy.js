@@ -134,6 +134,43 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
   const dangerous = () => (boss.telegraph?.type === 'jump' ? boss.telegraph : boss)
   const threat = () => (boss.raging ? 41 : 25)
 
+  // Start two specialists on real, separately placed resources in the
+  // opening clearing. Nothing is reserved against the player: taking the
+  // target first invalidates the job on the next simulation step.
+  if (!demo) {
+    const bench = [
+      [world.trees.find((o) => o.forCrew && !o.removed), 'gatherer'],
+      [chests.find((o) => o.forCrew && !o.removed), 'treasure hunter'],
+    ]
+    for (const [target, role] of bench) {
+      if (!target) continue
+      const workers = humans.filter((h) => h.strategy === role && h.squad <= 2)
+      const h = workers.sort((a, b) => distance(a, target) - distance(b, target))[0]
+      if (!h) continue
+      // Approach from beside the object so the hand, tool and target
+      // remain in view from the spawn rather than hiding behind a trunk.
+      const side = role === 'gatherer' ? 1 : -1
+      for (const offset of [1.11, -1.11, 0.63, -0.63, 0]) {
+        const pos = point(target, bearing(target, world.spawn) + side * offset, 2.65)
+        if (!land(pos) || Math.abs(world.height(pos.x, pos.z) - target.y) > 1.35) continue
+        h.x = pos.x
+        h.z = pos.z
+        h.y = world.height(pos.x, pos.z)
+        h.yaw = bearing(h, target)
+        break
+      }
+      h.weapon = 'rock'
+      h.wood = role === 'gatherer' ? 0 : 2
+      h.stone = 1
+      h.specialty = role === 'gatherer' ? 'axe' : 'spear'
+      h.item = target
+      h.deadline = 13
+      h.hesitate = role === 'gatherer' ? 0.11 : 0.62
+      claims.set(target, h)
+      quota[key(target)] = Math.max(1, quota[key(target)])
+    }
+  }
+
   // Find a patch of cover or high ground at a walkable distance in the
   // intended direction. This also keeps patrol routes out of the ocean.
   function waypoint(from, angle, radius, high = false) {
@@ -299,10 +336,12 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
     h.repath = 0
   }
 
-  function eligible(o) {
-    if (o.removed || !quota[key(o)] || covers.has(o) || o.cut) return false
+  function eligible(o, h) {
+    if (o.removed || !quota[key(o)] || covers.has(o)) return false
     if (o.kind === 'chest' && !['common', 'rare'].includes(o.rarity)) return false
-    return distance(o, world.spawn) > 18 && distance(o, player) > 7
+    if (o.cut && !(o.kind === 'tree' && claims.get(o) === h && h?.chops === o.cut)) return false
+    if (o.forCrew && claims.get(o) === h && h) return true
+    return distance(o, world.spawn) > 18 && ((h && claims.get(o) === h) || distance(o, player) > 3.5)
   }
   function chooseSupply(h, t, d) {
     if (demo || h.item || t < h.search || d < 17) return
@@ -349,14 +388,14 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
     claims.set(target, h)
   }
   function collect(h, o, t) {
-    if (!eligible(o)) return false
+    if (!eligible(o, h) || claims.get(o) !== h) return false
     quota[key(o)]--
     if (o.kind === 'chest') {
       h.chests++
       h.nextChest = t + 11 + (h.id % 7)
-      h.wood += 3
-      h.stone += 2
-      h.food++
+      h.wood += o.rarity === 'common' ? 1 : 2
+      h.stone += o.rarity === 'common' ? 1 : 2
+      if (o.rarity === 'rare') h.food++
     } else if (o.kind === 'tree') h.wood += 4
     else if (food(o)) h.food++
     else if (o.kind === 'rock') h.stone++
@@ -385,14 +424,7 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
       cache.food--
       h.food++
     }
-    if (h.weapon === 'rock' && !h.specialist && cache.wood >= 2 && cache.stone) {
-      h.wood += cache.wood
-      h.stone += cache.stone
-      upgrade(h)
-      cache.wood = h.wood
-      cache.stone = h.stone
-      h.wood = h.stone = 0
-    }
+    if (h.weapon === 'rock' && !h.specialist && !h.item) upgrade(h, cache)
   }
 
   function task(h, goal, state, target, pace = 1, stop = 2) {
@@ -441,6 +473,7 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
       near = distance(h, enemy),
       r = h.strategy
     resupply(h, s, upgrade)
+    if (h.work) return null
     const shaken = h.hp < 29 && h.courage < 0.61 && !h.food
     const scared = r === 'survivalist' || (shaken && t < h.frightUntil)
     if (shaken && !scared && !h.specialist && distance(h, s.camp) > 8 && t < h.frightUntil + 9)

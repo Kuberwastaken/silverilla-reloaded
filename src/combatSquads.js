@@ -295,32 +295,46 @@ export function createSquads({
       }
     }
   }
-  function upgrade(h) {
-    const wanted = h.spec.weapon === 'rock' ? 'axe' : h.spec.weapon
-    const [wood, stone] = recipes[wanted]
-    if (h.wood >= wood && h.stone >= stone && h.weapon !== wanted) {
-      h.wood -= wood
-      h.stone -= stone
-      h.weapon = wanted
-      h.courage = Math.min(1, h.courage + 0.1)
-      h.state = 'crafting'
-      call(h, wanted === 'axe' ? 'Made an axe!' : 'Made a ' + wanted + '!')
-      events.heal?.(h, 0)
+  function upgrade(h, cache) {
+    if (h.work || h.weapon !== 'rock') return
+    const recipe = h.specialty || (h.spec.weapon === 'rock' ? 'axe' : h.spec.weapon)
+    const [wood, stone] = recipes[recipe]
+    const needWood = Math.max(0, wood - h.wood),
+      needStone = Math.max(0, stone - h.stone)
+    if (needWood > (cache?.wood || 0) || needStone > (cache?.stone || 0)) return
+    // Reserve the exact ingredients in this contestant's pack. Interrupted
+    // crafting leaves them in the pack, without creating a weapon.
+    if (cache) {
+      cache.wood -= needWood
+      cache.stone -= needStone
+      h.wood += needWood
+      h.stone += needStone
     }
+    h.work = { action: 'craft', state: 'crafting', target: h, recipe, time: 0, duration: 1.55 }
+    h.goal = 'Craft ' + recipe
+    h.action = 'craft'
+    h.state = 'crafting'
+    h.phase = 0
+    h.nextPlan = 0
   }
+
   function finishGather(h) {
     const item = h.item
-    if (!item || !strategy.eligible(item)) return release(h)
-    if (item.kind === 'tree') {
-      if (item.cut || dist(player, item) < 3.25) return release(h)
-      h.chops = (h.chops || 0) + 1
-      world.chop?.(item, h.chops / 4)
-      if (h.chops < 4) return
-      h.chops = 0
-      events.timber?.(item)
+    if (!item || !strategy.eligible(item, h)) return release(h)
+    const tree = item.kind === 'tree'
+    if (tree) {
+      h.chops = (item.cut || 0) + (h.weapon === 'axe' ? 3 : 1)
+      item.cut = h.chops
+      world.chop?.(item, Math.min(1, item.cut / 6), h)
+      if (item.cut < 6) {
+        events.work?.(h, 'chop', item)
+        return
+      }
     }
     if (!strategy.collect(h, item, now)) return release(h)
-    world.remove?.(item)
+    world.remove?.(item, false, h)
+    if (tree) events.timber?.(item)
+    events.work?.(h, tree ? 'fell' : item.kind === 'chest' ? 'open' : 'collect', item)
     release(h)
     upgrade(h)
   }
@@ -366,18 +380,41 @@ export function createSquads({
   }
   function work(h, dt) {
     const task = h.work
+    const previous = task.time / task.duration
     task.time += dt
     h.phase = clamp(task.time / task.duration)
     h.speed = 0
     h.action = task.action
     h.state = task.state
     if (task.target !== h) h.yaw = turn(h.yaw, face(h, task.target), dt * 16)
-    if (h.phase < 1) return
-    h.work = null
-    if (task.action !== 'eat') {
-      finishGather(h)
+    if (task.action === 'craft') {
+      for (const phase of [0.35, 0.69]) if (previous < phase && h.phase >= phase) events.work?.(h, 'craft', h)
+      if (h.phase < 1) return
+      h.work = null
+      const [wood, stone] = recipes[task.recipe]
+      if (h.wood < wood || h.stone < stone) return
+      h.wood -= wood
+      h.stone -= stone
+      h.weapon = task.recipe
+      if (h.weapon === 'spear') h.range = 20
+      h.courage = Math.min(1, h.courage + 0.1)
+      call(h, h.weapon === 'axe' ? 'Made an axe!' : 'Made a ' + h.weapon + '!')
+      events.work?.(h, 'finish', h)
       return
     }
+    if (task.action !== 'eat') {
+      if (task.target !== h.item || !strategy.eligible(task.target, h) || dist(h, task.target) > 2.4) {
+        release(h)
+        return idle(h)
+      }
+      if (task.action === 'chop' && previous < 0.53 && h.phase >= 0.53) finishGather(h)
+      if (h.phase < 1 || h.work !== task) return
+      h.work = null
+      if (task.action !== 'chop') finishGather(h)
+      return
+    }
+    if (h.phase < 1) return
+    h.work = null
     const ally = task.target
     if (ally.hp <= 0 || ally.hp > 78 || dist(h, ally) > 4.8) return
     if (ally === player) {
@@ -652,6 +689,7 @@ export function createSquads({
         return work(h, dt)
       }
       const job = strategy.plan(h, now, d, upgrade)
+      if (h.work) return work(h, dt)
       if (job) {
         if (dist(h, job.target) > job.stop) {
           const travel =
@@ -664,14 +702,15 @@ export function createSquads({
       }
       if (h.item) {
         const tree = h.item.kind === 'tree'
-        if (dist(h, h.item) > (tree ? 2.15 : 1.45))
+        const chest = h.item.kind === 'chest'
+        if (dist(h, h.item) > (tree ? Math.max(1.29, h.item.r + 0.55) : chest ? 1.28 : 1.04))
           return goTo(h, h.item, 1.01, h.item.kind === 'chest' ? 'looting' : 'foraging', dt)
         h.work = {
-          action: tree ? 'attack' : 'gather',
+          action: tree ? 'chop' : chest ? 'open' : 'gather',
           target: h.item,
-          state: tree ? 'chopping' : 'gathering',
+          state: tree ? 'chopping' : chest ? 'opening' : 'gathering',
           time: 0,
-          duration: tree ? 0.61 : 0.67,
+          duration: tree ? 0.68 : chest ? 1.16 : 0.7,
         }
         return work(h, dt)
       }
