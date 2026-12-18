@@ -49,29 +49,36 @@ function makeSea(root, land, sky) {
       return .55*sin(p.y*1.3+t*1.2)+.29*sin(p.x*.77+p.y*.58+t*.86)+.16*sin(p.x*.35-p.y*.84+t*.54);
     }
     void main(){
-      vec2 p=floor(world.xz*5.)*.2;
+      // Sample the moving surface continuously in world space. Quantizing
+      // coordinates makes every other pixel jump when the camera turns.
+      vec2 p=world.xz;
       float dist=distance(cameraPosition,world);
+      float footprint=max(length(dFdx(p)),length(dFdy(p)));
+      float detail=1.-smoothstep(.065,.63,footprint);
       float depth=texture2D(bed,(p+vec2(150.5))/300.).r*(255./42.)-3.;
       depth=max(depth,length(p)*.095-13.4);
       float wave=swell(p,clock);
-      float chop=swell(p*3.4,-clock*1.8);
+      float chop=swell(p*3.4,-clock*1.8)*detail;
       float foam=depth+wave*.12+chop*.07;
       vec3 sea=mix(vec3(.13,.95,.73),vec3(.009,.6,.61),smoothstep(0.,1.8,depth+wave*.42));
       sea=mix(sea,vec3(.012,.26,.64),smoothstep(2.,4.7,depth+wave*.62));
       sea=mix(sea,vec3(.016,.113,.41),smoothstep(4.,10.,depth));
-      sea*=1.+floor(3.*wave)*.052;
-      float crest=step(.78,wave*.79+chop*.46);
-      float swash=step(.88,sin(foam*12.-clock*2.2))*smoothstep(.28,.48,wave);
-      float sparkle=step(.79,chop)*smoothstep(.32,.54,wave);
+      float band=wave*.79+chop*.46;
+      float aa=min(.32,.045+fwidth(band)*.65);
+      sea*=1.+wave*(.084+.064*detail);
+      float crest=smoothstep(.78-aa,.78+aa,band)*detail;
+      float swash=smoothstep(.76,.98,sin(foam*12.-clock*2.2))*smoothstep(.28,.48,wave)*detail;
+      float sparkle=smoothstep(.68,.94,chop)*smoothstep(.32,.54,wave)*detail;
       vec3 froth=vec3(.86,1.,.92);
       sea=mix(sea,froth,.47*crest);
       sea=mix(sea,froth,.73*swash*(1.-smoothstep(.57,1.22,depth)));
-      sea=mix(sea,froth,max(1.-step(.16,foam),sparkle));
+      float wash=min(.32,.036+fwidth(foam));
+      sea=mix(sea,froth,max(1.-smoothstep(.16-wash,.16+wash,foam),sparkle));
       sea*=mix(vec3(.17,.13,.30),vec3(1.),daylight);
       vec3 r=normalize(world-cameraPosition);
       float glint=pow(max(0.,dot(normalize(r.xz),normalize(sun.xz))),34.);
       sea=mix(sea,vec3(.32,.13,.46),twilight*.52);
-      sea+=vec3(1.,.39,.08)*glint*twilight*(.41+step(.24,wave+chop*.38));
+      sea+=vec3(1.,.39,.08)*glint*twilight*(.41+smoothstep(.09,.4,wave+chop*.38)*detail);
       sea=mix(sea,horizon,smoothstep(.11,1.61,dist*mist));
       gl_FragColor=vec4(sea,1.);
       #include <colorspace_fragment>
@@ -79,6 +86,9 @@ function makeSea(root, land, sky) {
     })
   )
   ocean.rotation.x = -Math.PI / 2
+  ocean.material.polygonOffset=true
+  ocean.material.polygonOffsetFactor=-1
+  ocean.material.polygonOffsetUnits=-1
   ocean.renderOrder = 8
   ocean.onBeforeRender = (renderer, scene) => {
     ocean.material.uniforms.mist.value = scene.fog?.density ?? 0.0056
