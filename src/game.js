@@ -1,0 +1,362 @@
+import * as T from 'three'
+import {weapons,recipes,charms,craft,startPhase,timeOfDay,makePlayer} from './rules.js'
+import {createHud} from './hud.js'
+import {randomStream} from './worldTexture.js'
+const {max,min,sin,cos,hypot,abs,random,PI}=Math
+const clamp=T.MathUtils.clamp
+const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
+const direction=new T.Vector3()
+export function runGame(engine,seed,settings,audio,ui,force=false){
+  const p=makePlayer()
+  const {notice,award}=ui
+  const hud=createHud(p)
+  const loot=randomStream(seed ^ 0xc088e5)
+  const start=startPhase()
+  let t=0,deadline=180,nuked=false,alive=100,phase=start,daylight=1,shake=0,pain=0
+  let yaw=0,pitch=-.026,move=0,step=0,landed=0,hunger=0,invulnerable=0
+  let contact,attack=null,cool=0,eruption=6+random()*38,volcanoWarning=0,done=false
+  let swimming=false,objective='',alert='',bossFight=false,nightTip=false
+  let ending,hitPower=0,lastWeapon='rock',meleeHits=0
+  const {world,battle,fx,camera,hands,boat}=engine.start(seed,p,{
+    damage,fx:soundFx,
+    kill(actor,source){
+      if(actor.kind==='human')alive--
+      if(actor.kind==='shark'&&source==='player')award('shark')
+    }
+  },force)
+  const {boss,sharks}=battle
+  hud.map(world)
+  hud.radio('I dropped 100 men on an island with ONE silverback. Last one standing wins!',5.7)
+  const has=k=>p.owned.includes(k)
+  const enchanted=k=>p.charms.includes(k)
+  function soundFx(type,x,y,z){
+    const near=clamp(1-hypot(x-p.x,z-p.z)/55,0,1)
+    if(type==='slam')shake=max(shake,.32*near)
+    if(type==='hit'&&hitPower>0){
+      hud.hit(hitPower)
+      if(enchanted('leech'))p.hp=min(100,p.hp+4)
+      if(dist(boss,{x,z})<1){
+        p.damage+=hitPower
+        if(p.damage>=1000)award('solo')
+        if(lastWeapon==='throw')award('spear')
+      }
+      hitPower=0
+    }
+    audio.fx(type,near)
+    if(near>0)fx.burst(type,x,y,z)
+  }
+  function damage(amount,cause,kx=0,kz=0,ky=0){
+    if(invulnerable>0 || ending||done)return
+    const dmg=Math.ceil(amount*(enchanted('shell')?.7:1))
+    p.hp=max(0,p.hp-dmg)
+    invulnerable=.24;hunger=8;pain=.92;shake=.5
+    p.vx+=kx;p.vz+=kz;p.vy=max(p.vy,ky)
+    hud.damage(cause,dmg)
+    audio.fx('damage')
+    if(!p.hp)finish(cause)
+  }
+  function finish(cause,win=false){
+    if(ending||done)return
+    ending={cause,win,delay:cause==='Nuclear blast'?4:win?1.22:.84}
+    if(cause==='Nuclear blast'){award('boom');audio.fx('boom')}
+    if(cause==='Sea escape'){award('escape');if(deadline-t<=5)award('clutch')}
+    if(cause==='Silverback defeated')award('king')
+    hud.finish(cause)
+  }
+  function equip(weapon){
+    if(!weapons[weapon]||!has(weapon)||weapon===p.weapon)return
+    p.weapon=weapon
+    hands.userData.equip(weapon)
+    audio.fx('click')
+    attack=null
+  }
+  function make(kind){
+    if(!craft(p,kind))return false
+    attack=null
+    hands.userData.equip(p.weapon)
+    audio.fx('craft')
+    if(kind==='boat')notice('Boat ready! Head for the outer coast.')
+    if(kind==='spear')notice(ui.touch()?'Use THROW to launch your spear':'Right-click to throw your spear')
+    return true
+  }
+  function heal(){
+    if(!p.berries)return notice('Find berries, mushrooms or apples')
+    if(p.hp>=100)return notice('Already at full health')
+    p.berries--
+    p.hp=min(100,p.hp+30)
+    award('bite');audio.fx('loot');hud.heal()
+  }
+  const drops=[]
+  function foodDrop(tree){
+    if(random()>.27)return
+    const obj=engine.apple(tree,p)
+    drops.push(obj)
+  }
+  function pickup(a){
+    if(a.kind==='apple')a.remove()
+    else world.remove(a)
+    audio.fx('loot')
+    fx.burst('loot',a.x,a.y+.45,a.z)
+    if(a.kind==='stick'){p.wood++;hud.gain('+1 wood')}
+    else if(a.kind==='rock'){p.stone++;hud.gain('+1 stone')}
+    else if(a.kind==='chest'){
+      p.chests++
+      const tier=['common','rare','legendary'].indexOf(a.rarity)
+      const wood=2+tier+Math.floor(loot()*3),stone=1+tier+Math.floor(loot()*2)
+      p.wood+=wood;p.stone+=stone
+      if(tier===2)award('loot')
+      const available=Object.keys(charms).filter(k=>!enchanted(k))
+      if(tier>0&&available.length){
+        const key=available[Math.floor(loot()*available.length)]
+        p.charms.push(key)
+        notice(charms[key][0]+' • '+charms[key][1])
+      }else if(loot()<.35){p.berries++;notice('+1 food')}
+      hud.gain('+'+wood+' wood   +'+stone+' stone')
+    }else{p.berries++;hud.gain('+1 '+a.kind)}
+  }
+  function chop(tree){
+    if(tree.removed)return
+    tree.cut=(tree.cut||0)+weapons[p.weapon].wood
+    const x=tree.x+sin(yaw)*tree.r,z=tree.z+cos(yaw)*tree.r
+    audio.fx('chop')
+    fx.burst('chop',x,p.y+1.24,z)
+    world.chop?.(tree,min(1,tree.cut/6))
+    shake=.12
+    if(tree.cut>=6){
+      world.remove(tree)
+      p.wood+=4;p.trees++
+      fx.burst('chop',x,tree.y+2,z)
+      foodDrop(tree);hud.gain('+4 wood')
+      if(p.weapon==='rock')award('timber')
+    }
+  }
+  function canLaunch(){
+    return has('boat')&&!p.boat&&hypot(p.x,p.z)>62&&world.height(p.x,p.z)<.35
+  }
+  function use(){
+    if(canLaunch()){
+      p.boat=true;p.y=.27
+      yaw=Math.atan2(-p.x,-p.z);pitch=-.15
+      p.vx=p.vz=p.vy=0
+      audio.fx('splash');notice('Sail out! Dodge the red circles.')
+    }else if(contact&&!contact.removed){
+      if(contact.kind==='tree')swing()
+      else pickup(contact)
+    }
+  }
+  function swing(toss=false){
+    if(cool>0 || attack || p.weapon==='spear'&&battle.spearOut)return
+    if(toss&&p.weapon!=='spear')return
+    attack={age:0,time:toss?1.4:weapons[p.weapon].time,toss,spent:false}
+    cool=attack.time
+    audio.fx('swing')
+  }
+  function strike(toss){
+    const item=weapons[p.weapon], power=enchanted('fury')?1.4:1
+    if(toss){
+      hitPower=Math.floor(50*power);lastWeapon='throw'
+      camera.getWorldDirection(direction)
+      battle.throwSpear(direction.x,direction.y,direction.z,hitPower)
+      return
+    }
+    const a=[boss,...sharks].find(a=>{
+      const r=a===boss?3.35:1.2,d=dist(a,p)
+      const dot=((p.x-a.x)*sin(yaw)+(p.z-a.z)*cos(yaw))/(d||1)
+      return a.hp>0&&d<=item.range+r&&dot>(d<r?.03:.51)&&a.y-p.y<(a===boss?4:3)&&p.y-a.y<(a===boss?8.6:2.5)
+    })
+    if(a){
+      lastWeapon=p.weapon
+      hitPower=Math.floor(power*item.damage*(++meleeHits%4===0?1.4:1))
+      battle.hit(a,hitPower,'player')
+      shake=.1
+    }else if(contact?.kind==='tree')chop(contact)
+  }
+  function interact(name,value){
+    if(ending)return
+    if(name==='jump'&&p.grounded&&!p.boat){p.vy=8;p.grounded=false;audio.fx('swing',.45)}
+    if(name==='use')use()
+    if(name==='heal')heal()
+    if(name==='throw')swing(true)
+    if(name==='torch'){
+      if(!has('torch'))return notice('Craft a torch with 1 wood')
+      p.lit=!p.lit;audio.fx('click')
+    }
+    const belt=p.owned.filter(k=>weapons[k])
+    if(name==='slot')equip(belt[value])
+    if(name==='scroll')equip(belt[(belt.indexOf(p.weapon)+value+belt.length)%belt.length])
+  }
+  function motion(dt,input){
+    yaw-=input.dx;pitch=clamp(pitch-input.dy,-1.43,1.43)
+    p.yaw=yaw;p.pitch=pitch
+    input.dx=input.dy=0
+    const n=hypot(input.x,input.z)
+    const speed=(p.boat?8.5:swimming?3.4:input.walk?5.65:8.1)*(enchanted('wind')?1.25:1)
+    const rate=speed/max(1,n)
+    const response=1-Math.exp(-dt*(p.boat?4:p.grounded?14:6))
+    p.vx+=((cos(yaw)*input.x-sin(yaw)*input.z)*rate-p.vx)*response
+    p.vz+=((-sin(yaw)*input.x-cos(yaw)*input.z)*rate-p.vz)*response
+    const prevX=p.x,prevZ=p.z
+    p.x+=p.vx*dt;p.z+=p.vz*dt
+    if(!p.boat){
+      if(hypot(p.x,p.z)>99){
+        const factor=99/hypot(p.x,p.z)
+        p.x*=factor;p.z*=factor
+      }
+      for(const a of world.trees){
+        if(a.removed||abs(p.x-a.x)>2.6||abs(p.z-a.z)>2.6)continue
+        const d=dist(a,p),r=a.r+.38
+        if(d<r){
+          p.x=a.x+(p.x-a.x)*r/(d||.01)
+          p.z=a.z+(p.z-a.z)*r/(d||.01)
+        }
+      }
+      const h=world.height(p.x,p.z)
+      if(h-p.y>.67){p.x=prevX;p.z=prevZ}
+      swimming=h<-.35
+      const floor=max(-.85,world.height(p.x,p.z))
+      p.vy-=23*dt;p.y+=p.vy*dt
+      if(p.y<=floor+.04 && p.vy<=0){
+        if(!p.grounded&&p.vy<-5){landed=.19;audio.fx(swimming?'splash':'step')}
+        p.grounded=true;p.y=floor;p.vy=0
+      }else p.grounded=false
+      if(p.grounded && world.biome(p.x,p.z)==='lava')damage(14,'Lava')
+    }else{
+      if(world.height(p.x,p.z)>.34){p.x=prevX;p.z=prevZ}
+      boat.visible=true
+      boat.position.set(p.x,0,p.z)
+      boat.rotation.y=yaw+PI
+      boat.userData.animate(t)
+      p.y=.25+sin(t*4)*.048
+      if(hypot(p.x,p.z)>=114)finish('Sea escape',true)
+    }
+    p.speed=min(n,1)
+    move+=dt*p.speed*speed*1.7
+    step-=dt
+    if(step<=0&&p.speed>.3&&p.grounded){
+      audio.fx(swimming||p.boat?'splash':'step',.5)
+      step=p.boat?.73:2.3/speed
+    }
+    landed=max(0,landed-dt)
+    const bob=settings.motion?(sin(move*2)*.03*p.speed-landed*.72):0
+    const jiggle=settings.motion?shake:0
+    camera.position.set(p.x,p.y+1.59+bob+jiggle*(random()-.5)*.4,p.z)
+    camera.rotation.set(pitch+jiggle*.093*sin(55*t),yaw+jiggle*.054*cos(51*t),jiggle*.06*sin(t*38),'YXZ')
+    camera.fov=settings.fov+(settings.motion&&!input.walk?p.speed*3:0)
+    camera.updateProjectionMatrix()
+    shake*=Math.exp(-dt*8)
+  }
+  function collect(){
+    contact=null
+    let score=Infinity
+    for(const a of world.items){
+      if(a.removed||abs(p.x-a.x)>4||abs(p.z-a.z)>4)continue
+      const d=dist(a,p)
+      if(a.kind!=='chest'&&d<1.72&&abs(a.y-p.y)<2){pickup(a);continue}
+      if(d<3.65&&d<score){score=d;contact=a}
+    }
+    for(const a of world.trees){
+      if(a.removed||abs(p.x-a.x)>5||abs(p.z-a.z)>5)continue
+      const d=dist(a,p),dot=((p.x-a.x)*sin(yaw)+(p.z-a.z)*cos(yaw))/(d||1)
+      if(d-a.r<3 && dot>.66 && d-a.r<score){
+        contact=a;score=d-a.r
+      }
+    }
+    for(const a of drops)if(!a.removed&&a.update(t,p))pickup(a)
+  }
+  function erupt(){
+    eruption=t+15+random()*39
+    volcanoWarning=t+4.2
+    audio.fx('boom',.64)
+    shake=.36
+    const v=world.volcano
+    for(let i=0;i<12+random()*14;i++){
+      const angle=random()*PI*2,r=random()*76
+      const x=i<3?p.x+random()*10-5:r*sin(angle)
+      const z=i<3?p.z+random()*10-5:r*cos(angle)
+      const y=max(0,world.height(x,z))
+      fx.lava(v,x,y,z,2.6+random()*2.8,(x,y,z)=>{
+        const d=dist({x,z},p)
+        audio.fx('slam',max(0,1-d/28))
+        if(d<4)damage(45,'Volcanic bomb',0,0,5)
+        for(const a of [boss,...battle.humans])if(dist({x,z},a)<4)battle.hit(a,59,'Volcanic bomb')
+      })
+    }
+  }
+  function objectives(){
+    const radius=hypot(p.x,p.z)
+    const sea=has('boat')
+    if(p.boat)objective='Open sea • '+Math.ceil(114-radius)+' m'
+    else if(sea)objective='Launch your boat at the coast'
+    else if(bossFight)objective='Bring down the silverback'
+    else if(daylight<.32&&!p.lit)objective=has('torch')?'Light your torch':'Craft a torch • 1 wood'
+    else if(swimming&&radius>67)objective='You need a boat to escape'
+    else if(p.wood>=20&&p.stone>=5)objective='Craft your escape boat'
+    else if(t<8)objective='Gather supplies or fight the silverback'
+    else objective='Boat  •  '+p.wood+'/20 wood   '+p.stone+'/5 stone'
+    const w=boss.telegraph
+    alert=''
+    if(w&&dist(w,p)<w.radius+1)alert=({jump:'LEAP • DODGE!',charge:'CHARGE!',boulder:'BOULDER!',swipe:'SWIPE!',slam:'SLAM • JUMP!',drum:'DRUMS • JUMP!'})[w.type]
+    else if(sharks.some(a=>a.telegraph&&dist(a.telegraph,p)<5))alert='SHARK • TURN!'
+    else if(t<volcanoWarning)alert='ERUPTION • KEEP MOVING!'
+    else if(nuked&&deadline-t<10)alert='NUCLEAR IMPACT'
+    bossFight=dist(p,boss)<16&&p.damage>0
+  }
+  function tick(dt,input){
+    t+=dt
+    if(ending){
+      ending.delay-=dt
+      if(ending.cause==='Nuclear blast'){
+        engine.finale(camera,p,ending.delay-4)
+        engine.draw(false)
+      }else{
+        battle.update(dt*.4,t)
+        camera.rotation.z+=ending.win?0:dt*.92
+        camera.position.y-=ending.win?0:dt*.92
+        engine.draw(false)
+      }
+      if(ending.delay<=0&&!done){
+        done=true
+        ui.over({...ending,p,t:t-(ending.win?1.22:ending.cause==='Nuclear blast'?4:.84),alive,seed,boss})
+      }
+      return
+    }
+    phase=timeOfDay(start,t)
+    pain=max(0,pain-1.9*dt);invulnerable-=dt;cool-=dt;hunger-=dt
+    if(hunger<=0&&p.hp>0&&p.hp<100)p.hp=min(100,p.hp+dt*.6)
+    motion(dt,input)
+    collect()
+    if(input.swing)swing()
+    if(attack){
+      attack.age+=dt
+      const u=attack.age/attack.time
+      if(u>=(attack.toss?.14:.44)&&!attack.spent){strike(attack.toss);attack.spent=true}
+      const pose=attack.toss?u<.14?u*3.2:.45+(u-.14)*.58:u
+      hands.userData.animate(t,attack.toss?'throw':'attack',min(1,pose),p.speed)
+      if(u>=1)attack=null
+    }else hands.userData.animate(t,p.speed?'run':'idle',0,p.speed)
+    if(t>=eruption)erupt()
+    if(!p.grounded&&p.vy!==0&&battle.waves.some(w=>abs(dist(w,p)-w.r)<.78&&p.y-world.height(p.x,p.z)>.72))award('drum')
+    battle.update(dt,t)
+    if(boss.hp<=0&&p.hp>0)finish('Silverback defeated',true)
+    if(!nuked&&(alive<=20||t>=120)){
+      nuked=true
+      deadline=min(deadline,t+60)
+      audio.fx('alarm')
+      hud.radio('Way too violent for the video. We’re out! Also… we launched a nuke. GOOD LUCK!',7)
+    }
+    if(alive<=20)award('last')
+    const left=deadline-t
+    if(left<=0)finish('Nuclear blast')
+    if(left<=10&&Math.ceil(left)<Math.ceil(left+dt))audio.fx('tick')
+    if(Math.floor(t/2)>Math.floor((t-dt)/2))audio.fx('wave',swimming||p.boat?1:.28)
+    if(daylight>.48&&random()<dt*.12)audio.fx('birds')
+    daylight=engine.environment(dt,t,phase,p.lit)
+    if(daylight<.3&&p.lit)award('night')
+    if(daylight<.3&&!nightTip&&!p.lit){nightTip=true;notice('After dark • Light a torch to see farther')}
+    if(left<=7)engine.finale(camera,p,left)
+    objectives()
+    hud.update({world,battle,t,phase,left,nuked,alive,pain,objective,alert,contact,canLaunch:canLaunch(),daylight,cool})
+    engine.draw()
+  }
+  return {tick,interact,p,make,get ending(){return !!ending}}
+}

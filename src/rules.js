@@ -1,0 +1,58 @@
+export const weapons={
+  rock:{damage:10,time:.48,range:2.55,wood:1},
+  axe:{damage:23,time:.44,range:3.1,wood:3},
+  spear:{damage:28,time:.58,range:4.7,wood:1},
+  sword:{damage:39,time:.43,range:3.25,wood:1}
+}
+export const recipes={
+  torch:[1,0,'Carry fire in your free hand'],
+  axe:[2,1,'Chop trees three times faster'],
+  spear:[3,2,'Throw it and it flies back'],
+  sword:[4,5,'Highest melee damage'],
+  boat:[20,5,'Launch in coastal water to escape']
+}
+export const charms={
+  fury:['Primal fury','40% more weapon damage'],
+  shell:['Turtle shell','30% less damage taken'],
+  wind:['Tailwind','25% faster movement and sailing'],
+  leech:['Blood moon','Heal 4 HP per hit']
+}
+export const awards={
+  timber:['Timber!','Fell a tree with a rock.'],
+  loot:['Finders keepers','Open a legendary chest.'],
+  night:['Scared of the dark','Light your torch at night.'],
+  bite:['Snack break','Eat wild food to recover health.'],
+  drum:['On the beat','Jump over a shockwave.'],
+  spear:['Return to sender','Hit a silverback with a thrown spear.'],
+  shark:['Bigger boat','Defeat a shark.'],
+  last:['Final cut','Make the last 20 contestants.'],
+  boom:['Wrong kind of viral','Stay for the nuclear finale.'],
+  escape:['Nope','Escape the island by boat.'],
+  clutch:['Photo finish','Escape with five seconds or less.'],
+  solo:['Built different','Deal 1,000 damage to the silverback.'],
+  king:['One man was enough','Defeat the silverback.']
+}
+export function craft(p,kind){
+  const cost=recipes[kind]
+  if(!cost||p.owned.includes(kind)||p.wood<cost[0]||p.stone<cost[1])return false
+  p.wood-=cost[0];p.stone-=cost[1]
+  p.owned.push(kind)
+  if(kind==='torch')p.lit=true
+  if(weapons[kind])p.weapon=kind
+  return true
+}
+export const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
+export const dayTime=phase=>[Math.floor(phase*24),Math.floor(phase*1440)%60].map(v=>String(v).padStart(2,'0')).join(':')
+export function startPhase(){
+  // Every run crosses at least one twilight, and most start near golden hour.
+  const r=Math.random()
+  return r<.42?.23+Math.random()*.13:r<.82?.59+Math.random()*.13:Math.random()
+}
+export function timeOfDay(start,seconds){
+  return (start+seconds/144)%1
+}
+export function makePlayer(){
+  return {x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,hp:100,boat:false,
+    weapon:'rock',owned:['rock'],wood:0,stone:0,berries:0,lit:false,speed:0,
+    charms:[],damage:0,trees:0,chests:0,grounded:true}
+}
