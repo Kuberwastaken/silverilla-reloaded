@@ -369,7 +369,7 @@ export function createFinale(scene) {
     const a = 0.65 - t * 0.114
     camera.position.set(
       sin(a) * radius + shake * sin(63 * t),
-      54 + 26 * pull + shake * cos(55 * t),
+      77 + 41 * pull + shake * cos(55 * t),
       cos(a) * radius + 11
     )
     camera.fov = 46 + 6 * pull

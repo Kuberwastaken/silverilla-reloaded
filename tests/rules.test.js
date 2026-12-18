@@ -4,14 +4,14 @@ import { clearChannel, craft, recipes, timeOfDay, makePlayer, dayTime, warning }
 test('an empty backpack cannot craft, each purchase charges once', () => {
   const p = makePlayer()
   assert.equal(p.weapon, 'rock')
-  for (const [kind, [wood, stone,,iron=0]] of Object.entries(recipes)) {
+  for (const [kind, [wood, stone, , iron = 0]] of Object.entries(recipes)) {
     assert.equal(craft(p, kind), false)
-    p.iron=iron
+    p.iron = iron
     p.wood = wood
     p.stone = stone
     assert.equal(craft(p, kind), true)
     assert.equal(p.wood + p.stone, 0)
-    p.iron=iron
+    p.iron = iron
     p.wood = wood
     p.stone = stone
     assert.equal(craft(p, kind), false)

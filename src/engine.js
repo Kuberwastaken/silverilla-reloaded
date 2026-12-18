@@ -1,4 +1,4 @@
-import {fractures} from './fractures.js'
+import { fractures } from './fractures.js'
 import * as T from 'three'
 import { createWorld } from './world.js'
 import { createCombat } from './combat.js'
@@ -106,7 +106,7 @@ export function createEngine(canvas, settings) {
       frameCount = measured = 0
     }
   }
-  const cracks=fractures(scene)
+  const cracks = fractures(scene)
   const fx = effects(scene),
     finale = createFinale(scene)
   let world,
@@ -118,7 +118,8 @@ export function createEngine(canvas, settings) {
   const center = new T.Vector3()
   function level(next, force = false) {
     battle?.dispose()
-    fx.clear();cracks.clear()
+    fx.clear()
+    cracks.clear()
     finale.clear()
     boat.visible = false
     if (!world || next !== seed || force) {
@@ -229,16 +230,18 @@ export function createEngine(canvas, settings) {
     const floor = world.height(center.x, center.z) + jump * 0.29
     const high = mix(4.65, 9.3, wide) + aerial * 34
     // Keep the camera and the segment to the subject above the new ridges.
-    let py=floor+high
-    for(let d=radius;d>radius*.18;d-=1.6){
-      const terrain=world.height(center.x+x*d,center.z+z*d)+2.65
-      const eye=center.y+4.1
-      py=max(py,eye+(terrain-eye)*radius/d)
+    let py = floor + high
+    for (let d = radius; d > radius * 0.18; d -= 1.6) {
+      const terrain = world.height(center.x + x * d, center.z + z * d) + 2.65
+      const eye = center.y + 4.1
+      py = max(py, eye + ((terrain - eye) * radius) / d)
     }
-    const safe=world.height(center.x+x*radius,center.z+z*radius)+2.1
+    const safe = world.height(center.x + x * radius, center.z + z * radius) + 2.1
     camera.position.set(
       center.x + x * radius,
-      elapsed===dt?py:max(safe,mix(camera.position.y,py,1-Math.exp(-dt*(py>camera.position.y?8:3)))),
+      elapsed === dt
+        ? py
+        : max(safe, mix(camera.position.y, py, 1 - Math.exp(-dt * (py > camera.position.y ? 8 : 3)))),
       center.z + z * radius
     )
     const fov = portrait ? 68 : 52 + wide * 4
@@ -255,37 +258,40 @@ export function createEngine(canvas, settings) {
     camera.lookAt(focus)
     environment(dt, elapsed, 0.676 + 0.028 * sin(elapsed * 0.12) - 0.14 * aerial, false, true)
     world.clearSight(camera.position, b)
-    scene.fog.density-=.0014*aerial
+    scene.fog.density -= 0.0014 * aerial
     draw(false)
   }
-  function briefing(dt,shot,t){
-    orbit+=dt*.45
-    battle.update(dt*.45,orbit)
-    const b=battle.boss,v=world.volcano,spawn=world.spawn
-    camera.fov=58
+  let shotAngle = 0
+  function briefing(dt, shot, t) {
+    orbit += dt * 0.45
+    battle.update(dt * 0.45, orbit)
+    const b = battle.boss,
+      v = world.volcano
+    camera.fov = 58
     camera.updateProjectionMatrix()
-    if(shot===0){
-      const angle=t*.11-.56
-      camera.position.set(sin(angle)*185,106-t*5,cos(angle)*185)
-      camera.lookAt(v.x,18,0)
-    }else if(shot===1){
-      const angle=b.yaw+.39-t*.13
-      camera.position.set(b.x+sin(angle)*17,b.y+3.7,b.z+cos(angle)*17)
-      camera.position.y=max(camera.position.y,world.height(camera.position.x,camera.position.z)+2)
-      camera.lookAt(b.x,b.y+3.25,b.z)
-    }else{
-      const angle=.82-.08*min(4,t)
-      camera.position.set(v.x+sin(angle)*85,v.y+26,v.z+cos(angle)*83)
-      camera.lookAt(v.x,v.y*.72,v.z)
+    if (shot === 0) {
+      const angle = t * 0.11 - 0.56
+      camera.position.set(sin(angle) * 185, 106 - t * 5, cos(angle) * 185)
+      camera.lookAt(v.x, 18, 0)
+    } else if (shot === 1) {
+      if (t <= dt) shotAngle = b.yaw
+      const angle = shotAngle + 0.39 - t * 0.13
+      camera.position.set(b.x + sin(angle) * 17, b.y + 3.7, b.z + cos(angle) * 17)
+      camera.position.y = max(camera.position.y, world.height(camera.position.x, camera.position.z) + 2)
+      camera.lookAt(b.x, b.y + 3.25, b.z)
+    } else {
+      const angle = 0.82 - 0.08 * min(4, t)
+      camera.position.set(v.x + sin(angle) * 85, v.y + 26, v.z + cos(angle) * 83)
+      camera.lookAt(v.x, v.y * 0.72, v.z)
     }
-    elapsed+=dt
-    environment(dt,elapsed,shot===2?.714:.37,false,true)
-    scene.fog.density=shot===1?.005:.00245
-    if(shot===1)world.clearSight(camera.position,b)
-    const clouds=scene.getObjectByName('Clouds')
-    if(clouds)clouds.visible=shot===1
+    elapsed += dt
+    environment(dt, elapsed, shot === 2 ? 0.714 : 0.37, false, true)
+    scene.fog.density = shot === 1 ? 0.005 : 0.00245
+    if (shot === 1) world.clearSight(camera.position, b)
+    const clouds = scene.getObjectByName('Clouds')
+    if (clouds) clouds.visible = shot === 1
     draw(false)
-    if(clouds)clouds.visible=true
+    if (clouds) clouds.visible = true
   }
   return {
     briefing,

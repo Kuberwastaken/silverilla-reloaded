@@ -52,28 +52,34 @@
       <div class="cameraLabel"><i></i> REC &nbsp; ● &nbsp; ISLAND <span id="introSeed"></span></div>
       <button data-go="skip" class="skip">Skip intro »</button>
       <div class="dialogue">
-        <img id="portrait" src="/mc.png" alt="MrBeast">
-        <div><strong>MRBEAST</strong><div id="speech"></div></div>
+        <img id="portrait" src="/mc.png" alt="MrBeast" />
+        <div>
+          <strong>MRBEAST</strong>
+          <div id="speech"></div>
+        </div>
         <button data-go="advance">Next ▸</button>
       </div>
     </section>
     <section id="hud">
-      <div id="vignette"></div><div id="voices"></div>
+      <div id="vignette"></div>
+      <div id="voices"></div>
       <div id="hurt"></div>
       <div class="topLeft">
         <div class="pill hp">
           <b data-icon="heart"></b><strong id="health">100</strong>
           <div class="bar"><div id="hpFill"></div></div>
         </div>
-        <div class="pill" id="resources"><b id="ironIcon" hidden></b><span id="iron" hidden>0</span>
-          <b data-icon="wood"></b><span id="wood">0</span><b data-icon="rock"></b><span id="stone">0</span
-          ><b data-icon="berry"></b><span id="berries">0</span>
+        <div class="pill" id="resources">
+          <b id="ironIcon" hidden></b><span id="iron" hidden>0</span> <b data-icon="wood"></b
+          ><span id="wood">0</span><b data-icon="rock"></b><span id="stone">0</span><b data-icon="berry"></b
+          ><span id="berries">0</span>
         </div>
       </div>
       <div id="boss">
         <b id="bossFace"></b>
         <div><span id="bossTitle">SILVERBACK</span> <span id="bossHp"></span></div>
-        <div class="bar"><div id="bossFill"></div></div><div id="rageFill"></div>
+        <div class="bar"><div id="bossFill"></div></div>
+        <div id="rageFill"></div>
       </div>
       <div class="tools">
         <div class="pill"><b data-icon="man"></b><span id="alive">100</span></div>
@@ -90,8 +96,11 @@
         <canvas id="map" width="282" height="282"></canvas><span>N</span>
         <div id="sunTime"></div>
       </div>
-      <div id="dashGauge"><i id="dashFill"></i></div><div id="belt"></div>
-      <div id="keys"><kbd>E</kbd> Inventory &nbsp; <kbd>C</kbd> Dash &nbsp; <kbd>Q</kbd> Heal &nbsp; <kbd>Esc</kbd> Pause</div>
+      <div id="dashGauge"><i id="dashFill"></i></div>
+      <div id="belt"></div>
+      <div id="keys">
+        <kbd>E</kbd> Inventory &nbsp; <kbd>C</kbd> Dash &nbsp; <kbd>Q</kbd> Heal &nbsp; <kbd>Esc</kbd> Pause
+      </div>
       <div id="radio">
         <img src="/mc.png" alt="" />
         <div>
@@ -101,7 +110,8 @@
       </div>
       <div id="touch">
         <div id="stick"></div>
-        <button id="dash" data-press="dash" aria-label="Dash"><b data-icon="dash"></b></button><button data-press="attack" aria-label="Attack"><b data-icon="sword"></b></button>
+        <button id="dash" data-press="dash" aria-label="Dash"><b data-icon="dash"></b></button
+        ><button data-press="attack" aria-label="Attack"><b data-icon="sword"></b></button>
         <button data-press="jump" aria-label="Jump"><b data-icon="jump"></b></button>
         <button data-go="craft" aria-label="Craft"><b data-icon="hammer"></b></button>
         <button data-press="heal" aria-label="Heal"><b data-icon="berry"></b></button>
@@ -120,7 +130,8 @@
       <div class="panel" role="dialog" aria-modal="true" aria-labelledby="title"></div>
     </section>
     <section id="loading">
-      <div class="mark" aria-label="Silverilla Reloaded"></div><div id="bunch"><i class="banana"></i><i class="banana"></i><i class="banana"></i></div>
+      <div class="mark" aria-label="Silverilla Reloaded"></div>
+      <div id="bunch"><i class="banana"></i><i class="banana"></i><i class="banana"></i></div>
       <small>Raising the island…</small>
     </section>
     <script type="module" src="/src/main.js"></script>

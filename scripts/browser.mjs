@@ -24,11 +24,11 @@ async function offline(mobile = false) {
   page.setDefaultTimeout(12000)
   // Instrument the offline build from the test so an undecodable or missing
   // recording bank fails the test even on a silent headless device.
-  await page.addInitScript(()=>{
-    const decode=AudioContext.prototype.decodeAudioData
-    AudioContext.prototype.decodeAudioData=async function(bytes,...args){
-      const decoded=await decode.call(this,bytes,...args)
-      window.sampleLength=decoded.duration
+  await page.addInitScript(() => {
+    const decode = AudioContext.prototype.decodeAudioData
+    AudioContext.prototype.decodeAudioData = async function (bytes, ...args) {
+      const decoded = await decode.call(this, bytes, ...args)
+      window.sampleLength = decoded.duration
       return decoded
     }
   })
@@ -51,22 +51,31 @@ try {
   await desktop.click(button('back'))
   await desktop.click(button('play'))
   await desktop.waitForSelector('#intro')
-  await desktop.waitForFunction(()=>window.sampleLength>59)
-  await desktop.waitForFunction(()=>document.querySelector('#speech').textContent.includes('ONE SILVERBACK GORILLA'))
+  await desktop.waitForFunction(() => window.sampleLength > 59)
+  await desktop.waitForFunction(() =>
+    document.querySelector('#speech').textContent.includes('ONE SILVERBACK GORILLA')
+  )
   await desktop.click(button('advance'))
   await desktop.click(button('advance'))
-  await desktop.waitForFunction(()=>document.querySelector('#portrait').getAttribute('src').startsWith('data:image') && document.querySelector('#speech').textContent.endsWith('contestants!'))
+  await desktop.waitForFunction(
+    () =>
+      document.querySelector('#portrait').dataset.expression === 'tongue' &&
+      document.querySelector('#portrait').naturalWidth === 512 &&
+      document.querySelector('#speech').textContent.endsWith('contestants!')
+  )
   await desktop.click(button('advance'))
   await desktop.waitForSelector('#belt .socket')
   assert.equal(await desktop.textContent('#health'), '100')
   await desktop.keyboard.press('f')
-  await desktop.waitForFunction(() => ['#wood','#stone'].some(k=>Number(document.querySelector(k).textContent)>0))
+  await desktop.waitForFunction(() =>
+    ['#wood', '#stone'].some((k) => Number(document.querySelector(k).textContent) > 0)
+  )
   await desktop.keyboard.press('e')
   await desktop.waitForSelector('[data-sheet=craft]')
-  assert.equal(await desktop.locator('.option').count(),9)
-  assert.equal(await desktop.locator('.packGrid .socket').count(),20)
+  assert.equal(await desktop.locator('.option').count(), 9)
+  assert.equal(await desktop.locator('.packGrid .socket').count(), 20)
   await desktop.click('[data-item=ironSword]')
-  assert.match(await desktop.textContent('.needs'),/Iron 0\/3/)
+  assert.match(await desktop.textContent('.needs'), /Iron 0\/3/)
   assert.ok(await desktop.isDisabled('[data-go=make]'))
   await desktop.keyboard.press('e')
   await desktop.waitForSelector('body[data-mode=play]')
@@ -94,7 +103,7 @@ try {
   await mobile.waitForFunction(() => Number(document.querySelector('#wood').textContent) >= 1)
   await dispatch('touchEnd', [])
   await mobile.tap(button('craft'))
-  assert.ok(await mobile.locator('.packGrid [aria-label=Wood] strong').innerText()!=='0')
+  assert.ok((await mobile.locator('.packGrid [aria-label=Wood] strong').innerText()) !== '0')
   await mobile.tap('[data-item=torch]')
   await mobile.tap('[data-go=make]')
   await mobile.tap(button('resume'))

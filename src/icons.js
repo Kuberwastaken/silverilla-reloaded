@@ -1,4 +1,4 @@
-import {sprite} from './sprites.js'
+import { sprite } from './sprites.js'
 import { lettering } from './lettering.js'
 // Pixel silhouettes on a shared 16-unit grid.
 const paths = {
@@ -32,6 +32,8 @@ const paths = {
 export const icon = (name) =>
   `<svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" fill-rule="evenodd"><path d="${paths[name]}"/></svg>`
 export function decorate() {
-  document.querySelectorAll('[data-icon]').forEach((b) => (b.innerHTML = sprite(b.dataset.icon)||icon(b.dataset.icon)))
+  document
+    .querySelectorAll('[data-icon]')
+    .forEach((b) => (b.innerHTML = sprite(b.dataset.icon) || icon(b.dataset.icon)))
   lettering()
 }

@@ -325,8 +325,8 @@ function paint(source) {
 }
 const atlas = Object.fromEntries(Object.entries(art).map(([key, value]) => [key, paint(value)]))
 export const sprite = (kind) => atlas[kind] || ''
-Object.assign(atlas,{
-  iron:paint(`
+Object.assign(atlas, {
+  iron: paint(`
 .....ooooooo
 ....oqwwppppn
 ...opqqqqppomn
@@ -334,7 +334,7 @@ Object.assign(atlas,{
 .nmmmmmmmmmcbm
 occccccccccbbb
 .bbbbbbbbbbb`),
-  bow:paint(`
+  bow: paint(`
 ......oc
 .....nooccc
 .....kb..bnmc
@@ -352,7 +352,7 @@ occccccccccbbb
 .....kbnnnb
 .....nmc
 ......oc`),
-  pickaxe:paint(`
+  pickaxe: paint(`
 ....fedd
 .......edf
 ........edg
@@ -367,7 +367,7 @@ occccccccccbbb
 ..mcb
 .mcb
 .cb`),
-  hand:paint(`
+  hand: paint(`
 ...nnoonnnoon
 ..onnmnnnncnmc
 .onmnnmnmmcmcc
@@ -379,29 +379,68 @@ occccccccccbbb
 ..bmmcccbb
 ..ommmnnmm
 ..baaaaabb`),
-  stone:paint(`
+  stone: paint(`
 .....eeeff
 ...edfeegfg
 ..effghfffgg
 .dffgghiigghh
 .ghhiigggiii
-..hiiiiiiii`)
+..hiiiiiiii`),
 })
-function recolor(key,map){
- return paint(art[key].replace(/[a-zA-Z]/g,k=>map[k]||k))
+function recolor(key, map) {
+  return paint(art[key].replace(/[a-zA-Z]/g, (k) => map[k] || k))
 }
-atlas.woodSword=recolor('sword',{d:'m',e:'n',f:'m',g:'c',w:'o',h:'b',i:'a',D:'c',C:'b',B:'a',E:'p',Y:'c',y:'m'})
-atlas.stoneSword=recolor('sword',{d:'f',e:'g',f:'h',w:'d',o:'g',Y:'e',y:'g',D:'g',C:'h',B:'i',E:'e'})
-atlas.ironSword=atlas.sword
-for(const kind of ['Bow','Sword','Axe']){
- const src=atlas[kind.toLowerCase()]
- atlas['enchanted'+kind]=src.replace(/fill="#(\w{6})"/g,(_,hex)=>{
-   const rgb=parseInt(hex,16)
-   return 'fill="#'+(hex==='151326'?'301345':(rgb>>16)>200?'90fff8':(rgb>>16)>127?'c56bff':(rgb>>16)>75?'803be7':'472197')+'"'
- })
+atlas.woodSword = recolor('sword', {
+  d: 'm',
+  e: 'n',
+  f: 'm',
+  g: 'c',
+  w: 'o',
+  h: 'b',
+  i: 'a',
+  D: 'c',
+  C: 'b',
+  B: 'a',
+  E: 'p',
+  Y: 'c',
+  y: 'm',
+})
+atlas.stoneSword = recolor('sword', {
+  d: 'f',
+  e: 'g',
+  f: 'h',
+  w: 'd',
+  o: 'g',
+  Y: 'e',
+  y: 'g',
+  D: 'g',
+  C: 'h',
+  B: 'i',
+  E: 'e',
+})
+atlas.ironSword = atlas.sword
+for (const kind of ['Bow', 'Sword', 'Axe']) {
+  const src = atlas[kind.toLowerCase()]
+  atlas['enchanted' + kind] = src.replace(/fill="#(\w{6})"/g, (_, hex) => {
+    const rgb = parseInt(hex, 16)
+    return (
+      'fill="#' +
+      (hex === '151326'
+        ? '301345'
+        : rgb >> 16 > 200
+          ? '90fff8'
+          : rgb >> 16 > 127
+            ? 'c56bff'
+            : rgb >> 16 > 75
+              ? '803be7'
+              : '472197') +
+      '"'
+    )
+  })
 }
-atlas.berries=atlas.berry
-atlas.book=paint(`
+atlas.berries = atlas.berry
+atlas.book = paint(
+  `
 .ooppp.....pppoo.
 .oppppo...oppppo.
 mppqqqpobo pqqqppm
@@ -413,8 +452,9 @@ mpqmnnppbppnnmqpm
 mopppppobopppppom
 mnnnnppnbnppnnnnm
 .bbbbmmmmmmmmbbb.
-....bbbmbmbbb....`.replace(' ',''))
-atlas.cup=paint(`
+....bbbmbmbbb....`.replace(' ', '')
+)
+atlas.cup = paint(`
 ...XXXXXXXXXXX...
 ...YvvvvvvvYYy...
 .yyYvYYYYYYYynyy.
@@ -430,7 +470,7 @@ yY.YvYYYvYYYyn.Yy
 ....occcccccn....
 ....cnYYYyync....
 ...cbbbbbbbbbc...`)
-atlas.play=paint(`
+atlas.play = paint(`
 kk
 kggk
 kffgjk

@@ -1,5 +1,5 @@
-import {belt} from './inventory.js'
-import {Vector3} from 'three'
+import { belt } from './inventory.js'
+import { Vector3 } from 'three'
 import { sprite } from './sprites.js'
 import { escapeRadius, clock, dayTime, weapons } from './rules.js'
 import './hud.css'
@@ -22,11 +22,11 @@ const colors = {
   lava: '#ff5825',
   basalt: '#574859',
 }
-const rarity = { mythic:'#ff384f',common: '#ffca41', rare: '#45f7ff', legendary: '#ff57fb' }
+const rarity = { mythic: '#ff384f', common: '#ffca41', rare: '#45f7ff', legendary: '#ff57fb' }
 function makeMap(world) {
   const base = document.createElement('canvas')
   const ctx = $('map').getContext('2d')
-  base.width = base.height = (2*escapeRadius)
+  base.width = base.height = 2 * escapeRadius
   const b = base.getContext('2d')
   for (let z = -escapeRadius; z < escapeRadius; z++)
     for (let x = -escapeRadius; x < escapeRadius; x++) {
@@ -51,21 +51,24 @@ function makeMap(world) {
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.drawImage(base, 0, 0, 282, 282)
     ctx.translate(141, 141)
-    ctx.scale(141/escapeRadius,141/escapeRadius)
+    ctx.scale(141 / escapeRadius, 141 / escapeRadius)
     function dot(o, r, color) {
       ctx.fillStyle = '#101322'
       ctx.fillRect(o.x - r - 1, o.z - r - 1, r * 2 + 2, r * 2 + 2)
       ctx.fillStyle = color
       ctx.fillRect(o.x - r, o.z - r, r * 2, r * 2)
     }
-    for (const c of chests) if (!c.removed) dot(c,c.rarity==='mythic'?6:3.1,rarity[c.rarity])
+    for (const c of chests) if (!c.removed) dot(c, c.rarity === 'mythic' ? 6 : 3.1, rarity[c.rarity])
     ctx.fillStyle = '#fffce2'
     for (const h of battle.humans) if (h.hp > 0) ctx.fillRect(h.x - 1.4, h.z - 1.4, 2.8, 2.8)
     for (const s of battle.sharks) if (s.hp > 0) dot(s, 2.25, '#ff830a')
     const boss = battle.boss
-    for(const w of battle.waves){
-      ctx.strokeStyle='#ffb72e';ctx.lineWidth=2.2
-      ctx.beginPath();ctx.arc(w.x,w.z,w.r,0,2*Math.PI);ctx.stroke()
+    for (const w of battle.waves) {
+      ctx.strokeStyle = '#ffb72e'
+      ctx.lineWidth = 2.2
+      ctx.beginPath()
+      ctx.arc(w.x, w.z, w.r, 0, 2 * Math.PI)
+      ctx.stroke()
     }
     if (boss.hp > 0) {
       ctx.fillStyle = '#ff39277e'
@@ -99,7 +102,7 @@ export function createHud(p) {
   const handIcons = ['wood', 'rock', 'berry', 'heart', 'man']
   for (const key of handIcons) document.querySelector('#hud [data-icon=' + key + ']').innerHTML = sprite(key)
   $('hud').classList.remove('vanish')
-  $('ironIcon').innerHTML=sprite('iron')
+  $('ironIcon').innerHTML = sprite('iron')
   $('bossFace').innerHTML = sprite('gorilla')
   $('notices').replaceChildren()
   $('radio').hidden = true
@@ -116,10 +119,10 @@ export function createHud(p) {
   }
   function animate(text, kind) {
     const node = document.createElement('span')
-    if(kind==='gain'){
-      const existing=$('numbers').querySelectorAll('.gain')
-      existing.forEach((other,i)=>other.style.translate='0 -'+(existing.length-i)*1.18+'em')
-      if(existing.length>2)existing[0].remove()
+    if (kind === 'gain') {
+      const existing = $('numbers').querySelectorAll('.gain')
+      existing.forEach((other, i) => (other.style.translate = '0 -' + (existing.length - i) * 1.18 + 'em'))
+      if (existing.length > 2) existing[0].remove()
     }
     node.className = kind
     node.textContent = text
@@ -137,37 +140,42 @@ export function createHud(p) {
       260
     )
   }
-  const point=new Vector3()
-  const bubbles=Array.from({length:3},()=>{
-    const el=document.createElement('div')
-    el.className='callout'
-    el.hidden=true
+  const point = new Vector3()
+  const bubbles = Array.from({ length: 3 }, () => {
+    const el = document.createElement('div')
+    el.className = 'callout'
+    el.hidden = true
     return el
   })
   $('voices').replaceChildren(...bubbles)
-  function speech(camera,battle,world,t){
+  function speech(camera, battle, world, t) {
     camera.updateMatrixWorld()
-    let count=0
-    for(const h of battle.humans){
-      if(h.hp<=0 || !h.shout || h.shoutUntil<t)continue
-      const d=Math.hypot(h.x-p.x,h.z-p.z)
-      if(d>25)continue
-      point.set(h.x,h.y+2.35,h.z).project(camera)
-      if(point.z>1||point.z<0||Math.abs(point.x)>.82||point.y>.57||point.y<-.44)continue
-      let visible=true
-      for(let k=.12;k<1;k+=.13)if(world.height(p.x+(h.x-p.x)*k,p.z+(h.z-p.z)*k)>p.y+1.6+(h.y+.5-p.y)*k){visible=false;break}
-      if(!visible)continue
-      const el=bubbles[count++]
-      el.hidden=false
-      el.style.left=(50+50*point.x)+'%'
-      el.style.top=(50-50*point.y)+'%'
-      if(el.dataset.msg!==h.name+h.shout){
-        el.dataset.msg=h.name+h.shout
-        el.innerHTML='<span>'+h.name+' · '+h.personality+'</span>'+h.shout
+    let count = 0
+    for (const h of battle.humans) {
+      if (h.hp <= 0 || !h.shout || h.shoutUntil < t) continue
+      const d = Math.hypot(h.x - p.x, h.z - p.z)
+      if (d > 25) continue
+      point.set(h.x, h.y + 2.35, h.z).project(camera)
+      if (point.z > 1 || point.z < 0 || Math.abs(point.x) > 0.82 || point.y > 0.57 || point.y < -0.44)
+        continue
+      let visible = true
+      for (let k = 0.12; k < 1; k += 0.13)
+        if (world.height(p.x + (h.x - p.x) * k, p.z + (h.z - p.z) * k) > p.y + 1.6 + (h.y + 0.5 - p.y) * k) {
+          visible = false
+          break
+        }
+      if (!visible) continue
+      const el = bubbles[count++]
+      el.hidden = false
+      el.style.left = 50 + 50 * point.x + '%'
+      el.style.top = 50 - 50 * point.y + '%'
+      if (el.dataset.msg !== h.name + h.shout) {
+        el.dataset.msg = h.name + h.shout
+        el.innerHTML = '<span>' + h.name + ' · ' + h.personality + '</span>' + h.shout
       }
-      if(count===bubbles.length)break
+      if (count === bubbles.length) break
     }
-    for(let i=count;i<bubbles.length;i++)bubbles[i].hidden=true
+    for (let i = count; i < bubbles.length; i++) bubbles[i].hidden = true
   }
   function update({
     camera,
@@ -187,13 +195,13 @@ export function createHud(p) {
     cool,
   }) {
     now = t
-    speech(camera,battle,world,t)
-    const boss=battle.boss
-    $('boss').classList.toggle('enraged',!!boss.raging)
-    $('rageFill').style.width=(100*boss.rage)+'%'
-    set('bossTitle',boss.raging?'RAGE  '+Math.ceil(boss.rageLeft)+'s':'SILVERBACK')
-    $('dashFill').style.transform='scaleX('+Math.max(0,1-(p.dashCool||0)/1.45)+')'
-    $('dash').classList.toggle('charging',p.dashCool>0)
+    speech(camera, battle, world, t)
+    const boss = battle.boss
+    $('boss').classList.toggle('enraged', !!boss.raging)
+    $('rageFill').style.width = 100 * boss.rage + '%'
+    set('bossTitle', boss.raging ? 'RAGE  ' + Math.ceil(boss.rageLeft) + 's' : 'SILVERBACK')
+    $('dashFill').style.transform = 'scaleX(' + Math.max(0, 1 - (p.dashCool || 0) / 1.45) + ')'
+    $('dash').classList.toggle('charging', p.dashCool > 0)
     const touch = document.body.classList.contains('mobile')
     if (t >= until) $('radio').hidden = true
     else if (talkFrame !== Math.floor(t * 7)) {
@@ -213,7 +221,7 @@ export function createHud(p) {
     $('time').classList.toggle('danger', nuked)
     set('alert', alert)
     set('sunTime', (daylight > 0.42 ? '☀ ' : '☾ ') + dayTime(phase))
-    for (const k of ['wood', 'stone', 'iron','berries']) set(k, p[k])
+    for (const k of ['wood', 'stone', 'iron', 'berries']) set(k, p[k])
     let hint = '',
       label = 'USE',
       enable = false,
@@ -226,31 +234,37 @@ export function createHud(p) {
       if (contact.kind === 'tree') {
         hint = touch ? 'Hold attack to chop' : 'Hold LMB to chop'
         if (contact.cut) hint = ''
-      }else if(contact.kind==='ore'){
-        hint=p.weapon==='pickaxe'?(contact.cut?'':'Strike to mine iron'):'Iron ore • Equip a pickaxe'
-        tint='#ffc873'
+      } else if (contact.kind === 'ore') {
+        hint =
+          p.weapon === 'pickaxe' ? (contact.cut ? '' : 'Strike to mine iron') : 'Iron ore • Equip a pickaxe'
+        tint = '#ffc873'
       } else {
         const chest = contact.kind === 'chest'
-        hint = chest ? 'Open ' + contact.rarity + ' chest' + (contact.cut?'':'  •  Attack to break') : 'Pick up ' + contact.kind
+        hint = chest
+          ? 'Open ' + contact.rarity + ' chest' + (contact.cut ? '' : '  •  Attack to break')
+          : 'Pick up ' + contact.kind
         enable = true
         label = chest ? 'OPEN' : 'TAKE'
-        if (chest){tint = rarity[contact.rarity];if(contact.cut&&cool>0)hint=''}
+        if (chest) {
+          tint = rarity[contact.rarity]
+          if (contact.cut && cool > 0) hint = ''
+        }
       }
     }
-    if (hint&&!touch && enable) hint = '[F]  ' + hint
+    if (hint && !touch && enable) hint = '[F]  ' + hint
     set('prompt', hint)
     $('prompt').style.color = tint
     use.textContent = label
     show(use, enable)
     show(toss, p.weapon === 'spear')
-    const key = [p.owned,p.weapon,p.lit,p.wood,p.stone,p.iron,p.berries].join('/')
-    if(key!==lastBelt){
-      lastBelt=key
-      $('belt').innerHTML=belt(p)
-      const occupied=$('belt').querySelectorAll('.socket:not(.empty)').length
-      $('belt').style.setProperty('--count',touch?occupied:$('belt').childElementCount)
-      $('belt').classList.toggle('crowded',occupied>7)
-      $('iron').hidden=$('ironIcon').hidden=!p.iron
+    const key = [p.owned, p.weapon, p.lit, p.wood, p.stone, p.iron, p.berries].join('/')
+    if (key !== lastBelt) {
+      lastBelt = key
+      $('belt').innerHTML = belt(p)
+      const occupied = $('belt').querySelectorAll('.socket:not(.empty)').length
+      $('belt').style.setProperty('--count', touch ? occupied : $('belt').childElementCount)
+      $('belt').classList.toggle('crowded', occupied > 7)
+      $('iron').hidden = $('ironIcon').hidden = !p.iron
     }
     $('belt').style.setProperty('--progress', Math.min(1, Math.max(0, cool / weapons[p.weapon].time)))
     radar(p, battle, t)

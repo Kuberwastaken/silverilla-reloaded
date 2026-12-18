@@ -1,35 +1,69 @@
-export const escapeRadius=181
-const arm=(damage,time,range,wood=1,bow=false)=>({damage,time,range,wood,bow})
+export const escapeRadius = 181
+const arm = (damage, time, range, wood = 1, bow = false) => ({ damage, time, range, wood, bow })
 export const weapons = {
-  hand:arm(5,.33,2.4,.65), rock:arm(10,.48,2.55), axe:arm(27,.43,3.1,3),
-  spear:arm(29,.54,4.7), pickaxe:arm(23,.48,3), bow:arm(34,.76,120,0,true),
-  woodSword:arm(19,.38,3.1),stoneSword:arm(32,.4,3.28),ironSword:arm(45,.39,3.55),
-  enchantedSword:arm(62,.32,4.65),enchantedBow:arm(65,.59,150,0,true),enchantedAxe:arm(79,.53,4.1,6)
+  hand: arm(5, 0.33, 2.4, 0.65),
+  rock: arm(10, 0.48, 2.55),
+  axe: arm(27, 0.43, 3.1, 3),
+  spear: arm(29, 0.54, 4.7),
+  pickaxe: arm(23, 0.48, 3),
+  bow: arm(34, 0.76, 120, 0, true),
+  woodSword: arm(19, 0.38, 3.1),
+  stoneSword: arm(32, 0.4, 3.28),
+  ironSword: arm(45, 0.39, 3.55),
+  enchantedSword: arm(62, 0.32, 4.65),
+  enchantedBow: arm(65, 0.59, 150, 0, true),
+  enchantedAxe: arm(79, 0.53, 4.1, 6),
 }
-export const relics=['enchantedSword','enchantedBow','enchantedAxe']
-export const labels={hand:'Fists',rock:'Rock',wood:'Wood',stone:'Stone',iron:'Iron',berries:'Food',torch:'Torch',boat:'Boat',axe:'Axe',pickaxe:'Pickaxe',bow:'Bow',spear:'Spear',woodSword:'Wooden sword',stoneSword:'Stone sword',ironSword:'Iron sword',enchantedSword:'Emberblade',enchantedAxe:'Thunder axe',enchantedBow:'Spirit bow'}
+export const relics = ['enchantedSword', 'enchantedBow', 'enchantedAxe']
+export const labels = {
+  hand: 'Fists',
+  rock: 'Rock',
+  wood: 'Wood',
+  stone: 'Stone',
+  iron: 'Iron',
+  berries: 'Food',
+  torch: 'Torch',
+  boat: 'Boat',
+  axe: 'Axe',
+  pickaxe: 'Pickaxe',
+  bow: 'Bow',
+  spear: 'Spear',
+  woodSword: 'Wooden sword',
+  stoneSword: 'Stone sword',
+  ironSword: 'Iron sword',
+  enchantedSword: 'Emberblade',
+  enchantedAxe: 'Thunder axe',
+  enchantedBow: 'Spirit bow',
+}
 export const recipes = {
-  torch:[1,0,'Light the night with your free hand'],
-  axe:[2,1,'Fell a tree in two swings'],
-  pickaxe:[2,2,'Mine iron from orange-veined rocks'],
-  woodSword:[3,0,'Fast, light cuts • 19 damage'],
-  spear:[3,2,'Throw and recall • 50 damage'],
-  bow:[5,1,'Unlimited arrows • 34 damage'],
-  stoneSword:[2,3,'Close combat • 32 damage'],
-  ironSword:[2,0,'Heavy strikes • 45 damage',3],
-  boat:[20,5,'Launch at the ocean to escape']
+  torch: [1, 0, 'Light the night with your free hand'],
+  axe: [2, 1, 'Fell a tree in two swings'],
+  pickaxe: [2, 2, 'Mine iron from orange-veined rocks'],
+  woodSword: [3, 0, 'Fast, light cuts • 19 damage'],
+  spear: [3, 2, 'Throw and recall • 50 damage'],
+  bow: [5, 1, 'Unlimited arrows • 34 damage'],
+  stoneSword: [2, 3, 'Close combat • 32 damage'],
+  ironSword: [2, 0, 'Heavy strikes • 45 damage', 3],
+  boat: [20, 5, 'Launch at the ocean to escape'],
 }
-export function canMake(p,k){
- const c=recipes[k]
- return !!c&&Array.isArray(c)&&!p.owned.includes(k)&&p.wood>=c[0]&&p.stone>=c[1]&&p.iron>=(c[3]||0)
+export function canMake(p, k) {
+  const c = recipes[k]
+  return (
+    !!c &&
+    Array.isArray(c) &&
+    !p.owned.includes(k) &&
+    p.wood >= c[0] &&
+    p.stone >= c[1] &&
+    p.iron >= (c[3] || 0)
+  )
 }
-export function hotbar(p){
-  return ['hand','rock',...p.recent.slice(0,4)]
+export function hotbar(p) {
+  return ['hand', 'rock', ...p.recent.slice(0, 4)]
 }
-export function selectWeapon(p,k){
-  if(!p.owned.includes(k)||!weapons[k])return false
-  if(!hotbar(p).includes(k))p.recent=[k,...p.recent.filter(item=>item!==k)].slice(0,4)
-  p.weapon=k
+export function selectWeapon(p, k) {
+  if (!p.owned.includes(k) || !weapons[k]) return false
+  if (!hotbar(p).includes(k)) p.recent = [k, ...p.recent.filter((item) => item !== k)].slice(0, 4)
+  p.weapon = k
   return true
 }
 export const charms = {
@@ -56,20 +90,20 @@ export const awards = {
   flint: ['Rock beats gorilla', 'Land the killing blow with your starting rock.'],
   clutch: ['Photo finish', 'Escape with five seconds or less.'],
   solo: ['Built different', 'Deal 1,000 damage to the silverback.'],
-  smash:['No key required','Punch a chest apart with your bare hands.'],
-  miner:['Iron age','Mine your first vein of iron.'],
-  relic:['Worth the climb','Find a mythic weapon.'],
+  smash: ['No key required', 'Punch a chest apart with your bare hands.'],
+  miner: ['Iron age', 'Mine your first vein of iron.'],
+  relic: ['Worth the climb', 'Find a mythic weapon.'],
   king: ['One man was enough', 'Defeat the silverback.'],
 }
 export function craft(p, kind) {
   const cost = recipes[kind]
-  if (!canMake(p,kind)) return false
-  p.iron-=cost[3]||0
+  if (!canMake(p, kind)) return false
+  p.iron -= cost[3] || 0
   p.wood -= cost[0]
   p.stone -= cost[1]
   p.owned.push(kind)
   if (kind === 'torch') p.lit = true
-  if (weapons[kind]) selectWeapon(p,kind)
+  if (weapons[kind]) selectWeapon(p, kind)
   return true
 }
 export const clock = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')
@@ -96,7 +130,9 @@ export function makePlayer() {
     hp: 100,
     boat: false,
     weapon: 'rock',
-    owned: ['rock','hand'],recent:[],iron:0,
+    owned: ['rock', 'hand'],
+    recent: [],
+    iron: 0,
     wood: 0,
     stone: 0,
     berries: 0,

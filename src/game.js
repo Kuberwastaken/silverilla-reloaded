@@ -1,6 +1,20 @@
-import {runner} from './traversal.js'
+import { runner } from './traversal.js'
 import * as T from 'three'
-import {escapeRadius,hotbar,selectWeapon,relics,labels,weapons, charms, craft, startPhase, timeOfDay, makePlayer, clearChannel, warning } from './rules.js'
+import {
+  escapeRadius,
+  hotbar,
+  selectWeapon,
+  relics,
+  labels,
+  weapons,
+  charms,
+  craft,
+  startPhase,
+  timeOfDay,
+  makePlayer,
+  clearChannel,
+  warning,
+} from './rules.js'
 import { createHud } from './hud.js'
 import { randomStream } from './worldTexture.js'
 const { max, min, sin, cos, hypot, abs, random, PI } = Math
@@ -21,7 +35,8 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     daylight = 1,
     shake = 0,
     pain = 0
-  let yaw=0,pose,
+  let yaw = 0,
+    pose,
     regenDelay = 0,
     invulnerable = 0
   let contact,
@@ -35,7 +50,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     alert = '',
     bossFight = false,
     nightTip = false
-  let lastMineHint=-5
+  let lastMineHint = -5
   let ending,
     meleeHits = 0,
     tip
@@ -44,15 +59,16 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     p,
     {
       damage,
-      aid(amount,h){
-        if(p.hp<=0||ending)return
-        p.hp=min(100,p.hp+amount)
-        hud.heal();notice(h.name+' patched you up')
+      aid(amount, h) {
+        if (p.hp <= 0 || ending) return
+        p.hp = min(100, p.hp + amount)
+        hud.heal()
+        notice(h.name + ' patched you up')
       },
       fx: soundFx,
       kill(actor, source, sourceKind) {
         if (actor.kind === 'human') alive--
-        if (actor.kind === 'gorilla' && source === 'player' && p.weapon === 'rock' && sourceKind==='melee')
+        if (actor.kind === 'gorilla' && source === 'player' && p.weapon === 'rock' && sourceKind === 'melee')
           award('flint')
         if (actor.kind === 'shark' && source === 'player') award('shark')
       },
@@ -60,7 +76,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     force
   )
   const { boss, sharks } = battle
-  const movement=runner(p,world,boss,boat,camera,settings,audio,damage,finish)
+  const movement = runner(p, world, boss, boat, camera, settings, audio, damage, finish)
   hands.userData.reset()
   hands.userData.equip(p.weapon)
 
@@ -71,9 +87,13 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   const enchanted = (k) => p.charms.includes(k)
   function soundFx(type, x, y, z, hitPower, sourceKind) {
     let near = clamp(1 - hypot(x - p.x, z - p.z) / 68, 0, 1)
-    if(type==='rage'){near=max(.45,near);shake=max(shake,.55*near);notice('Silverback gorilla enraged!')}
-    if(type==='tremor')shake=max(shake,.37)
-    if(type==='roar')near=max(.13,near)
+    if (type === 'rage') {
+      near = max(0.45, near)
+      shake = max(shake, 0.55 * near)
+      notice('Silverback gorilla enraged!')
+    }
+    if (type === 'tremor') shake = max(shake, 0.37)
+    if (type === 'roar') near = max(0.13, near)
     if (type === 'slam') shake = max(shake, 0.32 * near)
     if (type === 'hit' && hitPower > 0) {
       hud.hit(hitPower)
@@ -122,7 +142,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   }
   function equip(weapon) {
     if (!weapons[weapon] || !has(weapon) || weapon === p.weapon) return
-    selectWeapon(p,weapon)
+    selectWeapon(p, weapon)
     hands.userData.equip(weapon)
     audio.fx('click')
     attack = null
@@ -152,11 +172,11 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     const obj = engine.apple(tree, p)
     drops.push(obj)
   }
-  function pickup(a,broken=false) {
-    if(a.removed||a.kind==="ore")return
+  function pickup(a, broken = false) {
+    if (a.removed || a.kind === 'ore') return
     cracks.remove(a)
     if (a.kind === 'apple') a.remove()
-    else world.remove(a,broken)
+    else world.remove(a, broken)
     audio.fx('loot')
     fx.burst('loot', a.x, a.y + 0.45, a.z)
     if (a.kind === 'stick') {
@@ -166,23 +186,29 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       p.stone++
       hud.gain('+1 stone')
     } else if (a.kind === 'chest') {
-      if(!broken)audio.fx('chest')
+      if (!broken) audio.fx('chest')
       p.chests++
-      const tier = ['common', 'rare', 'legendary','mythic'].indexOf(a.rarity)
+      const tier = ['common', 'rare', 'legendary', 'mythic'].indexOf(a.rarity)
       const wood = 2 + tier + Math.floor(loot() * 3),
         stone = 1 + tier + Math.floor(loot() * 2)
       p.wood += wood
       p.stone += stone
       if (tier === 2) award('loot')
       const available = Object.keys(charms).filter((k) => !enchanted(k))
-      if(tier===3){
-        const pool=relics.filter(k=>!has(k))
-        if(pool.length){
-          const reward=pool[Math.floor(loot()*pool.length)]
-          p.owned.push(reward);equip(reward);award('relic');audio.fx('award')
-          notice('Enchanted weapon • '+labels[reward])
-        }else{p.iron+=5;notice('Mythic cache • +5 iron')}
-      }else if (tier > 0 && available.length) {
+      if (tier === 3) {
+        const pool = relics.filter((k) => !has(k))
+        if (pool.length) {
+          const reward = pool[Math.floor(loot() * pool.length)]
+          p.owned.push(reward)
+          equip(reward)
+          award('relic')
+          audio.fx('award')
+          notice('Enchanted weapon • ' + labels[reward])
+        } else {
+          p.iron += 5
+          notice('Mythic cache • +5 iron')
+        }
+      } else if (tier > 0 && available.length) {
         const key = available[Math.floor(loot() * available.length)]
         p.charms.push(key)
         if (p.charms.length === 4) award('scavenger')
@@ -209,7 +235,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (tree.cut >= 6) {
       world.remove(tree)
       p.wood += 4
-      audio.fx('timber',.72)
+      audio.fx('timber', 0.72)
       p.trees++
       fx.burst('chop', x, tree.y + 2, z)
       foodDrop(tree)
@@ -217,28 +243,44 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       if (p.weapon === 'rock') award('timber')
     }
   }
-  function breakObject(a){
-    const ore=a.kind==='ore'
-    if(ore&&p.weapon!=='pickaxe'){if(t-lastMineHint>3){notice('Use a pickaxe to mine iron');lastMineHint=t}return}
-    const power=ore?1:p.weapon==='enchantedAxe'?5:p.weapon==='axe'?3:p.weapon==='hand'?1:2
-    const total=ore?3:8
-    a.cut=(a.cut||0)+power
+  function breakObject(a) {
+    const ore = a.kind === 'ore'
+    if (ore && p.weapon !== 'pickaxe') {
+      if (t - lastMineHint > 3) {
+        notice('Use a pickaxe to mine iron')
+        lastMineHint = t
+      }
+      return
+    }
+    const power = ore
+      ? 1
+      : p.weapon === 'enchantedAxe'
+        ? 5
+        : p.weapon === 'axe'
+          ? 3
+          : p.weapon === 'hand'
+            ? 1
+            : 2
+    const total = ore ? 3 : 8
+    a.cut = (a.cut || 0) + power
     hands.userData.impact(1)
-    shake=.14
-    cracks.hit(a,a.cut/total)
-    const bearing=Math.atan2(p.x-a.x,p.z-a.z)
-    fx.burst('chop',a.x+.68*sin(bearing),a.y+.73,a.z+.68*cos(bearing))
-    audio.fx(ore?'mine':'chop')
-    if(a.cut<total)return
-    if(ore){
+    shake = 0.14
+    cracks.hit(a, a.cut / total)
+    const bearing = Math.atan2(p.x - a.x, p.z - a.z)
+    fx.burst('chop', a.x + 0.68 * sin(bearing), a.y + 0.73, a.z + 0.68 * cos(bearing))
+    audio.fx(ore ? 'mine' : 'chop')
+    if (a.cut < total) return
+    if (ore) {
       world.remove(a)
-      p.iron+=3;p.stone+=2
-      award('miner');hud.gain('+3 iron  +2 stone')
+      p.iron += 3
+      p.stone += 2
+      award('miner')
+      hud.gain('+3 iron  +2 stone')
       audio.fx('blade')
-    }else{
-      if(p.weapon==='hand')award('smash')
-      audio.fx('timber',.52)
-      pickup(a,true)
+    } else {
+      if (p.weapon === 'hand') award('smash')
+      audio.fx('timber', 0.52)
+      pickup(a, true)
     }
   }
   function canLaunch() {
@@ -248,7 +290,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (canLaunch()) {
       movement.launch()
     } else if (contact && !contact.removed) {
-      if (contact.kind === 'tree'||contact.kind==='ore') swing()
+      if (contact.kind === 'tree' || contact.kind === 'ore') swing()
       else pickup(contact)
     }
   }
@@ -257,15 +299,22 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (toss && p.weapon !== 'spear') return
     attack = { age: 0, time: toss ? 1.4 : weapons[p.weapon].time, toss, spent: false }
     cool = attack.time
-    if(!weapons[p.weapon].bow)audio.fx('swing',.47)
+    if (!weapons[p.weapon].bow) audio.fx('swing', 0.47)
   }
   function strike(toss) {
     const item = weapons[p.weapon],
       power = enchanted('fury') ? 1.4 : 1
-    if(item.bow){
+    if (item.bow) {
       camera.getWorldDirection(direction)
-      battle.shootArrow(direction.x,direction.y,direction.z,Math.round(power*item.damage),p.weapon==='enchantedBow')
-      hands.userData.impact(.35);audio.fx('throw')
+      battle.shootArrow(
+        direction.x,
+        direction.y,
+        direction.z,
+        Math.round(power * item.damage),
+        p.weapon === 'enchantedBow'
+      )
+      hands.userData.impact(0.35)
+      audio.fx('throw')
       return
     }
     if (toss) {
@@ -289,16 +338,19 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (a) {
       const hitPower = Math.floor(power * item.damage * (++meleeHits % 4 === 0 ? 1.4 : 1))
       battle.hit(a, hitPower, 'player')
-      hands.userData.impact(1);if(p.weapon.endsWith('Sword'))audio.fx('blade',.5)
+      hands.userData.impact(1)
+      if (p.weapon.endsWith('Sword')) audio.fx('blade', 0.5)
       shake = 0.1
-    } else if (contact?.kind === 'tree'){chop(contact);hands.userData.impact(.86)}
-    else if(['chest','ore'].includes(contact?.kind)&&!contact.removed)breakObject(contact)
+    } else if (contact?.kind === 'tree') {
+      chop(contact)
+      hands.userData.impact(0.86)
+    } else if (['chest', 'ore'].includes(contact?.kind) && !contact.removed) breakObject(contact)
   }
   function interact(name, value) {
     if (ending) return
     if (name === 'swing') swing()
-    if(name==='jump')movement.jump()
-    if(name==='dash')movement.dash()
+    if (name === 'jump') movement.jump()
+    if (name === 'dash') movement.dash()
     if (name === 'use') use()
     if (name === 'heal') heal()
     if (name === 'throw') swing(true)
@@ -307,7 +359,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       p.lit = !p.lit
       audio.fx('click')
     }
-    if(name==='equip')equip(value)
+    if (name === 'equip') equip(value)
     const belt = hotbar(p)
     if (name === 'slot') equip(belt[value])
     if (name === 'scroll') equip(belt[(belt.indexOf(p.weapon) + value + belt.length) % belt.length])
@@ -318,14 +370,14 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     for (const a of world.items) {
       if (a.removed || abs(p.x - a.x) > 4 || abs(p.z - a.z) > 4) continue
       const d = dist(a, p)
-      if (a.kind !== 'chest' && a.kind!=='ore' && d < 1.75 && abs(a.y - p.y) < 2) {
+      if (a.kind !== 'chest' && a.kind !== 'ore' && d < 1.75 && abs(a.y - p.y) < 2) {
         pickup(a)
         continue
       }
-      const forward=((p.x-a.x)*sin(yaw)+(p.z-a.z)*cos(yaw))/(d||1)
-      const rank=d-.8*forward
-      if(d<3.55&&abs(a.y-p.y)<2.6&&rank<score&&(forward>.1||d<1.6)){
-        score=rank
+      const forward = ((p.x - a.x) * sin(yaw) + (p.z - a.z) * cos(yaw)) / (d || 1)
+      const rank = d - 0.8 * forward
+      if (d < 3.55 && abs(a.y - p.y) < 2.6 && rank < score && (forward > 0.1 || d < 1.6)) {
+        score = rank
         contact = a
       }
     }
@@ -365,10 +417,10 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   function objectives() {
     const radius = hypot(p.x, p.z)
     const sea = has('boat')
-    if(p.climbing==='ready')objective='Look up and move to climb'
-    else if(p.climbing) objective='Climbing'
+    if (p.climbing === 'ready') objective = 'Look up and move to climb'
+    else if (p.climbing) objective = 'Climbing'
     else if (p.boat) objective = 'Dodge & sail • ' + Math.ceil(escapeRadius - radius) + ' m'
-    else if(sea&&canLaunch())objective='Clear water • Launch now'
+    else if (sea && canLaunch()) objective = 'Clear water • Launch now'
     else if (sea) objective = 'Launch your boat at the coast'
     else if (bossFight) objective = 'Bring down the silverback'
     else if (daylight < 0.32 && !p.lit)
@@ -415,27 +467,33 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     cool -= dt
     regenDelay -= dt
     if (regenDelay <= 0 && p.hp > 0 && p.hp < 100) p.hp = min(100, p.hp + dt * 0.6)
-    pose=movement.move(dt,t,input,pain,shake)
-    shake*=Math.exp(-dt*8)
-    swimming=movement.wet
-    yaw=p.yaw
+    pose = movement.move(dt, t, input, pain, shake)
+    shake *= Math.exp(-dt * 8)
+    swimming = movement.wet
+    yaw = p.yaw
     collect()
     if (input.swing) swing()
     if (attack) {
-      const current=attack
-      current.age+=dt
-      const u=current.age/current.time
-      if(!current.spent&&u>=(current.toss?.14:.44)){
-        current.spent=true
+      const current = attack
+      current.age += dt
+      const u = current.age / current.time
+      if (!current.spent && u >= (current.toss ? 0.14 : 0.44)) {
+        current.spent = true
         strike(current.toss)
       }
       // A mythic reward can replace the held item on this frame.
-      if(attack===current){
-        const phaseOfSwing=current.toss?(u<.14?u*3.2:.45+(u-.14)*.58):u
-        hands.userData.animate(t,current.toss?'throw':weapons[p.weapon].bow?'shoot':'attack',min(1,phaseOfSwing),p.speed,pose)
-        if(u>=1)attack=null
+      if (attack === current) {
+        const phaseOfSwing = current.toss ? (u < 0.14 ? u * 3.2 : 0.45 + (u - 0.14) * 0.58) : u
+        hands.userData.animate(
+          t,
+          current.toss ? 'throw' : weapons[p.weapon].bow ? 'shoot' : 'attack',
+          min(1, phaseOfSwing),
+          p.speed,
+          pose
+        )
+        if (u >= 1) attack = null
       }
-    } else hands.userData.animate(t, p.speed ? 'run' : 'idle', 0, p.speed,pose)
+    } else hands.userData.animate(t, p.speed ? 'run' : 'idle', 0, p.speed, pose)
     if (t >= eruption) erupt()
     if (
       !p.grounded &&
@@ -457,7 +515,8 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     const left = deadline - t
     if (left <= 0) finish('Nuclear blast')
     if (left <= 10 && Math.ceil(left) < Math.ceil(left + dt)) audio.fx('tick')
-    if(Math.floor(t*4)!==Math.floor((t-dt)*4))audio.ambience(daylight,clamp((hypot(p.x,p.z)-89)/32,0,1),true)
+    if (Math.floor(t * 4) !== Math.floor((t - dt) * 4))
+      audio.ambience(daylight, clamp((hypot(p.x, p.z) - 89) / 32, 0, 1), true)
     if (p.lit && random() < dt * 4) audio.fx('embers', 1, -0.4)
     if (p.hp <= 30 && Math.floor(t) > Math.floor(t - dt)) audio.fx('heart')
     daylight = engine.environment(dt, t, phase, p.lit)
@@ -469,7 +528,8 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (left <= 7) engine.finale(camera, p, left)
     objectives()
     hud.update({
-      camera,world,
+      camera,
+      world,
       battle,
       t,
       phase,

@@ -4,7 +4,7 @@ import { createEngine } from './engine.js'
 import { soundSystem } from './audio.js'
 import { controls } from './input.js'
 import { runGame } from './game.js'
-import {bag} from './inventory.js'
+import { bag } from './inventory.js'
 import { awards, clock } from './rules.js'
 
 const $ = (s) => document.querySelector(s)
@@ -77,7 +77,10 @@ function award(key) {
 function setMode(next) {
   mode = next
   document.body.dataset.mode = next
-  if (next !== 'play'){ input.reset(); audio.ambience() }
+  if (next !== 'play') {
+    input.reset()
+    audio.ambience()
+  }
   if (next === 'play' || next === 'menu') close()
 }
 function close() {
@@ -109,60 +112,71 @@ function showMenu(newSeed) {
   setMode('menu')
   audio.track('menu')
 }
-const lines=[
- 'Welcome to SILVERILLA RELOADED! I trapped 100 men on a remote island with ONE SILVERBACK GORILLA.',
- 'Defeat the gorilla or escape by boat, and I’ll give each survivor ONE MILLION DOLLARS!',
- 'Oh, and that volcano? It’s active. Good luck, contestants!'
+const lines = [
+  'Welcome to SILVERILLA RELOADED! I trapped 100 men on a remote island with ONE SILVERBACK GORILLA.',
+  'Defeat the gorilla or escape by boat, and I’ll give each survivor ONE MILLION DOLLARS!',
+  'Oh, and that volcano? It’s active. Good luck, contestants!',
 ]
-let shot=0,shotTime=0,spoken=0
-function start(fresh){
- if(portrait())return
- if(fresh)seed=randomSeed()
- close()
- setMode('intro')
- audio.track('')
- if(game||fresh)engine.preview(seed,true)
- game=null
- $('#intro').hidden=false
- $('#introSeed').textContent=seed
- $('#notices').replaceChildren()
- shot=shotTime=spoken=0
- setLine()
+let shot = 0,
+  shotTime = 0,
+  spoken = 0,
+  face = ''
+const frames = { closed: '/mc.png', open: '/mo.png', tongue: '/to.png' }
+function portraitFrame(next) {
+  if (face === next) return
+  face = next
+  $('#portrait').src = frames[next]
+  $('#portrait').dataset.expression = next
 }
-function setLine(){
- $('#speech').textContent=''
- $('#portrait').src='/mc.png'
- $('[data-go=advance]').textContent=shot===2?'Drop in ▸':'Next ▸'
-}
-function advance(){
- if(mode!=='intro')return
- if(shot===2)return drop()
- shot++;shotTime=spoken=0
- setLine()
-}
-function briefing(dt){
- shotTime+=dt
- engine.briefing(dt,shot,shotTime)
- const text=lines[shot]
- const count=Math.min(text.length,Math.floor(shotTime*34))
- if(count!==spoken){
-  if(Math.floor(count/3)!==Math.floor(spoken/3))audio.fx('voice',.4)
-  spoken=count
-  $('#speech').textContent=text.slice(0,count)
-  $('#portrait').src=Math.floor(shotTime*7)%2?'/mo.png':'/mc.png'
- }
- const rest=shotTime-text.length/34
- if(rest>0)$('#portrait').src=shot===2?'/to.png':'/mc.png'
- if(rest>1.65&&shot!==2)advance()
-}
-$('#intro').addEventListener('click',e=>{
- if(e.target.closest('button'))return
- if(spoken<lines[shot].length)shotTime=lines[shot].length/34+.05
- else advance()
-})
-function drop(){
- $('#intro').hidden=true
+function start(fresh) {
   if (portrait()) return
+  if (fresh) seed = randomSeed()
+  close()
+  setMode('intro')
+  audio.track('')
+  if (game || fresh) engine.preview(seed, true)
+  game = null
+  $('#intro').hidden = false
+  $('#introSeed').textContent = seed
+  $('#notices').replaceChildren()
+  shot = shotTime = spoken = 0
+  setLine()
+}
+function setLine() {
+  $('#speech').textContent = ''
+  portraitFrame('closed')
+  $('[data-go=advance]').textContent = shot === 2 ? 'Drop in ▸' : 'Next ▸'
+}
+function advance() {
+  if (mode !== 'intro') return
+  if (shot === 2) return drop()
+  shot++
+  shotTime = spoken = 0
+  setLine()
+}
+function briefing(dt) {
+  shotTime += dt
+  engine.briefing(dt, shot, shotTime)
+  const text = lines[shot]
+  const count = Math.min(text.length, Math.floor(shotTime * 34))
+  if (count !== spoken) {
+    if (Math.floor(count / 3) !== Math.floor(spoken / 3)) audio.fx('voice', 0.4)
+    spoken = count
+    $('#speech').textContent = text.slice(0, count)
+    portraitFrame(Math.floor(shotTime * 7) % 2 ? 'open' : 'closed')
+  }
+  const rest = shotTime - text.length / 34
+  if (rest > 0) portraitFrame(shot === 2 ? 'tongue' : 'closed')
+  if (rest > 1.65 && shot !== 2) advance()
+}
+$('#intro').addEventListener('click', (e) => {
+  if (e.target.closest('button')) return
+  if (spoken < lines[shot].length) shotTime = lines[shot].length / 34 + 0.05
+  else advance()
+})
+function drop() {
+  if (portrait()) return
+  $('#intro').hidden = true
 
   input.lock()
   audio.track('')
@@ -250,7 +264,8 @@ function guide() {
         ['Hold sword', 'Attack or chop'],
         ['Hammer', 'Craft'],
         ['Fruit', 'Heal'],
-        ['Up arrow', 'Jump or clamber'],['Chevrons','Dash'],
+        ['Up arrow', 'Jump or clamber'],
+        ['Chevrons', 'Dash'],
       ]
     : [
         ['WASD / Shift', 'Move / sprint'],
@@ -259,7 +274,8 @@ function guide() {
         ['F', 'Take, open or launch'],
         ['E / Q / T', 'Craft / heal / torch'],
         ['Right click', 'Throw spear'],
-        ['1–6 / Wheel','Switch tools'],['C / Double tap WASD','Dash'],
+        ['1–6 / Wheel', 'Switch tools'],
+        ['C / Double tap WASD', 'Dash'],
         ['Esc / P', 'Pause'],
       ]
   sheet(
@@ -301,13 +317,13 @@ function book() {
         .join('')
   )
 }
-function crafting(selected){
- if(!game||game.ending)return
- const scroll=mode==='craft'?panel.scrollTop:0
- setMode('craft')
- const k=typeof selected==='string'?selected:null
- sheet('craft','Inventory',bag(game.p,k)+button('resume','Back to island'))
- panel.scrollTop=scroll
+function crafting(selected) {
+  if (!game || game.ending) return
+  const scroll = mode === 'craft' ? panel.scrollTop : 0
+  setMode('craft')
+  const k = typeof selected === 'string' ? selected : null
+  sheet('craft', 'Inventory', bag(game.p, k) + button('resume', 'Back to island'))
+  panel.scrollTop = scroll
 }
 function changeSeed() {
   sheet(
@@ -327,7 +343,10 @@ function changeSeed() {
 }
 function action(name, value) {
   if (name === 'back') {
-    if(mode==='intro'){ $('#intro').hidden=true;return showMenu() }
+    if (mode === 'intro') {
+      $('#intro').hidden = true
+      return showMenu()
+    }
     if (mode === 'play') return pause()
     if (modal === 'end') return
     if (modal === 'craft' || modal === 'pause') return resume()
@@ -339,7 +358,9 @@ function action(name, value) {
   if (active()) game.interact(name, value)
 }
 const handlers = {
-  guide, skip:drop,advance,
+  guide,
+  skip: drop,
+  advance,
   craft: crafting,
   settings: settingsSheet,
   awards: book,
@@ -367,13 +388,19 @@ const handlers = {
       notice('Full screen unavailable in this browser')
     }
   },
-  choose:el=>crafting(el.dataset.item),
-  make:el=>{if(game.make(el.dataset.kind))crafting(el.dataset.kind)},
-  equip:el=>{
-    const k=el.dataset.kind
-    if(k==='boat'){resume();game.interact('use');return}
-    if(k==='torch')game.interact('torch')
-    else game.interact('equip',k)
+  choose: (el) => crafting(el.dataset.item),
+  make: (el) => {
+    if (game.make(el.dataset.kind)) crafting(el.dataset.kind)
+  },
+  equip: (el) => {
+    const k = el.dataset.kind
+    if (k === 'boat') {
+      resume()
+      game.interact('use')
+      return
+    }
+    if (k === 'torch') game.interact('torch')
+    else game.interact('equip', k)
     crafting()
   },
   back: () => action('back'),
@@ -389,8 +416,12 @@ document.addEventListener('click', (e) => {
   handlers[el.dataset.go]?.(el)
 })
 document.addEventListener('keydown', (e) => {
-  if(mode==='intro'&&['Enter','Space'].includes(e.code)&&!e.repeat){e.preventDefault();advance();return}
-  if (['KeyE','KeyI'].includes(e.code) && modal === 'craft' && !e.repeat && !e.defaultPrevented) {
+  if (mode === 'intro' && ['Enter', 'Space'].includes(e.code) && !e.repeat) {
+    e.preventDefault()
+    advance()
+    return
+  }
+  if (['KeyE', 'KeyI'].includes(e.code) && modal === 'craft' && !e.repeat && !e.defaultPrevented) {
     e.preventDefault()
     resume()
   }
@@ -416,9 +447,9 @@ function frame(now) {
     else if (mode === 'play') game.tick(dt, input.read())
     if (mode === 'menu' || mode === 'play') engine.adjust(raw)
   }
-  if(!$('#loading').classList.contains('done')){
-   $('#loading').classList.add('done')
-   setTimeout(()=>$('#loading').hidden=true,270)
+  if (!$('#loading').classList.contains('done')) {
+    $('#loading').classList.add('done')
+    setTimeout(() => ($('#loading').hidden = true), 270)
   }
   requestAnimationFrame(frame)
 }
@@ -426,8 +457,11 @@ try {
   engine = createEngine(canvas, settings)
   showMenu(seed)
   last = performance.now()
-  if(!portrait())engine.spectator(0)
-  setTimeout(()=>{last=performance.now();requestAnimationFrame(frame)},520)
+  if (!portrait()) engine.spectator(0)
+  setTimeout(() => {
+    last = performance.now()
+    requestAnimationFrame(frame)
+  }, 520)
 } catch (e) {
   $('#loading small').textContent = 'Could not start 3D • Enable WebGL 2 and reload'
   console.error(e)
