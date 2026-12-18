@@ -1,137 +1,162 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createBattle} from '../src/combatSim.js'
+import { createBattle } from '../src/combatSim.js'
 
-function fixture(seed=43, demo=false) {
-  const player={x:0,y:1,z:47,hp:100,boat:false,vx:0,vy:0,vz:0}
-  const world={
-    spawn:{x:0,z:47}, trees:[],
-    height:(x,z)=>Math.hypot(x,z)<80?1:-2,
-    biome:(x,z)=>Math.hypot(x,z)<80?'meadow':'water',
+function fixture(seed = 43, demo = false) {
+  const player = { x: 0, y: 1, z: 47, hp: 100, boat: false, vx: 0, vy: 0, vz: 0 }
+  const world = {
+    spawn: { x: 0, z: 47 },
+    trees: [],
+    height: (x, z) => (Math.hypot(x, z) < 80 ? 1 : -2),
+    biome: (x, z) => (Math.hypot(x, z) < 80 ? 'meadow' : 'water'),
   }
-  const kills=[], injuries=[], effects=[]
-  const battle=createBattle(world,player,seed,{
+  const kills = [],
+    injuries = [],
+    effects = []
+  const battle = createBattle(world, player, seed, {
     demo,
-    kill:(a,cause)=>kills.push([a,cause]),
-    damage:(amount,cause)=>injuries.push([amount,cause]),
-    fx:name=>effects.push(name),
+    kill: (a, cause) => kills.push([a, cause]),
+    damage: (amount, cause) => injuries.push([amount, cause]),
+    fx: (name) => effects.push(name),
   })
-  return {battle,player,kills,injuries,effects}
+  return { battle, player, kills, injuries, effects }
 }
 
-test('the seed reproduces a full cast and combat choices',()=>{
-  const a=fixture(), b=fixture(), other=fixture(72123)
-  assert.equal(a.battle.humans.length,99)
-  assert.equal(new Set(a.battle.humans.map(h=>h.personality)).size,5)
-  assert.notEqual(a.battle.humans[10].x,other.battle.humans[10].x)
-  for(let i=0;i<600;i++) {
-    a.battle.update(1/30)
-    b.battle.update(1/60)
-    b.battle.update(1/60)
+test('the seed reproduces a full cast and combat choices', () => {
+  const a = fixture(),
+    b = fixture(),
+    other = fixture(72123)
+  assert.equal(a.battle.humans.length, 99)
+  assert.equal(new Set(a.battle.humans.map((h) => h.personality)).size, 5)
+  assert.notEqual(a.battle.humans[10].x, other.battle.humans[10].x)
+  for (let i = 0; i < 600; i++) {
+    a.battle.update(1 / 30)
+    b.battle.update(1 / 60)
+    b.battle.update(1 / 60)
   }
-  assert.deepEqual(a.effects,b.effects)
-  assert.deepEqual(a.battle.humans.map(h=>h.hp),b.battle.humans.map(h=>h.hp))
-  assert.ok(a.kills.length>0)
-  assert.ok(a.battle.boss.hp<a.battle.boss.maxHp)
+  assert.deepEqual(a.effects, b.effects)
+  assert.deepEqual(
+    a.battle.humans.map((h) => h.hp),
+    b.battle.humans.map((h) => h.hp)
+  )
+  assert.ok(a.kills.length > 0)
+  assert.ok(a.battle.boss.hp < a.battle.boss.maxHp)
 })
 
-test('spear flies from the eye, damages once and returns to the thrower',()=>{
-  const {battle}=fixture()
-  for(const h of battle.humans) h.hesitate=3
-  assert.equal(battle.throwSpear(0,.08,-.996,61),true)
-  assert.equal(battle.throwSpear(0,.08,-.996,61),false)
-  assert.equal(battle.spearOut,true)
-  battle.update(.78)
-  assert.equal(battle.boss.hp,battle.boss.maxHp-61)
-  assert.equal(battle.spearOut,true)
-  battle.update(.46)
-  assert.equal(battle.spearOut,false)
-  assert.equal(battle.boss.hp,battle.boss.maxHp-61)
-  assert.equal(battle.throwSpear(0,1,0,61),true)
+test('spear flies from the eye, damages once and returns to the thrower', () => {
+  const { battle } = fixture()
+  for (const h of battle.humans) h.hesitate = 3
+  assert.equal(battle.throwSpear(0, 0.08, -0.996, 61), true)
+  assert.equal(battle.throwSpear(0, 0.08, -0.996, 61), false)
+  assert.equal(battle.spearOut, true)
+  battle.update(0.78)
+  assert.equal(battle.boss.hp, battle.boss.maxHp - 61)
+  assert.equal(battle.spearOut, true)
+  battle.update(0.46)
+  assert.equal(battle.spearOut, false)
+  assert.equal(battle.boss.hp, battle.boss.maxHp - 61)
+  assert.equal(battle.throwSpear(0, 1, 0, 61), true)
 })
 
-test('a lethal hit never emits two kills or lets a downed boss attack',()=>{
-  const {battle,kills,injuries}=fixture()
-  const boss=battle.boss
-  assert.ok(battle.hit(boss,boss.hp,'player'))
-  assert.equal(battle.hit(boss,boss.hp+1,'player'),false)
+test('a lethal hit never emits two kills or lets a downed boss attack', () => {
+  const { battle, kills, injuries } = fixture()
+  const boss = battle.boss
+  assert.ok(battle.hit(boss, boss.hp, 'player'))
+  assert.equal(battle.hit(boss, boss.hp + 1, 'player'), false)
   battle.update(8)
-  assert.equal(boss.hp,0)
-  assert.equal(boss.action,'dead')
-  assert.deepEqual(kills,[[boss,'player']])
-  assert.equal(injuries.length,0)
+  assert.equal(boss.hp, 0)
+  assert.equal(boss.action, 'dead')
+  assert.deepEqual(kills, [[boss, 'player']])
+  assert.equal(injuries.length, 0)
 })
 
-test('escape makes the pilot a priority but changing course dodges the boulder',()=>{
-  for(const evade of [false,true]) {
-    const {battle,player,injuries}=fixture()
-    Object.assign(player,{boat:true,y:0,z:86})
+test('escape makes the pilot a priority but changing course dodges the boulder', () => {
+  for (const evade of [false, true]) {
+    const { battle, player, injuries } = fixture()
+    Object.assign(player, { boat: true, y: 0, z: 86 })
     battle.update(2.5)
-    assert.equal(battle.boss.target,player)
-    assert.equal(battle.boss.telegraph.type,'boulder')
-    if(evade) player.x=9
+    assert.equal(battle.boss.target, player)
+    assert.equal(battle.boss.telegraph.type, 'boulder')
+    if (evade) player.x = 9
     battle.update(2)
-    assert.equal(injuries.some(([_,cause])=>cause==='Flying boulder'),!evade)
-    assert.equal(player.hp,100,'Health belongs to the player controller')
+    assert.equal(
+      injuries.some(([_, cause]) => cause === 'Flying boulder'),
+      !evade
+    )
+    assert.equal(player.hp, 100, 'Health belongs to the player controller')
   }
 })
 
-test('spectator camera can fly through the melee without taking aggro',()=>{
-  const {battle,player,injuries}=fixture(11,true)
-  for(let i=0;i<300;i++){
-    player.x=battle.boss.x
-    player.z=battle.boss.z
-    battle.update(.1)
-    assert.notEqual(battle.boss.target,player)
+test('spectator camera can fly through the melee without taking aggro', () => {
+  const { battle, player, injuries } = fixture(11, true)
+  for (let i = 0; i < 300; i++) {
+    player.x = battle.boss.x
+    player.z = battle.boss.z
+    battle.update(0.1)
+    assert.notEqual(battle.boss.target, player)
   }
-  assert.equal(injuries.length,0)
+  assert.equal(injuries.length, 0)
 })
 
-test('a headless round drives all 3D rigs, flattens trees and cleans up',async()=>{
-  const {Scene}=await import('three')
-  const {createWorld}=await import('../src/world.js')
-  const {createCombat}=await import('../src/combat.js')
-  const scene=new Scene()
-  const world=createWorld(scene,89)
-  const player={x:0,z:47,y:world.height(0,47),hp:100}
-  const round=createCombat(scene,world,player,89,{damage(){},kill(){},fx(){}})
-  for(let i=0;i<120;i++) round.update(.25)
-  assert.ok(world.trees.some(t=>t.removed))
-  for(const a of [round.boss,...round.sharks,...round.humans]) {
+test('a headless round drives all 3D rigs, flattens trees and cleans up', async () => {
+  const { Scene } = await import('three')
+  const { createWorld } = await import('../src/world.js')
+  const { createCombat } = await import('../src/combat.js')
+  const scene = new Scene()
+  const world = createWorld(scene, 89)
+  const player = { x: 0, z: 47, y: world.height(0, 47), hp: 100 }
+  const round = createCombat(scene, world, player, 89, { damage() {}, kill() {}, fx() {} })
+  for (let i = 0; i < 120; i++) round.update(0.25)
+  assert.ok(world.trees.some((t) => t.removed))
+  for (const a of [round.boss, ...round.sharks, ...round.humans]) {
     assert.ok(a.mesh.position.toArray().every(Number.isFinite))
   }
   round.dispose()
   world.dispose()
-  assert.equal(scene.children.length,0)
+  assert.equal(scene.children.length, 0)
 })
 
-test('only player strikes count as hit markers and overkill is capped',()=>{
-  const markers=[]
-  const battle=createBattle(
-    {spawn:{x:0,z:47},height:()=>1,biome:()=> 'meadow',trees:[]},
-    {x:0,y:1,z:47,hp:100},51,
-    {damage(){},kill(){},fx(type,x,y,z,n,weapon){if(type==='hit') markers.push([n,weapon])}}
+test('only player strikes count as hit markers and overkill is capped', () => {
+  const markers = []
+  const battle = createBattle(
+    { spawn: { x: 0, z: 47 }, height: () => 1, biome: () => 'meadow', trees: [] },
+    { x: 0, y: 1, z: 47, hp: 100 },
+    51,
+    {
+      damage() {},
+      kill() {},
+      fx(type, x, y, z, n, weapon) {
+        if (type === 'hit') markers.push([n, weapon])
+      },
+    }
   )
-  battle.hit(battle.boss,3,'Contestant')
-  battle.hit(battle.boss,20,'player')
-  battle.throwSpear(0,0,-1,50)
-  battle.update(.78)
-  battle.hit(battle.sharks[0],300,'player')
-  assert.deepEqual(markers,[[20,'melee'],[50,'throw'],[45,'melee']])
+  battle.hit(battle.boss, 3, 'Contestant')
+  battle.hit(battle.boss, 20, 'player')
+  battle.throwSpear(0, 0, -1, 50)
+  battle.update(0.78)
+  battle.hit(battle.sharks[0], 300, 'player')
+  assert.deepEqual(markers, [
+    [20, 'melee'],
+    [50, 'throw'],
+    [45, 'melee'],
+  ])
 })
 
-test('the chest drum emits three advancing waves with a jump window',()=>{
-  const {battle,player,injuries}=fixture()
-  for(let i=0;i<1000 && battle.boss.action!=='drum';i++) battle.update(1/60)
-  assert.equal(battle.boss.action,'drum')
-  Object.assign(player,{x:battle.boss.x+9,z:battle.boss.z})
-  const fronts=new Set()
-  for(let frame=0;frame<143;frame++) {
+test('the chest drum emits three advancing waves with a jump window', () => {
+  const { battle, player, injuries } = fixture()
+  for (let i = 0; i < 1000 && battle.boss.action !== 'drum'; i++) battle.update(1 / 60)
+  assert.equal(battle.boss.action, 'drum')
+  Object.assign(player, { x: battle.boss.x + 9, z: battle.boss.z })
+  const fronts = new Set()
+  for (let frame = 0; frame < 143; frame++) {
     // Clear the first two outer waves, then land before the third one.
-    player.y=frame<110?2.2:1
-    battle.update(1/60)
-    for(const w of battle.waves) if(w.cause==='Thunder drums') fronts.add(w)
+    player.y = frame < 110 ? 2.2 : 1
+    battle.update(1 / 60)
+    for (const w of battle.waves) if (w.cause === 'Thunder drums') fronts.add(w)
   }
-  assert.equal(fronts.size,3)
-  assert.deepEqual(injuries.filter(([_,cause])=>cause==='Thunder drums'),[[12,'Thunder drums']])
+  assert.equal(fronts.size, 3)
+  assert.deepEqual(
+    injuries.filter(([_, cause]) => cause === 'Thunder drums'),
+    [[12, 'Thunder drums']]
+  )
 })

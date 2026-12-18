@@ -1,61 +1,119 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#101322">
-<title>Silverilla Reloaded • 100 Men vs 1 Gorilla</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23ffcb31' d='M3 1h11v4H6v2h8v7H2v-3h8V9H2V2h1z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/src/style.css">
-</head>
-<body data-mode="menu">
-<canvas id="view"></canvas>
-<section id="home">
-  <div id="menu">
-    <h1 aria-label="Silverilla Reloaded"><span id="wordmark"></span><span id="subtitle">Reloaded</span></h1>
-    <div id="tag">100 MEN <i>VS</i> 1 GORILLA</div>
-    <nav>
-      <button data-go="play" class="big primary"><b data-icon="play"></b>Play</button>
-      <button data-go="guide" class="big"><b data-icon="book"></b>How to play</button>
-      <button data-go="awards" class="big"><b data-icon="cup"></b>Achievements</button>
-    </nav>
-    <div class="seed"><button data-go="seed" title="Change island seed"><b data-icon="dice"></b><span>Seed <strong id="seed"></strong></span></button><button data-go="shuffle" title="Random island" aria-label="Random island"><b data-icon="shuffle"></b></button></div>
-  </div>
-  <div class="tools">
-    <button class="square" aria-label="Toggle sound" title="Toggle sound" data-go="sound"><b data-icon="sound"></b></button>
-    <button class="square" aria-label="Settings" title="Settings" data-go="settings"><b data-icon="gear"></b></button>
-    <button class="square fullscreen" aria-label="Full screen" title="Full screen" data-go="full"><b data-icon="full"></b></button>
-  </div>
-  <span id="version">V1.0</span>
-</section>
-<section id="hud">
-  <div id="vignette"></div><div id="hurt"></div>
-  <div class="topLeft">
-    <div class="pill hp"><b data-icon="heart"></b><strong id="health">100</strong><div class="bar"><div id="hpFill"></div></div></div>
-    <div class="pill" id="resources"><b data-icon="wood"></b><span id="wood">0</span><b data-icon="rock"></b><span id="stone">0</span><b data-icon="berry"></b><span id="berries">0</span></div>
-  </div>
-  <div id="boss"><b id="bossFace"></b><div>SILVERBACK <span id="bossHp"></span></div><div class="bar"><div id="bossFill"></div></div></div>
-  <div class="tools"><div class="pill"><b data-icon="man"></b><span id="alive">100</span></div><div id="time" class="pill"></div><button class="square" data-go="pause" aria-label="Pause"><b data-icon="pause"></b></button></div>
-  <div id="mission"></div>
-  <div id="cross"></div><div id="hitmark">×</div><div id="numbers"></div>
-  <div id="prompt"></div><div id="alert"></div>
-  <div id="radar"><canvas id="map" width="282" height="282"></canvas><span>N</span><div id="sunTime"></div></div>
-  <div id="belt"></div>
-  <div id="keys"><kbd>E</kbd> Craft &nbsp; <kbd>Q</kbd> Heal &nbsp; <kbd>Esc</kbd> Pause</div>
-  <div id="radio"><img src="/mc.png" alt=""><div><strong>MRBEAST</strong><div id="line"></div></div></div>
-  <div id="touch">
-    <div id="stick"></div>
-    <button data-press="attack" aria-label="Attack"><b data-icon="sword"></b></button>
-    <button data-press="jump" aria-label="Jump"><b data-icon="jump"></b></button>
-    <button data-go="craft" aria-label="Craft"><b data-icon="hammer"></b></button>
-    <button data-press="heal" aria-label="Heal"><b data-icon="berry"></b></button>
-    <button data-press="use">USE</button>
-    <button data-press="throw">THROW</button>
-  </div>
-</section>
-<section id="rotate"><div class="phone"></div><h2>Turn your phone</h2><p>Play in landscape</p></section>
-<div id="flash"></div><div id="notices"></div>
-<section id="overlay" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="title"></div></section>
-<section id="loading"><div>Silverilla <i>Reloaded</i></div><small>Raising the island…</small></section>
-<script type="module" src="/src/main.js"></script>
-</body></html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#101322" />
+    <title>Silverilla Reloaded • 100 Men vs 1 Gorilla</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23ffcb31' d='M3 1h11v4H6v2h8v7H2v-3h8V9H2V2h1z'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body data-mode="menu">
+    <canvas id="view"></canvas>
+    <section id="home">
+      <div id="menu">
+        <h1 aria-label="Silverilla Reloaded">
+          <span id="wordmark"></span><span id="subtitle">Reloaded</span>
+        </h1>
+        <div id="tag">100 MEN <i>VS</i> 1 GORILLA</div>
+        <nav>
+          <button data-go="play" class="big primary"><b data-icon="play"></b>Play</button>
+          <button data-go="guide" class="big"><b data-icon="book"></b>How to play</button>
+          <button data-go="awards" class="big"><b data-icon="cup"></b>Achievements</button>
+        </nav>
+        <div class="seed">
+          <button data-go="seed" title="Change island seed">
+            <b data-icon="dice"></b><span>Seed <strong id="seed"></strong></span></button
+          ><button data-go="shuffle" title="Random island" aria-label="Random island">
+            <b data-icon="shuffle"></b>
+          </button>
+        </div>
+      </div>
+      <div class="tools">
+        <button class="square" aria-label="Toggle sound" title="Toggle sound" data-go="sound">
+          <b data-icon="sound"></b>
+        </button>
+        <button class="square" aria-label="Settings" title="Settings" data-go="settings">
+          <b data-icon="gear"></b>
+        </button>
+        <button class="square fullscreen" aria-label="Full screen" title="Full screen" data-go="full">
+          <b data-icon="full"></b>
+        </button>
+      </div>
+      <span id="version">V1.0</span>
+    </section>
+    <section id="hud">
+      <div id="vignette"></div>
+      <div id="hurt"></div>
+      <div class="topLeft">
+        <div class="pill hp">
+          <b data-icon="heart"></b><strong id="health">100</strong>
+          <div class="bar"><div id="hpFill"></div></div>
+        </div>
+        <div class="pill" id="resources">
+          <b data-icon="wood"></b><span id="wood">0</span><b data-icon="rock"></b><span id="stone">0</span
+          ><b data-icon="berry"></b><span id="berries">0</span>
+        </div>
+      </div>
+      <div id="boss">
+        <b id="bossFace"></b>
+        <div>SILVERBACK <span id="bossHp"></span></div>
+        <div class="bar"><div id="bossFill"></div></div>
+      </div>
+      <div class="tools">
+        <div class="pill"><b data-icon="man"></b><span id="alive">100</span></div>
+        <div id="time" class="pill"></div>
+        <button class="square" data-go="pause" aria-label="Pause"><b data-icon="pause"></b></button>
+      </div>
+      <div id="mission"></div>
+      <div id="cross"></div>
+      <div id="hitmark">×</div>
+      <div id="numbers"></div>
+      <div id="prompt"></div>
+      <div id="alert"></div>
+      <div id="radar">
+        <canvas id="map" width="282" height="282"></canvas><span>N</span>
+        <div id="sunTime"></div>
+      </div>
+      <div id="belt"></div>
+      <div id="keys"><kbd>E</kbd> Craft &nbsp; <kbd>Q</kbd> Heal &nbsp; <kbd>Esc</kbd> Pause</div>
+      <div id="radio">
+        <img src="/mc.png" alt="" />
+        <div>
+          <strong>MRBEAST</strong>
+          <div id="line"></div>
+        </div>
+      </div>
+      <div id="touch">
+        <div id="stick"></div>
+        <button data-press="attack" aria-label="Attack"><b data-icon="sword"></b></button>
+        <button data-press="jump" aria-label="Jump"><b data-icon="jump"></b></button>
+        <button data-go="craft" aria-label="Craft"><b data-icon="hammer"></b></button>
+        <button data-press="heal" aria-label="Heal"><b data-icon="berry"></b></button>
+        <button data-press="use">USE</button>
+        <button data-press="throw">THROW</button>
+      </div>
+    </section>
+    <section id="rotate">
+      <div class="phone"></div>
+      <h2>Turn your phone</h2>
+      <p>Play in landscape</p>
+    </section>
+    <div id="flash"></div>
+    <div id="notices"></div>
+    <section id="overlay" hidden>
+      <div class="panel" role="dialog" aria-modal="true" aria-labelledby="title"></div>
+    </section>
+    <section id="loading">
+      <div>Silverilla <i>Reloaded</i></div>
+      <small>Raising the island…</small>
+    </section>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

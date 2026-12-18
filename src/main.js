@@ -1,259 +1,382 @@
-import {decorate,icon} from './icons.js'
-import {sprite} from './sprites.js'
-import {createEngine} from './engine.js'
-import {soundSystem} from './audio.js'
-import {controls} from './input.js'
-import {runGame} from './game.js'
-import {awards,recipes,charms,clock} from './rules.js'
+import { decorate, icon } from './icons.js'
+import { sprite } from './sprites.js'
+import { createEngine } from './engine.js'
+import { soundSystem } from './audio.js'
+import { controls } from './input.js'
+import { runGame } from './game.js'
+import { awards, recipes, charms, clock } from './rules.js'
 
-const $=s=>document.querySelector(s)
-const overlay=$('#overlay'),panel=$('.panel'),canvas=$('#view')
-const storage={
-  read(key,otherwise){try{return JSON.parse(localStorage.getItem('silverilla.'+key))??otherwise}catch{return otherwise}},
-  save(key,value){try{localStorage.setItem('silverilla.'+key,JSON.stringify(value))}catch{}}
+const $ = (s) => document.querySelector(s)
+const overlay = $('#overlay'),
+  panel = $('.panel'),
+  canvas = $('#view')
+const storage = {
+  read(key, otherwise) {
+    try {
+      return JSON.parse(localStorage.getItem('silverilla.' + key)) ?? otherwise
+    } catch {
+      return otherwise
+    }
+  },
+  save(key, value) {
+    try {
+      localStorage.setItem('silverilla.' + key, JSON.stringify(value))
+    } catch {}
+  },
 }
-const touch=()=>document.body.classList.contains('mobile')
-const portrait=()=>touch()&&matchMedia('(orientation:portrait)').matches
-const randomSeed=()=>Math.floor(100000+Math.random()*900000)
-const params=new URLSearchParams(location.search)
-let seed=params.has('seed')?Number(params.get('seed'))>>>0:randomSeed()
-const settings={quality:'Auto',shadows:!matchMedia('(pointer:coarse)').matches,music:.56,effects:.72,mute:false,motion:true,fov:74,sensitivity:1,...storage.read('settings',{})}
-const trophies=storage.read('trophies',[])
-const records=storage.read('records',{})
-let mode='menu',modal='',game,engine,last=0
-const active=()=>mode==='play'&&!game?.ending&&!portrait()
-const audio=soundSystem(settings)
-const input=controls(canvas,settings,action,active)
+const touch = () => document.body.classList.contains('mobile')
+const portrait = () => touch() && matchMedia('(orientation:portrait)').matches
+const randomSeed = () => Math.floor(100000 + Math.random() * 900000)
+const params = new URLSearchParams(location.search)
+let seed = params.has('seed') ? Number(params.get('seed')) >>> 0 : randomSeed()
+const settings = {
+  quality: 'Auto',
+  shadows: !matchMedia('(pointer:coarse)').matches,
+  music: 0.56,
+  effects: 0.72,
+  mute: false,
+  motion: true,
+  fov: 74,
+  sensitivity: 1,
+  ...storage.read('settings', {}),
+}
+const trophies = storage.read('trophies', [])
+const records = storage.read('records', {})
+let mode = 'menu',
+  modal = '',
+  game,
+  engine,
+  last = 0
+const active = () => mode === 'play' && !game?.ending && !portrait()
+const audio = soundSystem(settings)
+const input = controls(canvas, settings, action, active)
 decorate()
-function save(){
-  storage.save('settings',settings)
+function save() {
+  storage.save('settings', settings)
   audio.levels()
-  $('[data-go=sound] b').innerHTML=icon(settings.mute?'mute':'sound')
+  $('[data-go=sound] b').innerHTML = icon(settings.mute ? 'mute' : 'sound')
 }
 save()
-function notice(message,earned=false){
-  const target=$('#notices')
-  const child=document.createElement('div')
-  child.textContent=message
-  if(earned)child.className='earned'
-  if(target.childElementCount>=2)target.firstChild.remove()
+function notice(message, earned = false) {
+  const target = $('#notices')
+  const child = document.createElement('div')
+  child.textContent = message
+  if (earned) child.className = 'earned'
+  if (target.childElementCount >= 2) target.firstChild.remove()
   target.append(child)
-  setTimeout(()=>child.remove(),earned?3300:2300)
+  setTimeout(() => child.remove(), earned ? 3300 : 2300)
 }
-function award(key){
-  if(trophies.includes(key))return
-  trophies.push(key);storage.save('trophies',trophies)
+function award(key) {
+  if (trophies.includes(key)) return
+  trophies.push(key)
+  storage.save('trophies', trophies)
   audio.fx('award')
-  notice('★  '+awards[key][0],true)
+  notice('★  ' + awards[key][0], true)
 }
-function setMode(next){
-  mode=next
-  document.body.dataset.mode=next
-  if(next!=='play')input.reset()
-  if(next==='play'||next==='menu')close()
+function setMode(next) {
+  mode = next
+  document.body.dataset.mode = next
+  if (next !== 'play') input.reset()
+  if (next === 'play' || next === 'menu') close()
 }
-function close(){
-  overlay.hidden=true;modal=''
+function close() {
+  overlay.hidden = true
+  modal = ''
   panel.replaceChildren()
 }
-function sheet(id,title,body,dismiss=true){
-  modal=id
-  panel.dataset.sheet=id
-  panel.innerHTML='<header><h2 id="title">'+title+'</h2>'+(dismiss?'<button data-go="back" aria-label="Close">'+icon('close')+'</button>':'')+'</header>'+body
-  overlay.hidden=false
-  panel.scrollTop=0
+function sheet(id, title, body, dismiss = true) {
+  modal = id
+  panel.dataset.sheet = id
+  panel.innerHTML =
+    '<header><h2 id="title">' +
+    title +
+    '</h2>' +
+    (dismiss ? '<button data-go="back" aria-label="Close">' + icon('close') + '</button>' : '') +
+    '</header>' +
+    body
+  overlay.hidden = false
+  panel.scrollTop = 0
 }
-function button(id,title,main=false){
-  return '<button data-go="'+id+'" class="action'+(main?' primary':'')+'">'+title+'</button>'
+function button(id, title, main = false) {
+  return '<button data-go="' + id + '" class="action' + (main ? ' primary' : '') + '">' + title + '</button>'
 }
-function showMenu(newSeed){
-  if(newSeed!==undefined)seed=newSeed
-  $('#seed').textContent=seed
-  engine.preview(seed,!!game)
-  game=null
+function showMenu(newSeed) {
+  if (newSeed !== undefined) seed = newSeed
+  $('#seed').textContent = seed
+  engine.preview(seed, !!game)
+  game = null
   setMode('menu')
   audio.track('menu')
 }
-function start(fresh){
-  if(portrait())return
-  if(fresh)seed=randomSeed()
+function start(fresh) {
+  if (portrait()) return
+  if (fresh) seed = randomSeed()
   input.lock()
   audio.track('')
-  if(touch()&&document.fullscreenElement)screen.orientation?.lock?.('landscape').catch(()=>{})
-  game=runGame(engine,seed,settings,audio,{notice,award,touch,over},!!game)
+  if (touch() && document.fullscreenElement) screen.orientation?.lock?.('landscape').catch(() => {})
+  game = runGame(engine, seed, settings, audio, { notice, award, touch, over }, !!game)
   setMode('play')
   canvas.focus()
-  last=performance.now()
+  last = performance.now()
 }
-function pause(){
-  if(!game||game.ending)return
+function pause() {
+  if (!game || game.ending) return
   setMode('paused')
-  sheet('pause','Paused',`<small>Island seed ${seed}</small>
-    ${button('resume','Resume',true)}
-    ${button('settings','Settings')}
-    ${button('guide','How to play')}
-    ${button('quit','Leave island')}`)
+  sheet(
+    'pause',
+    'Paused',
+    `<small>Island seed ${seed}</small>
+    ${button('resume', 'Resume', true)}
+    ${button('settings', 'Settings')}
+    ${button('guide', 'How to play')}
+    ${button('quit', 'Leave island')}`
+  )
 }
-function resume(){
-  if(portrait())return
-  setMode('play');input.lock()
-  last=performance.now()
+function resume() {
+  if (portrait()) return
+  setMode('play')
+  input.lock()
+  last = performance.now()
 }
-function over({win,cause,t,p,alive,boss}){
+function over({ win, cause, t, p, alive, boss }) {
   setMode('end')
   audio.track('end')
-  const key=cause==='Sea escape'?'escape':'fight'
-  const record=win&&(!records[key]||t<records[key])
-  if(record){
-    records[key]=t
-    storage.save('records',records)
+  const key = cause === 'Sea escape' ? 'escape' : 'fight'
+  const record = win && (!records[key] || t < records[key])
+  if (record) {
+    records[key] = t
+    storage.save('records', records)
   }
-  sheet('end',win?(cause==='Sea escape'?'Escaped!':'Gorilla down!'):'Game over',`
-    <small>Island seed ${seed}${record?'  ★  Personal best':''}</small>
-    <p>${win?(cause==='Sea escape'?'You made it past the sharks. The camera crew didn’t.':'The other 99 men will never hear the end of this.'):'Eliminated by <strong>'+cause.toLowerCase()+'</strong>'}</p>
+  sheet(
+    'end',
+    win ? (cause === 'Sea escape' ? 'Escaped!' : 'Gorilla down!') : 'Game over',
+    `
+    <small>Island seed ${seed}${record ? '  ★  Personal best' : ''}</small>
+    <p>${win ? (cause === 'Sea escape' ? 'You made it past the sharks. The camera crew didn’t.' : 'The other 99 men will never hear the end of this.') : 'Eliminated by <strong>' + cause.toLowerCase() + '</strong>'}</p>
     <div class="stats">
       <div class="row">Time survived <strong>${clock(t)}</strong></div>
-      <div class="row">Silverback HP <strong>${Math.ceil(boss.hp/boss.maxHp*100)}%</strong></div>
+      <div class="row">Silverback HP <strong>${Math.ceil((boss.hp / boss.maxHp) * 100)}%</strong></div>
       <div class="row">Your damage <strong>${p.damage}</strong></div>
-      <div class="row">Men left <strong>${cause==='Nuclear blast'?0:alive-(p.hp<=0?1:0)}</strong></div>
+      <div class="row">Men left <strong>${cause === 'Nuclear blast' ? 0 : alive - (p.hp <= 0 ? 1 : 0)}</strong></div>
     </div>
-    ${button('new','New island',true)}${button('play','Retry this seed')}${button('home','Main menu')}`,false)
+    ${button('new', 'New island', true)}${button('play', 'Retry this seed')}${button('home', 'Main menu')}`,
+    false
+  )
 }
-function settingsSheet(){
-  const slider=(id,label,min,max,step)=>`<label>${label} <input type="range" name="${id}" min="${min}" max="${max}" step="${step}" value="${settings[id]}"></label>`
-  const toggle=(id,label)=>`<label>${label}<input type="checkbox" name="${id}" ${settings[id]?'checked':''}></label>`
-  sheet('settings','Settings',`<div class="controls">
-    <label>Graphics <select name="quality">${['Auto','Low','Medium','High'].map(q=>'<option '+(settings.quality===q?'selected':'')+'>'+q+'</option>').join('')}</select></label>
-    ${toggle('shadows','Cast shadows')}${toggle('motion','Head bob & shake')}
-    ${slider('fov','Field of view',62,96,1)}
-    ${slider('sensitivity','Look sensitivity',.35,2.1,.05)}
-    ${slider('effects','Sound effects',0,1,.02)}
-    ${slider('music','Menu music',0,1,.02)}
-    ${toggle('mute','Mute all')}
-  </div>${button('back','Done',true)}`)
+function settingsSheet() {
+  const slider = (id, label, min, max, step) =>
+    `<label>${label} <input type="range" name="${id}" min="${min}" max="${max}" step="${step}" value="${settings[id]}"></label>`
+  const toggle = (id, label) =>
+    `<label>${label}<input type="checkbox" name="${id}" ${settings[id] ? 'checked' : ''}></label>`
+  sheet(
+    'settings',
+    'Settings',
+    `<div class="controls">
+    <label>Graphics <select name="quality">${['Auto', 'Low', 'Medium', 'High'].map((q) => '<option ' + (settings.quality === q ? 'selected' : '') + '>' + q + '</option>').join('')}</select></label>
+    ${toggle('shadows', 'Cast shadows')}${toggle('motion', 'Head bob & shake')}
+    ${slider('fov', 'Field of view', 62, 96, 1)}
+    ${slider('sensitivity', 'Look sensitivity', 0.35, 2.1, 0.05)}
+    ${slider('effects', 'Sound effects', 0, 1, 0.02)}
+    ${slider('music', 'Menu music', 0, 1, 0.02)}
+    ${toggle('mute', 'Mute all')}
+  </div>${button('back', 'Done', true)}`
+  )
 }
-panel.addEventListener('input',e=>{
-  if(modal!=='settings')return
-  const el=e.target
-  settings[el.name]=el.type==='range'?Number(el.value):el.type==='checkbox'?el.checked:el.value
+panel.addEventListener('input', (e) => {
+  if (modal !== 'settings') return
+  const el = e.target
+  settings[el.name] = el.type === 'range' ? Number(el.value) : el.type === 'checkbox' ? el.checked : el.value
   save()
-  if(['shadows','quality'].includes(el.name))engine.resize()
+  if (['shadows', 'quality'].includes(el.name)) engine.resize()
 })
-function guide(){
-  const list=touch()?[
-    ['Left stick','Move • push fully to sprint'],['Drag right side','Look around'],['Hold sword','Attack or chop'],['Hammer','Craft'],['Fruit','Heal'],['Up arrow','Jump']
-  ]:[
-    ['WASD / Shift','Move / sprint'],['Mouse / Space','Look / jump'],['Hold left click','Attack or chop'],['F','Take, open or launch'],['E / Q / T','Craft / heal / torch'],['Right click','Throw spear'],['1–4 / Wheel','Switch weapon'],['Esc / P','Pause']
-  ]
-  sheet('guide','How to play',`<p>You’re one of 100 men. <strong>Kill the silverback</strong> together or <strong>escape by boat</strong> before the nuke lands.</p>
-    <div class="guide">${list.map(([a,b])=>'<div class="row"><strong>'+a+'</strong><span>'+b+'</span></div>').join('')}</div>
+function guide() {
+  const list = touch()
+    ? [
+        ['Left stick', 'Move • push fully to sprint'],
+        ['Drag right side', 'Look around'],
+        ['Hold sword', 'Attack or chop'],
+        ['Hammer', 'Craft'],
+        ['Fruit', 'Heal'],
+        ['Up arrow', 'Jump'],
+      ]
+    : [
+        ['WASD / Shift', 'Move / sprint'],
+        ['Mouse / Space', 'Look / jump'],
+        ['Hold left click', 'Attack or chop'],
+        ['F', 'Take, open or launch'],
+        ['E / Q / T', 'Craft / heal / torch'],
+        ['Right click', 'Throw spear'],
+        ['1–4 / Wheel', 'Switch weapon'],
+        ['Esc / P', 'Pause'],
+      ]
+  sheet(
+    'guide',
+    'How to play',
+    `<p>You’re one of 100 men. <strong>Kill the silverback</strong> together or <strong>escape by boat</strong> before the nuke lands.</p>
+    <div class="guide">${list.map(([a, b]) => '<div class="row"><strong>' + a + '</strong><span>' + b + '</span></div>').join('')}</div>
     <p>Walk over supplies. Chop trees and open chests. Craft a boat with <strong>20 wood + 5 stone</strong>, launch at the ocean’s edge, then sail out. Zigzag to dodge sharks and boulders.</p>
     <p>Jump over the outer shockwaves. Watch for stray spears and falling lava. Eat wild food to heal 30 HP. A torch lights the night.</p>
     <p>On the map, red marks the silverback, white dots are men and orange dots are sharks. Chest colors indicate <strong>common</strong>, <span style="color:cyan">rare</span> and <span style="color:#ff97fb">legendary</span> loot.</p>
-    ${button('back','Got it',true)}`)
+    ${button('back', 'Got it', true)}`
+  )
 }
-function book(){
-  const best=(label,key)=>records[key]?'<div class="row">'+label+'<strong>'+clock(records[key])+'</strong></div>':''
+function book() {
+  const best = (label, key) =>
+    records[key] ? '<div class="row">' + label + '<strong>' + clock(records[key]) + '</strong></div>' : ''
 
-  sheet('awards','Achievements',`<small>${trophies.length} / ${Object.keys(awards).length} unlocked</small>`+
-    best('Fastest escape','escape')+best('Fastest silverback defeat','fight')+
-    Object.entries(awards).map(([key,[name,desc]])=>{
-      const earned=trophies.includes(key)
-      return '<div class="row '+(earned?'':'dim')+'"><div>'+name+'<span>'+desc+'</span></div>'+icon('cup')+'</div>'
-    }).join(''))
+  sheet(
+    'awards',
+    'Achievements',
+    `<small>${trophies.length} / ${Object.keys(awards).length} unlocked</small>` +
+      best('Fastest escape', 'escape') +
+      best('Fastest silverback defeat', 'fight') +
+      Object.entries(awards)
+        .map(([key, [name, desc]]) => {
+          const earned = trophies.includes(key)
+          return (
+            '<div class="row ' +
+            (earned ? '' : 'dim') +
+            '"><div>' +
+            name +
+            '<span>' +
+            desc +
+            '</span></div>' +
+            icon('cup') +
+            '</div>'
+          )
+        })
+        .join('')
+  )
 }
-function crafting(){
-  const p=game.p
+function crafting() {
+  const p = game.p
   setMode('craft')
-  const bag=`<div class="bag">${sprite('wood')} ${p.wood} wood ${sprite('rock')} ${p.stone} stone ${sprite('berry')} ${p.berries} food</div>`
-  const rows=Object.entries(recipes).map(([key,[wood,stone,desc]])=>{
-    const built=p.owned.includes(key),can=p.wood>=wood&&p.stone>=stone
-    const cost=wood+' wood'+(stone?' + '+stone+' stone':'')
-    return `<div class="recipe">${sprite(key)}<div><strong>${key}</strong>  ${built?'':cost}<span>${desc}</span></div>
-     <button class="action ${can&&!built?'primary':''}" data-go="make" data-item="${key}" ${can&&!built?'':'disabled'}>${built?'Made':'Craft'}</button></div>`
-  }).join('')
-  const buffs=p.charms.map(k=>'<p><strong>'+charms[k][0]+'</strong> • '+charms[k][1]+'</p>').join('')
-  sheet('craft','Crafting',bag+rows+buffs+button('resume','Back to island',true))
+  const bag = `<div class="bag">${sprite('wood')} ${p.wood} wood ${sprite('rock')} ${p.stone} stone ${sprite('berry')} ${p.berries} food</div>`
+  const rows = Object.entries(recipes)
+    .map(([key, [wood, stone, desc]]) => {
+      const built = p.owned.includes(key),
+        can = p.wood >= wood && p.stone >= stone
+      const cost = wood + ' wood' + (stone ? ' + ' + stone + ' stone' : '')
+      return `<div class="recipe">${sprite(key)}<div><strong>${key}</strong>  ${built ? '' : cost}<span>${desc}</span></div>
+     <button class="action ${can && !built ? 'primary' : ''}" data-go="make" data-item="${key}" ${can && !built ? '' : 'disabled'}>${built ? 'Made' : 'Craft'}</button></div>`
+    })
+    .join('')
+  const buffs = p.charms
+    .map((k) => '<p><strong>' + charms[k][0] + '</strong> • ' + charms[k][1] + '</p>')
+    .join('')
+  sheet('craft', 'Crafting', bag + rows + buffs + button('resume', 'Back to island', true))
 }
-function changeSeed(){
-  sheet('seed','Island seed','<form><p>Use a number to revisit the same island and loot.</p><input inputmode="numeric" type="text" pattern="[0-9]{1,10}" maxlength="10" value="'+seed+'" required aria-label="Island seed"><button class="action primary">Load island</button></form>')
-  $('form').onsubmit=e=>{
+function changeSeed() {
+  sheet(
+    'seed',
+    'Island seed',
+    '<form><p>Use a number to revisit the same island and loot.</p><input inputmode="numeric" type="text" pattern="[0-9]{1,10}" maxlength="10" value="' +
+      seed +
+      '" required aria-label="Island seed"><button class="action primary">Load island</button></form>'
+  )
+  $('form').onsubmit = (e) => {
     e.preventDefault()
-    const next=Number($('form input').value)
-    if(next>4294967295)return notice('Choose a number up to 4294967295')
+    const next = Number($('form input').value)
+    if (next > 4294967295) return notice('Choose a number up to 4294967295')
     showMenu(next)
   }
   $('form input').select()
 }
-function action(name,value){
-  if(name==='back'){
-    if(mode==='play')return pause()
-    if(modal==='end')return
-    if(modal==='craft'||modal==='pause')return resume()
-    if(mode==='paused')return pause()
+function action(name, value) {
+  if (name === 'back') {
+    if (mode === 'play') return pause()
+    if (modal === 'end') return
+    if (modal === 'craft' || modal === 'pause') return resume()
+    if (mode === 'paused') return pause()
     return close()
   }
-  if(name==='pause')return pause()
-  if(name==='craft')return crafting()
-  if(active())game.interact(name,value)
+  if (name === 'pause') return pause()
+  if (name === 'craft') return crafting()
+  if (active()) game.interact(name, value)
 }
-const handlers={
-  guide,craft:crafting,settings:settingsSheet,awards:book,pause,resume,seed:changeSeed,
-  play:()=>start(false),new:()=>start(true),home:()=>showMenu(),shuffle:()=>showMenu(randomSeed()),
-  quit:()=>sheet('quit','Leave the run?',button('resume','Keep playing',true)+button('home','Leave island')),
-  sound:()=>{settings.mute=!settings.mute;save()},
-  full:async()=>{
-    try{
-      if(document.fullscreenElement)await document.exitFullscreen()
-      else{
-        await document.documentElement.requestFullscreen()
-        if(touch())await screen.orientation?.lock?.('landscape').catch(()=>{})
-      }
-    }catch{notice('Full screen unavailable in this browser')}
+const handlers = {
+  guide,
+  craft: crafting,
+  settings: settingsSheet,
+  awards: book,
+  pause,
+  resume,
+  seed: changeSeed,
+  play: () => start(false),
+  new: () => start(true),
+  home: () => showMenu(),
+  shuffle: () => showMenu(randomSeed()),
+  quit: () =>
+    sheet('quit', 'Leave the run?', button('resume', 'Keep playing', true) + button('home', 'Leave island')),
+  sound: () => {
+    settings.mute = !settings.mute
+    save()
   },
-  make:el=>{
-    if(game.make(el.dataset.item)){
-      const scroll=panel.scrollTop
-      crafting();panel.scrollTop=scroll
+  full: async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else {
+        await document.documentElement.requestFullscreen()
+        if (touch()) await screen.orientation?.lock?.('landscape').catch(() => {})
+      }
+    } catch {
+      notice('Full screen unavailable in this browser')
     }
   },
-  back:()=>action('back')
+  make: (el) => {
+    if (game.make(el.dataset.item)) {
+      const scroll = panel.scrollTop
+      crafting()
+      panel.scrollTop = scroll
+    }
+  },
+  back: () => action('back'),
 }
-document.addEventListener('click',e=>{
-  const el=e.target.closest('[data-go]')
-  if(!el){
-    if(e.target===overlay)action('back')
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-go]')
+  if (!el) {
+    if (e.target === overlay) action('back')
     return
   }
   audio.unlock()
-  audio.fx('click',.46)
+  audio.fx('click', 0.46)
   handlers[el.dataset.go]?.(el)
 })
-document.addEventListener('keydown',e=>{
-  if(e.code==='KeyE'&&modal==='craft'&&!e.repeat&&!e.defaultPrevented){e.preventDefault();resume()}
-  if(e.code==='Enter'&&mode==='menu'&&!modal&&e.target===document.body){audio.unlock();start(false)}
-})
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play')pause()})
-window.addEventListener('resize',()=>{if(portrait()&&mode==='play')pause()})
-if(!document.documentElement.requestFullscreen)$('.fullscreen').hidden=true
-function frame(now){
-  const raw=(now-last)*.001
-  const dt=Math.min(.1,Math.max(0,raw))
-  last=now
-  if(!document.hidden&&!portrait()){
-    if(mode==='menu')engine.spectator(dt)
-    else if(mode==='play')game.tick(dt,input.read())
-    if(mode==='menu'||mode==='play')engine.adjust(raw)
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyE' && modal === 'craft' && !e.repeat && !e.defaultPrevented) {
+    e.preventDefault()
+    resume()
   }
-  if(!$('#loading').hidden)$('#loading').hidden=true
+  if (e.code === 'Enter' && mode === 'menu' && !modal && e.target === document.body) {
+    audio.unlock()
+    start(false)
+  }
+})
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && mode === 'play') pause()
+})
+window.addEventListener('resize', () => {
+  if (portrait() && mode === 'play') pause()
+})
+if (!document.documentElement.requestFullscreen) $('.fullscreen').hidden = true
+function frame(now) {
+  const raw = (now - last) * 0.001
+  const dt = Math.min(0.1, Math.max(0, raw))
+  last = now
+  if (!document.hidden && !portrait()) {
+    if (mode === 'menu') engine.spectator(dt)
+    else if (mode === 'play') game.tick(dt, input.read())
+    if (mode === 'menu' || mode === 'play') engine.adjust(raw)
+  }
+  if (!$('#loading').hidden) $('#loading').hidden = true
   requestAnimationFrame(frame)
 }
-try{
-  engine=createEngine(canvas,settings)
+try {
+  engine = createEngine(canvas, settings)
   showMenu(seed)
-  last=performance.now()
+  last = performance.now()
   requestAnimationFrame(frame)
-}catch(e){
-  $('#loading small').textContent='Could not start 3D • Enable WebGL 2 and reload'
+} catch (e) {
+  $('#loading small').textContent = 'Could not start 3D • Enable WebGL 2 and reload'
   console.error(e)
 }

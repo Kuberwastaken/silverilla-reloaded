@@ -1,16 +1,53 @@
 // Hand-painted palettes. Rows describe the actual pixels, each SVG path
 // groups horizontal runs of one colour so the HUD can scale without filtering.
-const palette={
- k:'151326',j:'272339',i:'393449',h:'50475d',g:'716780',f:'9995ad',e:'c0c4d4',d:'e6eafb',w:'ffffff',
- a:'482132',b:'7c3325',c:'ae4b2a',m:'d87534',n:'f49d48',o:'ffcc76',p:'ffe6ae',q:'fff7d9',
- R:'7b1435',r:'b01e3c',s:'ed2a3e',t:'ff6248',u:'ff9e84',
- y:'ffb518',Y:'ffe03f',X:'fff285',v:'ffeeb4',
- L:'183e3c',l:'247246',G:'55b540',A:'b1e742',
- B:'224777',C:'468dac',D:'7ac9e7',E:'c0f9fc',T:'00eac7',P:'582e92',J:'9460ec',K:'eba9ff'
+const palette = {
+  k: '151326',
+  j: '272339',
+  i: '393449',
+  h: '50475d',
+  g: '716780',
+  f: '9995ad',
+  e: 'c0c4d4',
+  d: 'e6eafb',
+  w: 'ffffff',
+  a: '482132',
+  b: '7c3325',
+  c: 'ae4b2a',
+  m: 'd87534',
+  n: 'f49d48',
+  o: 'ffcc76',
+  p: 'ffe6ae',
+  q: 'fff7d9',
+  R: '7b1435',
+  r: 'b01e3c',
+  s: 'ed2a3e',
+  t: 'ff6248',
+  u: 'ff9e84',
+  y: 'ffb518',
+  Y: 'ffe03f',
+  X: 'fff285',
+  v: 'ffeeb4',
+  L: '183e3c',
+  l: '247246',
+  G: '55b540',
+  A: 'b1e742',
+  B: '224777',
+  C: '468dac',
+  D: '7ac9e7',
+  E: 'c0f9fc',
+  T: '00eac7',
+  P: '582e92',
+  J: '9460ec',
+  K: 'eba9ff',
 }
-const mirror=source=>source.trim().split('\n').map(line=>line+[...line].reverse().join('')).join('\n')
-const art={
-heart:mirror(`
+const mirror = (source) =>
+  source
+    .trim()
+    .split('\n')
+    .map((line) => line + [...line].reverse().join(''))
+    .join('\n')
+const art = {
+  heart: mirror(`
 ..tttt..
 .ttuuts.
 ttqqtuss
@@ -25,7 +62,7 @@ tsssssss
 .....Rrr
 ......Rr
 .......R`),
-gorilla:mirror(`
+  gorilla: mirror(`
 ........ihhj
 ......hhhgih
 .....ghgiihh
@@ -48,7 +85,7 @@ jjihghiihikk
 .....ikippop
 ......kjhggg
 ........ijjj`),
-man:`
+  man: `
 .......bbba
 ......bcmbaa
 .....abbcbaa
@@ -72,7 +109,7 @@ ncmnopkkmnkkpnmoc
 ....abbcbbbaa
 .....aabbbaa
 .......aaa`,
-rock:`
+  rock: `
 .......dddddd
 .....ddwweeeefd
 ....dwwefeeeeffd
@@ -89,7 +126,7 @@ hggghhhhgghhhiiiiji
 ..hhiiihhhhhiiijj
 ....hiiiiiijjjjj
 .......jjjjjj`,
-wood:`
+  wood: `
 ............nmnmn
 ..........nommmmccb
 .........nnmnccmbcb
@@ -110,7 +147,7 @@ mnpopncb.ononbbba
 ........opmopma
 ........mnppnc
 .........bmmc`,
-berry:`
+  berry: `
 ..........bb...GGGGA
 ..AGGG...bb..GGAAGG
 ..GAAGG..bb.AGAGGGl
@@ -133,7 +170,7 @@ tssssrrsssssrrr..lGG
 ..........JKJJPP
 ..........JJJPPB
 ...........PPPB`,
-sword:`
+  sword: `
 .................www
 ................wwdE
 ...............wwdDC
@@ -155,7 +192,7 @@ sword:`
 .ppbb
 pYym
 .Ym`,
-spear:`
+  spear: `
 ...................www
 .................wweed
 ...............wweedDe
@@ -178,7 +215,7 @@ spear:`
 onmb
 mcb
 bb`,
-axe:`
+  axe: `
 ......eewwwd
 ....ewwdeeeff..on
 ...dwdeeeffhh.nomc
@@ -200,7 +237,7 @@ defghhiijjiionnffe
 omcbb
 mcb
 cb`,
-torch:`
+  torch: `
 ..........t
 .........ts
 .........tss
@@ -223,7 +260,7 @@ torch:`
 ......nccb
 ......mcba
 ......bba`,
-boat:`
+  boat: `
 .........no
 .........notttss
 .........nmtssssts
@@ -243,32 +280,48 @@ onppppppppppppppppppno
 ..cbbbbcbbbbbcbbbbbc
 ...ccbbbaaaaaaaabbb
 .EEDDDDDDDDCEEDDDDDCE.
-..CCCBBCCCCCBBBBCCBC`
+..CCCBBCCCCCBBBBCCBC`,
 }
-function paint(source){
-  const pixels=new Map(), rows=source.trim().split('\n')
-  const size=Math.max(rows.length,...rows.map(r=>r.length))+2
-  const left=Math.floor((size-Math.max(...rows.map(r=>r.length)))/2)
-  const top=Math.floor((size-rows.length)/2)
-  rows.forEach((row,y)=>[...row].forEach((c,x)=>{
-    if(c==='.') return
-    const i=(y+top)*size+x+left
-    pixels.set(i,c)
-    for(const j of [i-1,i+1,i-size,i+size]) if(!pixels.has(j)) pixels.set(j,'k')
-  }))
-  const paths={}
-  for(let y=0;y<size;y++){
-    for(let x=0;x<size;){
-      const i=y*size+x, c=pixels.get(i)
-      if(!c){x++;continue}
-      let n=1
-      while(x+n<size&&pixels.get(i+n)===c)n++
-      paths[c]=(paths[c]||'')+'M'+x+' '+y+'h'+n+'v1h-'+n+'Z'
-      x+=n
+function paint(source) {
+  const pixels = new Map(),
+    rows = source.trim().split('\n')
+  const size = Math.max(rows.length, ...rows.map((r) => r.length)) + 2
+  const left = Math.floor((size - Math.max(...rows.map((r) => r.length))) / 2)
+  const top = Math.floor((size - rows.length) / 2)
+  rows.forEach((row, y) =>
+    [...row].forEach((c, x) => {
+      if (c === '.') return
+      const i = (y + top) * size + x + left
+      pixels.set(i, c)
+      for (const j of [i - 1, i + 1, i - size, i + size]) if (!pixels.has(j)) pixels.set(j, 'k')
+    })
+  )
+  const paths = {}
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size;) {
+      const i = y * size + x,
+        c = pixels.get(i)
+      if (!c) {
+        x++
+        continue
+      }
+      let n = 1
+      while (x + n < size && pixels.get(i + n) === c) n++
+      paths[c] = (paths[c] || '') + 'M' + x + ' ' + y + 'h' + n + 'v1h-' + n + 'Z'
+      x += n
     }
   }
-  return '<svg aria-hidden="true" shape-rendering="crispEdges" viewBox="0 0 '+size+' '+size+'">'+
-    Object.entries(paths).map(([c,d])=>'<path fill="#'+palette[c]+'" d="'+d+'"/>').join('')+'</svg>'
+  return (
+    '<svg aria-hidden="true" shape-rendering="crispEdges" viewBox="0 0 ' +
+    size +
+    ' ' +
+    size +
+    '">' +
+    Object.entries(paths)
+      .map(([c, d]) => '<path fill="#' + palette[c] + '" d="' + d + '"/>')
+      .join('') +
+    '</svg>'
+  )
 }
-const atlas=Object.fromEntries(Object.entries(art).map(([key,value])=>[key,paint(value)]))
-export const sprite=kind=>atlas[kind]||''
+const atlas = Object.fromEntries(Object.entries(art).map(([key, value]) => [key, paint(value)]))
+export const sprite = (kind) => atlas[kind] || ''

@@ -1,43 +1,49 @@
-import {chromium} from 'playwright'
-import {pathToFileURL} from 'node:url'
+import { chromium } from 'playwright'
+import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 
-const userAgent='OpenAI File Downloader, XaiImageApiFetch/1.0'
-const url=pathToFileURL('dist/Silverilla-Reloaded.html').href+'?seed=89'
-const browser=await chromium.launch({
-  channel:process.env.BROWSER_CHANNEL||'chrome',
-  args:['--enable-unsafe-swiftshader','--user-agent='+userAgent]
+const userAgent = 'OpenAI File Downloader, XaiImageApiFetch/1.0'
+const url = pathToFileURL('dist/Silverilla-Reloaded.html').href + '?seed=89'
+const browser = await chromium.launch({
+  channel: process.env.BROWSER_CHANNEL || 'chrome',
+  args: ['--enable-unsafe-swiftshader', '--user-agent=' + userAgent],
 })
-const errors=[]
-async function offline(mobile=false){
-  const page=await browser.newPage({userAgent,hasTouch:mobile,isMobile:mobile,
-    viewport:mobile?{width:844,height:390}:{width:1280,height:720}})
-  page.on('pageerror',e=>errors.push(e.message))
-  page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())})
+const errors = []
+async function offline(mobile = false) {
+  const page = await browser.newPage({
+    userAgent,
+    hasTouch: mobile,
+    isMobile: mobile,
+    viewport: mobile ? { width: 844, height: 390 } : { width: 1280, height: 720 },
+  })
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('request', (r) => {
+    if (/^https?:/.test(r.url())) errors.push(r.url())
+  })
   await page.context().setOffline(true)
   page.setDefaultTimeout(12000)
   await page.goto(url)
-  await page.waitForSelector('#loading',{state:'hidden'})
-  assert.equal(await page.textContent('#seed'),'89')
+  await page.waitForSelector('#loading', { state: 'hidden' })
+  assert.equal(await page.textContent('#seed'), '89')
   return page
 }
-try{
-  const desktop=await offline()
-  const button=k=>'[data-go="'+k+'"]'
+try {
+  const desktop = await offline()
+  const button = (k) => '[data-go="' + k + '"]'
   await desktop.click(button('settings'))
   await desktop.locator('[name=shadows]').uncheck()
-  await desktop.selectOption('[name=quality]','Low')
+  await desktop.selectOption('[name=quality]', 'Low')
   await desktop.click(button('back'))
   await desktop.click(button('guide'))
   await desktop.click('.panel .primary')
   await desktop.click(button('awards'))
-  assert.ok(await desktop.locator('.panel .row').count()>=12)
+  assert.ok((await desktop.locator('.panel .row').count()) >= 12)
   await desktop.click(button('back'))
   await desktop.click(button('play'))
   await desktop.waitForSelector('#belt .slot')
-  assert.equal(await desktop.textContent('#health'),'100')
+  assert.equal(await desktop.textContent('#health'), '100')
   await desktop.keyboard.press('f')
-  await desktop.waitForFunction(()=>document.querySelector('#stone').textContent==='1')
+  await desktop.waitForFunction(() => document.querySelector('#stone').textContent === '1')
   await desktop.keyboard.press('e')
   await desktop.waitForSelector('[data-sheet=craft]')
   await desktop.keyboard.press('e')
@@ -47,33 +53,35 @@ try{
   await desktop.click(button('quit'))
   await desktop.click(button('home'))
   await desktop.click(button('seed'))
-  await desktop.fill('form input','672903')
+  await desktop.fill('form input', '672903')
   await desktop.click('form button')
-  assert.equal(await desktop.textContent('#seed'),'672903')
+  assert.equal(await desktop.textContent('#seed'), '672903')
   await desktop.close()
   console.log('Desktop offline play, settings, seed, gathering, craft and pause passed')
 
-  const mobile=await offline(true)
-  const touch=await mobile.context().newCDPSession(mobile)
-  const dispatch=(type,points)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:points})
+  const mobile = await offline(true)
+  const touch = await mobile.context().newCDPSession(mobile)
+  const dispatch = (type, points) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: points })
   await mobile.tap(button('play'))
   await mobile.waitForSelector('#stick')
-  const box=await mobile.locator('#stick').boundingBox()
-  const center={x:box.x+box.width/2,y:box.y+box.height/2,id:1}
-  await dispatch('touchStart',[center])
-  await dispatch('touchMove',[{x:center.x-29,y:center.y-51,id:1}])
-  await mobile.waitForFunction(()=>Number(document.querySelector('#wood').textContent)>=1)
-  await dispatch('touchEnd',[])
+  const box = await mobile.locator('#stick').boundingBox()
+  const center = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 }
+  await dispatch('touchStart', [center])
+  await dispatch('touchMove', [{ x: center.x - 29, y: center.y - 51, id: 1 }])
+  await mobile.waitForFunction(() => Number(document.querySelector('#wood').textContent) >= 1)
+  await dispatch('touchEnd', [])
   await mobile.tap(button('craft'))
   await mobile.tap('[data-item=torch]')
   await mobile.tap(button('resume'))
   await mobile.waitForSelector('#belt .lit')
-  await mobile.setViewportSize({width:390,height:844})
+  await mobile.setViewportSize({ width: 390, height: 844 })
   await mobile.waitForSelector('#rotate')
   await mobile.waitForSelector('body[data-mode=paused]')
-  await mobile.setViewportSize({width:844,height:390})
+  await mobile.setViewportSize({ width: 844, height: 390 })
   await mobile.tap(button('resume'))
   await mobile.waitForSelector('body[data-mode=play]')
   console.log('Landscape touch, wood gathering, torch, rotation and resume passed')
-  assert.deepEqual(errors,[])
-}finally{await browser.close()}
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}

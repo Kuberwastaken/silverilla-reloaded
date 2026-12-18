@@ -1,604 +1,826 @@
 import * as T from 'three'
 import { paintedTile, projectUV, randomStream } from './worldTexture.js'
 
-const {sin,cos,PI,hypot} = Math
-const tau=2*PI
+const { sin, cos, PI, hypot } = Math
+const tau = 2 * PI
 
 // Build one vertex-painted mesh per species. No geometry or materials per tree.
 function shape() {
-  const positions=[], colors=[], color=new T.Color()
-  function tri(a,b,c,tint,k=1) {
-    positions.push(...a,...b,...c)
+  const positions = [],
+    colors = [],
+    color = new T.Color()
+  function tri(a, b, c, tint, k = 1) {
+    positions.push(...a, ...b, ...c)
     color.set(tint).multiplyScalar(k)
-    for(let i=0;i<3;i++) colors.push(color.r,color.g,color.b)
+    for (let i = 0; i < 3; i++) colors.push(color.r, color.g, color.b)
   }
-  function quad(a,b,c,d,tint,k=1) {
-    tri(a,b,c,tint,k)
-    tri(c,d,a,tint,k)
+  function quad(a, b, c, d, tint, k = 1) {
+    tri(a, b, c, tint, k)
+    tri(c, d, a, tint, k)
   }
-  function block(x,y,z,w,h,d,col) {
-    const a=x-w/2,b=x+w/2,c=y-h/2,e=y+h/2,f=z-d/2,g=z+d/2
-    quad([a,e,g],[b,e,g],[b,e,f],[a,e,f],col,1.07)
-    quad([a,c,f],[b,c,f],[b,c,g],[a,c,g],col,.74)
-    quad([a,c,g],[b,c,g],[b,e,g],[a,e,g],col)
-    quad([b,c,f],[a,c,f],[a,e,f],[b,e,f],col,.93)
-    quad([b,c,g],[b,c,f],[b,e,f],[b,e,g],col)
-    quad([a,c,f],[a,c,g],[a,e,g],[a,e,f],col,.88)
+  function block(x, y, z, w, h, d, col) {
+    const a = x - w / 2,
+      b = x + w / 2,
+      c = y - h / 2,
+      e = y + h / 2,
+      f = z - d / 2,
+      g = z + d / 2
+    quad([a, e, g], [b, e, g], [b, e, f], [a, e, f], col, 1.07)
+    quad([a, c, f], [b, c, f], [b, c, g], [a, c, g], col, 0.74)
+    quad([a, c, g], [b, c, g], [b, e, g], [a, e, g], col)
+    quad([b, c, f], [a, c, f], [a, e, f], [b, e, f], col, 0.93)
+    quad([b, c, g], [b, c, f], [b, e, f], [b, e, g], col)
+    quad([a, c, f], [a, c, g], [a, e, g], [a, e, f], col, 0.88)
   }
   // A tapered pole between two points. Used for branches, tusks and trunks.
-  function pole(start,end,r1,r2,sides,col,angle=0,caps=false) {
-    const a=new T.Vector3(...start), b=new T.Vector3(...end)
-    const n=b.clone().sub(a).normalize()
-    const u=new T.Vector3(1,0,0)
-    if (Math.abs(n.x)>.96) u.set(0,0,1)
-    const v=new T.Vector3().crossVectors(n,u).normalize()
-    u.crossVectors(v,n)
-    const ring=(p,r,t)=>p.clone().addScaledVector(u,r*cos(t)).addScaledVector(v,r*sin(t)).toArray()
-    for(let i=0;i<sides;i++){
-      const t=angle+i*tau/sides,s=angle+(i+1)*tau/sides
-      const pa=ring(a,r1,t),pb=ring(a,r1,s),pc=ring(b,r2,s),pd=ring(b,r2,t)
-      quad(pa,pb,pc,pd,col, i%2 ? .88 : 1)
+  function pole(start, end, r1, r2, sides, col, angle = 0, caps = false) {
+    const a = new T.Vector3(...start),
+      b = new T.Vector3(...end)
+    const n = b.clone().sub(a).normalize()
+    const u = new T.Vector3(1, 0, 0)
+    if (Math.abs(n.x) > 0.96) u.set(0, 0, 1)
+    const v = new T.Vector3().crossVectors(n, u).normalize()
+    u.crossVectors(v, n)
+    const ring = (p, r, t) =>
+      p
+        .clone()
+        .addScaledVector(u, r * cos(t))
+        .addScaledVector(v, r * sin(t))
+        .toArray()
+    for (let i = 0; i < sides; i++) {
+      const t = angle + (i * tau) / sides,
+        s = angle + ((i + 1) * tau) / sides
+      const pa = ring(a, r1, t),
+        pb = ring(a, r1, s),
+        pc = ring(b, r2, s),
+        pd = ring(b, r2, t)
+      quad(pa, pb, pc, pd, col, i % 2 ? 0.88 : 1)
       if (caps) {
-        tri(pd,pc,end,col,1.23)
-        tri(pb,pa,start,col,.65)
+        tri(pd, pc, end, col, 1.23)
+        tri(pb, pa, start, col, 0.65)
       }
     }
   }
-  function gem(x,y,z,rx,ry,rz,col,sides=6,angle=.3) {
-    const edge = t=>[x+rx*cos(t),y+ry*.13,z+rz*sin(t)]
-    for(let i=0;i<sides;i++){
-      const a=edge(angle+i*tau/sides),b=edge(angle+(i+1)*tau/sides)
-      tri(b,a,[x,y+ry,z],col,i%2?1.1:1)
-      tri(a,b,[x,y-ry,z],col,.72)
+  function gem(x, y, z, rx, ry, rz, col, sides = 6, angle = 0.3) {
+    const edge = (t) => [x + rx * cos(t), y + ry * 0.13, z + rz * sin(t)]
+    for (let i = 0; i < sides; i++) {
+      const a = edge(angle + (i * tau) / sides),
+        b = edge(angle + ((i + 1) * tau) / sides)
+      tri(b, a, [x, y + ry, z], col, i % 2 ? 1.1 : 1)
+      tri(a, b, [x, y - ry, z], col, 0.72)
     }
   }
   // Layered lobes of foliage. Irregular shoulders keep the outer contour
   // broken, while darker undersides give each bough its own pocket of shade.
-  function crown(x,y,z,w,h,tint,a,count=6) {
-    const base=[x,y-h*.77,z],top=[x-.16*w,y+h,z+.09*w]
-    function ring(t,rise,scale){
-      const r=w*scale*(1+.13*sin(t*3+a)+.08*cos(t*7+z))
-      return [x+r*cos(t),y+h*(rise+.19*sin(t*5+z)),z+r*sin(t)]
+  function crown(x, y, z, w, h, tint, a, count = 6) {
+    const base = [x, y - h * 0.77, z],
+      top = [x - 0.16 * w, y + h, z + 0.09 * w]
+    function ring(t, rise, scale) {
+      const r = w * scale * (1 + 0.13 * sin(t * 3 + a) + 0.08 * cos(t * 7 + z))
+      return [x + r * cos(t), y + h * (rise + 0.19 * sin(t * 5 + z)), z + r * sin(t)]
     }
-    for(let i=0;i<count;i++) {
-      const t=a+i*tau/count,u=a+(i+1)*tau/count
-      const p=ring(t,-.36,1),q=ring(u,-.36,1)
-      const b=ring(u+.12,.44,.89),c=ring(t+.12,.44,.89)
-      tri(p,q,base,tint,.54)
-      quad(p,c,b,q,tint,i%2?.95:.82)
-      tri(c,top,b,tint,1.35)
+    for (let i = 0; i < count; i++) {
+      const t = a + (i * tau) / count,
+        u = a + ((i + 1) * tau) / count
+      const p = ring(t, -0.36, 1),
+        q = ring(u, -0.36, 1)
+      const b = ring(u + 0.12, 0.44, 0.89),
+        c = ring(t + 0.12, 0.44, 0.89)
+      tri(p, q, base, tint, 0.54)
+      quad(p, c, b, q, tint, i % 2 ? 0.95 : 0.82)
+      tri(c, top, b, tint, 1.35)
     }
   }
   // Folded, toothed fronds. Broad rectangular tips let light through the crown.
-  function leaf(x,y,z,angle,length,width,lift,sag,tints,detail) {
-    function point(t,w,h=0) {
-      const r=length*t
-      return [x+cos(angle)*r+sin(angle)*w, y+lift*t-sag*t*t+h,z+sin(angle)*r-cos(angle)*w]
+  function leaf(x, y, z, angle, length, width, lift, sag, tints, detail) {
+    function point(t, w, h = 0) {
+      const r = length * t
+      return [
+        x + cos(angle) * r + sin(angle) * w,
+        y + lift * t - sag * t * t + h,
+        z + sin(angle) * r - cos(angle) * w,
+      ]
     }
-    const steps=detail===true?6:detail===false?3:detail
-    for(let i=0;i<steps;i++) {
-      const u=i/steps, v=(i+1)/steps
-      const w=width*(.28+.72*sin((u*.94+.1)*PI))
-      const end=i===steps-1?.09*width:w*(detail && i%2 ? .74 : .96)
-      for(const side of [-1,1]) {
-        const a=point(u,0),b=point(v,0)
-        const c=point(v-(detail?.012:0),side*end,-.38*end)
-        const d=point(u+.022,side*w,-.38*w)
-        const tint=tints[side===1?0:1]
-        const light=.78 + u*.48
-        if(side===1) quad(b,a,d,c,tint,light)
-        else quad(a,b,c,d,tint,light)
+    const steps = detail === true ? 6 : detail === false ? 3 : detail
+    for (let i = 0; i < steps; i++) {
+      const u = i / steps,
+        v = (i + 1) / steps
+      const w = width * (0.28 + 0.72 * sin((u * 0.94 + 0.1) * PI))
+      const end = i === steps - 1 ? 0.09 * width : w * (detail && i % 2 ? 0.74 : 0.96)
+      for (const side of [-1, 1]) {
+        const a = point(u, 0),
+          b = point(v, 0)
+        const c = point(v - (detail ? 0.012 : 0), side * end, -0.38 * end)
+        const d = point(u + 0.022, side * w, -0.38 * w)
+        const tint = tints[side === 1 ? 0 : 1]
+        const light = 0.78 + u * 0.48
+        if (side === 1) quad(b, a, d, c, tint, light)
+        else quad(a, b, c, d, tint, light)
       }
     }
   }
   function geometry() {
     const g = new T.BufferGeometry()
-    g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
-    g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    g.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+    g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
     g.computeVertexNormals()
     projectUV(g)
     return g
   }
-  return {tri,quad,block,pole,gem,leaf,crown,geometry}
+  return { tri, quad, block, pole, gem, leaf, crown, geometry }
 }
 
 function palm() {
-  const {pole,gem,leaf,geometry}=shape()
-  const path=t=>[1.4*t*t*(2.35-1.35*t),t*6,0]
-  for(let i=0;i<11;i++){
-    const radius=.39-i*.015
-    pole(path(i===0?-.08:i/11),path((i+1)/11),radius+(i===0?.24:.026),radius-.02,7,i%2?0xb76d39:0xc88b50)
+  const { pole, gem, leaf, geometry } = shape()
+  const path = (t) => [1.4 * t * t * (2.35 - 1.35 * t), t * 6, 0]
+  for (let i = 0; i < 11; i++) {
+    const radius = 0.39 - i * 0.015
+    pole(
+      path(i === 0 ? -0.08 : i / 11),
+      path((i + 1) / 11),
+      radius + (i === 0 ? 0.24 : 0.026),
+      radius - 0.02,
+      7,
+      i % 2 ? 0xb76d39 : 0xc88b50
+    )
   }
-  gem(1.4,5.94,0,.58,.69,.63,0x855024)
-  for(let i=0;i<10;i++){
-    const t=tau*i/10
-    const colors = i%2 ? [0x64c839,0x4da736] : [0x2caa4a,0x409735]
-    leaf(1.4,6,0,t,4.1+.23*sin(3.4*i),.79,2.45+.47*cos(4.3*i),4.1,colors,true)
+  gem(1.4, 5.94, 0, 0.58, 0.69, 0.63, 0x855024)
+  for (let i = 0; i < 10; i++) {
+    const t = (tau * i) / 10
+    const colors = i % 2 ? [0x64c839, 0x4da736] : [0x2caa4a, 0x409735]
+    leaf(1.4, 6, 0, t, 4.1 + 0.23 * sin(3.4 * i), 0.79, 2.45 + 0.47 * cos(4.3 * i), 4.1, colors, true)
   }
-  for(let i=0;i<6;i++) {
-    const t=tau*i/6+.34
-    leaf(1.4,6.05,0,t,2.62+.32*sin(4*i),.57,3.37+.27*cos(i),2.02,[0x78cf2f,0xa9e13c],true)
+  for (let i = 0; i < 6; i++) {
+    const t = (tau * i) / 6 + 0.34
+    leaf(
+      1.4,
+      6.05,
+      0,
+      t,
+      2.62 + 0.32 * sin(4 * i),
+      0.57,
+      3.37 + 0.27 * cos(i),
+      2.02,
+      [0x78cf2f, 0xa9e13c],
+      true
+    )
   }
-  for(let i=0;i<5;i++) {
-    const t=tau*i/5
-    gem(1.4+.49*cos(t),5.72+.12*sin(i*3),.49*sin(t),.29,.37,.29,i%2 ? 0xab6839:0x8f4d25,5)
+  for (let i = 0; i < 5; i++) {
+    const t = (tau * i) / 5
+    gem(
+      1.4 + 0.49 * cos(t),
+      5.72 + 0.12 * sin(i * 3),
+      0.49 * sin(t),
+      0.29,
+      0.37,
+      0.29,
+      i % 2 ? 0xab6839 : 0x8f4d25,
+      5
+    )
   }
   return geometry()
 }
 
 function silhouette(type) {
-  const {pole,leaf,crown,geometry}=shape()
-  if(type==='palm') {
-    pole([0,-.4,0],[1.4,6,0],.44,.22,5,0xb87841)
-    for(let i=0;i<10;i++) {
-      leaf(1.4,6,0,i*tau/10,4.15,.72,2.45+.47*cos(4.3*i),4.1,[0x55b436,0x409735],2)
+  const { pole, leaf, crown, geometry } = shape()
+  if (type === 'palm') {
+    pole([0, -0.4, 0], [1.4, 6, 0], 0.44, 0.22, 5, 0xb87841)
+    for (let i = 0; i < 10; i++) {
+      leaf(1.4, 6, 0, (i * tau) / 10, 4.15, 0.72, 2.45 + 0.47 * cos(4.3 * i), 4.1, [0x55b436, 0x409735], 2)
     }
-    for(let i=0;i<6;i++) leaf(1.4,6,0,i*tau/6+.34,2.62,.57,3.37,2.02,[0x79cf2e,0x8ad935],1)
+    for (let i = 0; i < 6; i++)
+      leaf(1.4, 6, 0, (i * tau) / 6 + 0.34, 2.62, 0.57, 3.37, 2.02, [0x79cf2e, 0x8ad935], 1)
   } else {
-    const dry=type==='acacia',wet=type==='mangrove'
-    const h=dry?4:wet?4.6:6.8
-    const low=dry?0xc4c341:wet?0x347f49:0x188448
-    const high=dry?0xe2cc4a:wet?0x54ad4b:0x42b23d
-    pole([0,-.4,0],[0,h,0],.51,.23,5,0x76432c)
-    for(let i=0;i<4;i++) {
-      const t=i*tau/4
-      crown(1.75*cos(t),h+.46*sin(2*i),1.75*sin(t),2.23,dry?.77:1.68,i%2?low:high,t,4)
+    const dry = type === 'acacia',
+      wet = type === 'mangrove'
+    const h = dry ? 4 : wet ? 4.6 : 6.8
+    const low = dry ? 0xc4c341 : wet ? 0x347f49 : 0x188448
+    const high = dry ? 0xe2cc4a : wet ? 0x54ad4b : 0x42b23d
+    pole([0, -0.4, 0], [0, h, 0], 0.51, 0.23, 5, 0x76432c)
+    for (let i = 0; i < 4; i++) {
+      const t = (i * tau) / 4
+      crown(
+        1.75 * cos(t),
+        h + 0.46 * sin(2 * i),
+        1.75 * sin(t),
+        2.23,
+        dry ? 0.77 : 1.68,
+        i % 2 ? low : high,
+        t,
+        4
+      )
     }
-    if(!dry) crown(0,h+1.61,0,2.39,1.48,high,.6,5)
+    if (!dry) crown(0, h + 1.61, 0, 2.39, 1.48, high, 0.6, 5)
   }
   return geometry()
 }
 
 function painted(style) {
-  return new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,
-    color:new T.Color(1.16,1.16,1.21),map:paintedTile(style)})
+  return new T.MeshLambertMaterial({
+    vertexColors: true,
+    side: T.DoubleSide,
+    color: new T.Color(1.16, 1.16, 1.21),
+    map: paintedTile(style),
+  })
 }
 
 export function createPalm() {
-  const trunk=new T.Mesh(palm(),painted('bark'))
-  const group=new T.Group()
-  trunk.castShadow=trunk.receiveShadow=true
+  const trunk = new T.Mesh(palm(), painted('bark'))
+  const group = new T.Group()
+  trunk.castShadow = trunk.receiveShadow = true
   group.add(trunk)
   return group
 }
 
 function hardwood(style) {
-  const {block,pole,gem,leaf,crown,geometry}=shape()
-  const mangrove=style==='mangrove', dry=style==='acacia'
-  const bark=mangrove ? 0x5d4230 : dry ? 0x985134 : 0x784432
-  const y = dry?4: mangrove?4.6:6.8
-  const green = mangrove ? [0x27794f,0x54ad4b,0x6ab13a] :
-    dry ? [0x94ad35,0xc4c341,0xe2cc4a] : [0x158047,0x2ca144,0x63bd2f]
-  pole([0,-.42,0],[0,y,0],.52,.24,7,bark)
-  for(let i=0;i<6;i++) {
-    const t=i*tau/6, x=cos(t), z=sin(t)
-    if(mangrove){
-      pole([0,1.8,0],[x*.94,1,z*.94],.24,.21,5,bark)
-      pole([x*.94,1,z*.94],[x*1.36,-.3,z*1.36],.21,.1,5,bark)
-    } else pole([0,1.21,0],[x*1.17,-.3,z*1.17],.34,.14,5,bark)
-    const r=2.1+.46*sin(i*8),h=y+.8*sin(i*4.4)
-    pole([0,y*.48,0],[x*r,h,z*r],.25,.14,5,bark)
-    const size=2.76+.44*cos(i*2)
-    const layer=(dry?.87:1.82)
-    crown(x*r,h,z*r,size*.67,layer*.89,green[i%2],t)
-    crown(x*r*.86,h+layer*.56,z*r*.86,size*.5,layer*.62,green[1+i%2],t+.4)
-    crown(x*(r+1.29),h-layer*.05,z*(r+1.29),size*.32,layer*.47,green[i%3],t+.6,5)
-    if(!dry) for(let j=0;j<5;j++){
-      const angle=t+.52*j-1.08
-      const startX=x*r+cos(angle)*size*.56,startZ=z*r+sin(angle)*size*.56
-      leaf(startX,h+sin(j*3)*.54,startZ,angle,.84+.36*cos(j*7),.37,.44,.98+.54*sin(j*4+i),
-        [green[(i+j)%3],green[(i+j+1)%3]],2)
-    }
-    if(mangrove) for(let j=0;j<3;j++) {
-      const len=1.5+sin(3*i+j*2)
-      block(x*(r+1)+j*.28-.28,h-len*.47-.73,z*(r+1)-j*.18,.16,len,.13,j===0?0x379c49:0x5ab133)
-    }
-    if(!mangrove && !dry && i%2) {
-      gem(x*r,h-layer*.54,z*r,.24,.31,.24,0xff9922,5)
-      gem(x*r+.4,h-layer*.52,z*r+.36,.22,.27,.23,0xffbd25,5)
+  const { block, pole, gem, leaf, crown, geometry } = shape()
+  const mangrove = style === 'mangrove',
+    dry = style === 'acacia'
+  const bark = mangrove ? 0x5d4230 : dry ? 0x985134 : 0x784432
+  const y = dry ? 4 : mangrove ? 4.6 : 6.8
+  const green = mangrove
+    ? [0x27794f, 0x54ad4b, 0x6ab13a]
+    : dry
+      ? [0x94ad35, 0xc4c341, 0xe2cc4a]
+      : [0x158047, 0x2ca144, 0x63bd2f]
+  pole([0, -0.42, 0], [0, y, 0], 0.52, 0.24, 7, bark)
+  for (let i = 0; i < 6; i++) {
+    const t = (i * tau) / 6,
+      x = cos(t),
+      z = sin(t)
+    if (mangrove) {
+      pole([0, 1.8, 0], [x * 0.94, 1, z * 0.94], 0.24, 0.21, 5, bark)
+      pole([x * 0.94, 1, z * 0.94], [x * 1.36, -0.3, z * 1.36], 0.21, 0.1, 5, bark)
+    } else pole([0, 1.21, 0], [x * 1.17, -0.3, z * 1.17], 0.34, 0.14, 5, bark)
+    const r = 2.1 + 0.46 * sin(i * 8),
+      h = y + 0.8 * sin(i * 4.4)
+    pole([0, y * 0.48, 0], [x * r, h, z * r], 0.25, 0.14, 5, bark)
+    const size = 2.76 + 0.44 * cos(i * 2)
+    const layer = dry ? 0.87 : 1.82
+    crown(x * r, h, z * r, size * 0.67, layer * 0.89, green[i % 2], t)
+    crown(x * r * 0.86, h + layer * 0.56, z * r * 0.86, size * 0.5, layer * 0.62, green[1 + (i % 2)], t + 0.4)
+    crown(
+      x * (r + 1.29),
+      h - layer * 0.05,
+      z * (r + 1.29),
+      size * 0.32,
+      layer * 0.47,
+      green[i % 3],
+      t + 0.6,
+      5
+    )
+    if (!dry)
+      for (let j = 0; j < 5; j++) {
+        const angle = t + 0.52 * j - 1.08
+        const startX = x * r + cos(angle) * size * 0.56,
+          startZ = z * r + sin(angle) * size * 0.56
+        leaf(
+          startX,
+          h + sin(j * 3) * 0.54,
+          startZ,
+          angle,
+          0.84 + 0.36 * cos(j * 7),
+          0.37,
+          0.44,
+          0.98 + 0.54 * sin(j * 4 + i),
+          [green[(i + j) % 3], green[(i + j + 1) % 3]],
+          2
+        )
+      }
+    if (mangrove)
+      for (let j = 0; j < 3; j++) {
+        const len = 1.5 + sin(3 * i + j * 2)
+        block(
+          x * (r + 1) + j * 0.28 - 0.28,
+          h - len * 0.47 - 0.73,
+          z * (r + 1) - j * 0.18,
+          0.16,
+          len,
+          0.13,
+          j === 0 ? 0x379c49 : 0x5ab133
+        )
+      }
+    if (!mangrove && !dry && i % 2) {
+      gem(x * r, h - layer * 0.54, z * r, 0.24, 0.31, 0.24, 0xff9922, 5)
+      gem(x * r + 0.4, h - layer * 0.52, z * r + 0.36, 0.22, 0.27, 0.23, 0xffbd25, 5)
     }
   }
-  if(!dry) {
-    crown(0,y+1.27,0,2.39,1.91,green[1],.6)
-    crown(.25,y+2.47,-.2,1.53,1.08,green[2],.11)
+  if (!dry) {
+    crown(0, y + 1.27, 0, 2.39, 1.91, green[1], 0.6)
+    crown(0.25, y + 2.47, -0.2, 1.53, 1.08, green[2], 0.11)
   }
   return geometry()
 }
 
 function tuft(type) {
-  const {tri,pole,block,leaf,gem,geometry}=shape()
-  if(type==='fern') {
-    for(let i=0;i<8;i++) leaf(0,-.04,0,i*tau/8, .77+.32*cos(i*5.1),.22,1.92+.41*sin(i*4),1.34,
-      i%2?[0x48be57,0x269843]:[0x79cc35,0x5ea82e],false)
-  } else if(type==='cactus'){
-    pole([0,-.32,0],[0,1.88,0],.27,.22,6,0x35965a,0,true)
-    for(const j of [-1,1]) {
-      const h=.83+j*.2
-      block(j*.3,h,0,.61,.26,.27,0x2d9657)
-      pole([j*.52,h-.13,0],[j*.52,h+.56,0],.16,.138,6,0x52ab59,0,true)
+  const { tri, pole, block, leaf, gem, geometry } = shape()
+  if (type === 'fern') {
+    for (let i = 0; i < 8; i++)
+      leaf(
+        0,
+        -0.04,
+        0,
+        (i * tau) / 8,
+        0.77 + 0.32 * cos(i * 5.1),
+        0.22,
+        1.92 + 0.41 * sin(i * 4),
+        1.34,
+        i % 2 ? [0x48be57, 0x269843] : [0x79cc35, 0x5ea82e],
+        false
+      )
+  } else if (type === 'cactus') {
+    pole([0, -0.32, 0], [0, 1.88, 0], 0.27, 0.22, 6, 0x35965a, 0, true)
+    for (const j of [-1, 1]) {
+      const h = 0.83 + j * 0.2
+      block(j * 0.3, h, 0, 0.61, 0.26, 0.27, 0x2d9657)
+      pole([j * 0.52, h - 0.13, 0], [j * 0.52, h + 0.56, 0], 0.16, 0.138, 6, 0x52ab59, 0, true)
     }
-    gem(.03,1.97,0,.13,.18,.13,0xef3953,5)
-  } else if(type==='rocks') {
-    gem(0,.15,0,.91,.67,.81,0x807a85,7)
-    gem(.64,.05,.39,.46,.39,.54,0xa29992,6)
-    gem(-.6,0,.46,.29,.28,.3,0x635964,5)
+    gem(0.03, 1.97, 0, 0.13, 0.18, 0.13, 0xef3953, 5)
+  } else if (type === 'rocks') {
+    gem(0, 0.15, 0, 0.91, 0.67, 0.81, 0x807a85, 7)
+    gem(0.64, 0.05, 0.39, 0.46, 0.39, 0.54, 0xa29992, 6)
+    gem(-0.6, 0, 0.46, 0.29, 0.28, 0.3, 0x635964, 5)
   } else {
-    const reed=type==='reed',dry=type==='dry'
-    for (let i=0;i<8;i++) {
-      const t=i*2.35,x=.26*cos(t),z=.26*sin(t)
-      const h=(reed?1.1:.4)*(.8+.34*sin(i*2.6))
-      const w=reed?.048:.095
-      const green = dry ? (i%2 ? 0xdc973a:0xf7cc57) : (i%2 ? 0x9bd730:0x61af35)
-      tri([x-w*sin(t),-.12,z+w*cos(t)],[x+w*sin(t),-.12,z-w*cos(t)],[x*1.74,h,z*1.74],green)
-      if (reed && i%2) block(x*1.74,h,z*1.74,.08,.27,.08,0x9c6132)
-      if (type==='flower' && i%3===0) gem(x*1.74,h,z*1.74,.126,.126,.117,i?0xff5644:0xffcb26,4)
+    const reed = type === 'reed',
+      dry = type === 'dry'
+    for (let i = 0; i < 8; i++) {
+      const t = i * 2.35,
+        x = 0.26 * cos(t),
+        z = 0.26 * sin(t)
+      const h = (reed ? 1.1 : 0.4) * (0.8 + 0.34 * sin(i * 2.6))
+      const w = reed ? 0.048 : 0.095
+      const green = dry ? (i % 2 ? 0xdc973a : 0xf7cc57) : i % 2 ? 0x9bd730 : 0x61af35
+      tri(
+        [x - w * sin(t), -0.12, z + w * cos(t)],
+        [x + w * sin(t), -0.12, z - w * cos(t)],
+        [x * 1.74, h, z * 1.74],
+        green
+      )
+      if (reed && i % 2) block(x * 1.74, h, z * 1.74, 0.08, 0.27, 0.08, 0x9c6132)
+      if (type === 'flower' && i % 3 === 0)
+        gem(x * 1.74, h, z * 1.74, 0.126, 0.126, 0.117, i ? 0xff5644 : 0xffcb26, 4)
     }
   }
   return geometry()
 }
 
-function loot(type,part='closed') {
-  const {block,pole,gem,geometry}=shape()
-  if(type==='rock') {
-    gem(0,.2,0,.39,.32,.32,0xb6b6bf,6)
-    gem(.19,.21,.08,.24,.19,.29,0x8d93a3,5)
-  } else if(type==='stick') {
-    pole([-.57,.09,0],[.65,.14,.23],.135,.11,6,0xa56632,.4,true)
-    pole([.04,.11,.14],[.23,.21,-.21],.09,.063,5,0xd2974c,.1,true)
-    pole([.64,.14,.23],[.67,.14,.23],.087,.088,6,0xffcf7c,.4,true)
-  } else if(type==='mushroom') {
-    for(let i=0;i<3;i++) {
-      const x=.28*cos(tau*i/3),z=.28*sin(tau*i/3),h=.29+.095*i
-      pole([x,-.06,z],[x,h,z],.096,.075,5,0xfff8cc)
-      pole([x,h,z],[x,h+.09,z],.18,.235,7,0xffe8aa)
-      pole([x,h+.09,z],[x,h+.24,z],.235,.116,7,0xcf352c,.12,true)
-      for(let j=0;j<4;j++) {
-        const t=j*tau/4+.45
-        block(x+.164*cos(t),h+.17,z+.164*sin(t),.078,.061,.078,0xffeabd)
+function loot(type, part = 'closed') {
+  const { block, pole, gem, geometry } = shape()
+  if (type === 'rock') {
+    gem(0, 0.2, 0, 0.39, 0.32, 0.32, 0xb6b6bf, 6)
+    gem(0.19, 0.21, 0.08, 0.24, 0.19, 0.29, 0x8d93a3, 5)
+  } else if (type === 'stick') {
+    pole([-0.57, 0.09, 0], [0.65, 0.14, 0.23], 0.135, 0.11, 6, 0xa56632, 0.4, true)
+    pole([0.04, 0.11, 0.14], [0.23, 0.21, -0.21], 0.09, 0.063, 5, 0xd2974c, 0.1, true)
+    pole([0.64, 0.14, 0.23], [0.67, 0.14, 0.23], 0.087, 0.088, 6, 0xffcf7c, 0.4, true)
+  } else if (type === 'mushroom') {
+    for (let i = 0; i < 3; i++) {
+      const x = 0.28 * cos((tau * i) / 3),
+        z = 0.28 * sin((tau * i) / 3),
+        h = 0.29 + 0.095 * i
+      pole([x, -0.06, z], [x, h, z], 0.096, 0.075, 5, 0xfff8cc)
+      pole([x, h, z], [x, h + 0.09, z], 0.18, 0.235, 7, 0xffe8aa)
+      pole([x, h + 0.09, z], [x, h + 0.24, z], 0.235, 0.116, 7, 0xcf352c, 0.12, true)
+      for (let j = 0; j < 4; j++) {
+        const t = (j * tau) / 4 + 0.45
+        block(x + 0.164 * cos(t), h + 0.17, z + 0.164 * sin(t), 0.078, 0.061, 0.078, 0xffeabd)
       }
     }
-  } else if(type==='berry') {
-    for(let i=0;i<4;i++) {
-      const x=.18*cos(i*PI*.5),z=.18*sin(i*PI*.5)
-      gem(x,.21,z,.23,.26,.23,i%2?0xe32c4b:0xff4852,6)
-      gem(x,.43,z,.17,.11,.14,0x6bca3e,4)
+  } else if (type === 'berry') {
+    for (let i = 0; i < 4; i++) {
+      const x = 0.18 * cos(i * PI * 0.5),
+        z = 0.18 * sin(i * PI * 0.5)
+      gem(x, 0.21, z, 0.23, 0.26, 0.23, i % 2 ? 0xe32c4b : 0xff4852, 6)
+      gem(x, 0.43, z, 0.17, 0.11, 0.14, 0x6bca3e, 4)
     }
-    gem(0,.36,0,.26,.27,.26,0xf83457,6)
+    gem(0, 0.36, 0, 0.26, 0.27, 0.26, 0xf83457, 6)
   } else {
-    const rare = type==='rare', epic = type==='legendary'
+    const rare = type === 'rare',
+      epic = type === 'legendary'
     const wood = epic ? 0x7924b4 : rare ? 0x1c7ac4 : 0xb45926
     const trim = epic ? 0xffbd1d : rare ? 0xb8eaff : 0xffb633
     const accent = epic ? 0xff51ff : rare ? 0x21ecff : 0xffee83
-    if(part!=='lid' && part!=='jewel'){
-      block(0,.32,0,1.49,.72,.94,0x46212a)
-      for(let i=0;i<3;i++) block(0,.14+i*.25,0,1.52,.22,.96,wood)
-      block(0,.73,0,1.56,.074,1,trim)
-      block(0,.75,0,1.39,.066,.84,0x29192d)
-      block(0,.05,0,1.56,.1,1,trim)
-      for(const j of [-1,1]){
-        block(j*.61,.34,0,.15,.78,1.014,trim)
-        block(0,.7,.53*j,.34,.36,.095,trim)
-        block(0,.72,.59*j,.11,.15,.046,0x341d35)
-        for(const k of [-1,1]) for(const h of [.19,.58]) block(j*.61,h,k*.52,.062,.065,.036,accent)
+    if (part !== 'lid' && part !== 'jewel') {
+      block(0, 0.32, 0, 1.49, 0.72, 0.94, 0x46212a)
+      for (let i = 0; i < 3; i++) block(0, 0.14 + i * 0.25, 0, 1.52, 0.22, 0.96, wood)
+      block(0, 0.73, 0, 1.56, 0.074, 1, trim)
+      block(0, 0.75, 0, 1.39, 0.066, 0.84, 0x29192d)
+      block(0, 0.05, 0, 1.56, 0.1, 1, trim)
+      for (const j of [-1, 1]) {
+        block(j * 0.61, 0.34, 0, 0.15, 0.78, 1.014, trim)
+        block(0, 0.7, 0.53 * j, 0.34, 0.36, 0.095, trim)
+        block(0, 0.72, 0.59 * j, 0.11, 0.15, 0.046, 0x341d35)
+        for (const k of [-1, 1])
+          for (const h of [0.19, 0.58]) block(j * 0.61, h, k * 0.52, 0.062, 0.065, 0.036, accent)
       }
     }
-    if(part==='closed'||part==='lid'){
-      block(0,.85,0,1.54,.2,.97,wood)
-      block(0,1,0,1.54,.18,.79,wood)
-      for(const j of [-1,1]){
-        block(j*.61,.85,0,.15,.2,1.014,trim)
-        block(j*.61,1,0,.15,.23,.85,trim)
-        for(const k of [-1,1])block(j*.61,.85,k*.52,.062,.065,.036,accent)
+    if (part === 'closed' || part === 'lid') {
+      block(0, 0.85, 0, 1.54, 0.2, 0.97, wood)
+      block(0, 1, 0, 1.54, 0.18, 0.79, wood)
+      for (const j of [-1, 1]) {
+        block(j * 0.61, 0.85, 0, 0.15, 0.2, 1.014, trim)
+        block(j * 0.61, 1, 0, 0.15, 0.23, 0.85, trim)
+        for (const k of [-1, 1]) block(j * 0.61, 0.85, k * 0.52, 0.062, 0.065, 0.036, accent)
       }
     }
-    if(part==='closed'||part==='jewel')gem(0,1.18,0,.22,.29,.22,accent,4,0)
+    if (part === 'closed' || part === 'jewel') gem(0, 1.18, 0, 0.22, 0.29, 0.22, accent, 4, 0)
   }
   return geometry()
 }
 
-function notches(root,maxCount) {
-  const {quad,geometry}=shape()
+function notches(root, maxCount) {
+  const { quad, geometry } = shape()
   // Jagged outer bark, peeled inner wood and the dark core of the split.
-  for(let i=0;i<14;i++) {
-    const a=i*tau/14,b=(i+1)*tau/14
-    const point=(t,h,r=1)=>[r*cos(t),h+.18*sin(4*t)+.09*cos(6*t),r*sin(t)]
-    const rim=.58+.32*cos(3*a)
-    quad(point(a,-rim),point(a,rim),point(b,rim),point(b,-rim),0xf2b477)
-    quad(point(a,-.19,1.014),point(a,.15,1.014),point(b,.13,1.014),point(b,-.21,1.014),0x321811)
+  for (let i = 0; i < 14; i++) {
+    const a = (i * tau) / 14,
+      b = ((i + 1) * tau) / 14
+    const point = (t, h, r = 1) => [r * cos(t), h + 0.18 * sin(4 * t) + 0.09 * cos(6 * t), r * sin(t)]
+    const rim = 0.58 + 0.32 * cos(3 * a)
+    quad(point(a, -rim), point(a, rim), point(b, rim), point(b, -rim), 0xf2b477)
+    quad(
+      point(a, -0.19, 1.014),
+      point(a, 0.15, 1.014),
+      point(b, 0.13, 1.014),
+      point(b, -0.21, 1.014),
+      0x321811
+    )
   }
-  const mesh=new T.InstancedMesh(geometry(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),maxCount)
-  mesh.frustumCulled=false
-  mesh.visible=false
+  const mesh = new T.InstancedMesh(
+    geometry(),
+    new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
+    maxCount
+  )
+  mesh.frustumCulled = false
+  mesh.visible = false
   root.add(mesh)
   return mesh
 }
 
-export function populate(root,land,seed) {
-  const {height,biome,spawn,volcano}=land
-  const rand=randomStream(seed ^ 0xb532ef), range=(a,b)=>a+(b-a)*rand()
-  const batches = new Map(), trees=[],items=[]
-  function place(type,x,y,z,scale,rotation=rand()*tau,object) {
-    if(object?.kind==='tree') {
-      land.shade(x,z,2.85*scale,.63)
-      land.shade(x,z,5*scale,.22)
-    }
-    else if (object?.kind==='chest') land.shade(x,z,1.8,.72)
-    else if (object || type==='rocks' || type==='cactus' || type==='fern') land.shade(x,z,1.28,.49)
-    if(!batches.has(type)) batches.set(type,[])
-    batches.get(type).push({x,y,z,scale,rotation,object})
+export function populate(root, land, seed) {
+  const { height, biome, spawn, volcano } = land
+  const rand = randomStream(seed ^ 0xb532ef),
+    range = (a, b) => a + (b - a) * rand()
+  const batches = new Map(),
+    trees = [],
+    items = []
+  function place(type, x, y, z, scale, rotation = rand() * tau, object) {
+    if (object?.kind === 'tree') {
+      land.shade(x, z, 2.85 * scale, 0.63)
+      land.shade(x, z, 5 * scale, 0.22)
+    } else if (object?.kind === 'chest') land.shade(x, z, 1.8, 0.72)
+    else if (object || type === 'rocks' || type === 'cactus' || type === 'fern') land.shade(x, z, 1.28, 0.49)
+    if (!batches.has(type)) batches.set(type, [])
+    batches.get(type).push({ x, y, z, scale, rotation, object })
   }
-  function sightline(x,z) {
-    return z<50 && z>volcano.z && Math.abs(x-(z-spawn.z)*volcano.x/(volcano.z-spawn.z)) < 4.7
+  function sightline(x, z) {
+    return z < 50 && z > volcano.z && Math.abs(x - ((z - spawn.z) * volcano.x) / (volcano.z - spawn.z)) < 4.7
   }
-  const clear=(x,z,r)=>trees.every(tree=> (tree.x-x)**2+(tree.z-z)**2>r*r)
-    && items.every(item=> (item.x-x)**2+(item.z-z)**2>r*r)
-  function slope(x,z) {
-    return hypot(height(x+.5,z)-height(x-.5,z), height(x,z+.5)-height(x,z-.5))
+  const clear = (x, z, r) =>
+    trees.every((tree) => (tree.x - x) ** 2 + (tree.z - z) ** 2 > r * r) &&
+    items.every((item) => (item.x - x) ** 2 + (item.z - z) ** 2 > r * r)
+  function slope(x, z) {
+    return hypot(height(x + 0.5, z) - height(x - 0.5, z), height(x, z + 0.5) - height(x, z - 0.5))
   }
-  function addTree(x,z,type,scale,rotation) {
-    const y=height(x,z)
-    const obj={x,y,z,r:(type==='palm'?.44:.55)*scale,kind:'tree',species:type}
+  function addTree(x, z, type, scale, rotation) {
+    const y = height(x, z)
+    const obj = { x, y, z, r: (type === 'palm' ? 0.44 : 0.55) * scale, kind: 'tree', species: type }
     trees.push(obj)
-    place(type,x,y,z,scale,rotation,obj)
+    place(type, x, y, z, scale, rotation, obj)
   }
   // A natural frame and reachable timber on every starting beach.
-  addTree(-5.85,39.6,'palm',1.05,-.5)
-  addTree(6.7,38,'palm',1.16,3.6)
-  addTree(-4.8,51,'palm',.83,1.8)
-  const point=()=>{
-    const r=Math.sqrt(rand())*88,t=rand()*tau
-    return [r*cos(t),r*sin(t)]
+  addTree(-5.85, 39.6, 'palm', 1.05, -0.5)
+  addTree(6.7, 38, 'palm', 1.16, 3.6)
+  addTree(-4.8, 51, 'palm', 0.83, 1.8)
+  const point = () => {
+    const r = Math.sqrt(rand()) * 88,
+      t = rand() * tau
+    return [r * cos(t), r * sin(t)]
   }
-  for(let i=0;i<1300 && trees.length<245;i++){
-    const [x,z]=point(), y=height(x,z), area=biome(x,z)
-    if(y<.44 || area==='basalt' || area==='lava' || sightline(x,z) ||
-        hypot(x,z-47)<8 || slope(x,z)>.55 || !clear(x,z,4.9)) continue
-    if(area==='desert' && rand()<.9 || area==='meadow' && rand()<.63) continue
-    const type=area==='desert'?'acacia':area==='swamp'?'mangrove':
-      area==='beach' || rand()<(area==='meadow'?.7:.26) ?'palm':'jungle'
-    addTree(x,z,type,range(.69,1.22),rand()*tau)
+  for (let i = 0; i < 1300 && trees.length < 245; i++) {
+    const [x, z] = point(),
+      y = height(x, z),
+      area = biome(x, z)
+    if (
+      y < 0.44 ||
+      area === 'basalt' ||
+      area === 'lava' ||
+      sightline(x, z) ||
+      hypot(x, z - 47) < 8 ||
+      slope(x, z) > 0.55 ||
+      !clear(x, z, 4.9)
+    )
+      continue
+    if ((area === 'desert' && rand() < 0.9) || (area === 'meadow' && rand() < 0.63)) continue
+    const type =
+      area === 'desert'
+        ? 'acacia'
+        : area === 'swamp'
+          ? 'mangrove'
+          : area === 'beach' || rand() < (area === 'meadow' ? 0.7 : 0.26)
+            ? 'palm'
+            : 'jungle'
+    addTree(x, z, type, range(0.69, 1.22), rand() * tau)
   }
-  function drop(x,z,kind,rarity) {
-    const y=height(x,z), obj={x,y,z,kind}
-    if (rarity) obj.rarity=rarity
+  function drop(x, z, kind, rarity) {
+    const y = height(x, z),
+      obj = { x, y, z, kind }
+    if (rarity) obj.rarity = rarity
     items.push(obj)
-    place(rarity||kind,x,y,z,1,rarity ? range(-.75,.75) : rand()*tau,obj)
+    place(rarity || kind, x, y, z, 1, rarity ? range(-0.75, 0.75) : rand() * tau, obj)
   }
-  drop(-1.8,43.8,'stick')
-  drop(2.5,44.7,'rock')
-  drop(3.7,39.8,'chest','common')
-  if(biome(-6.2,42.3)==='meadow') drop(-6.2,42.3,'berry')
-  else drop(-3.6,43,'berry')
-  for(const [kind,count] of [['chest',28],['stick',96],['berry',16],['mushroom',12],['rock',88]]){
-    let n=0
-    for(let i=0;i<800 && n<count;i++){
-      const [x,z]=point(), y=height(x,z)
-      if(y<.27 || y>10 || slope(x,z)>(kind==='chest'?.22:.36) || biome(x,z)==='lava' || hypot(x,z-47)<6 || kind==='chest' && sightline(x,z) || !clear(x,z,kind==='chest'?5.4:1.6)) continue
-      const area=biome(x,z)
-      if(kind==='berry' && area!=='meadow' && area!=='jungle') continue
-      if(kind==='mushroom' && area!=='swamp' && (area!=='jungle' || clear(x,z,3.7))) continue
-      const rarity=kind==='chest' ? (n<4?'legendary':n<13?'rare':'common') : undefined
-      drop(x,z,kind,rarity)
+  drop(-1.8, 43.8, 'stick')
+  drop(2.5, 44.7, 'rock')
+  drop(3.7, 39.8, 'chest', 'common')
+  if (biome(-6.2, 42.3) === 'meadow') drop(-6.2, 42.3, 'berry')
+  else drop(-3.6, 43, 'berry')
+  for (const [kind, count] of [
+    ['chest', 28],
+    ['stick', 96],
+    ['berry', 16],
+    ['mushroom', 12],
+    ['rock', 88],
+  ]) {
+    let n = 0
+    for (let i = 0; i < 800 && n < count; i++) {
+      const [x, z] = point(),
+        y = height(x, z)
+      if (
+        y < 0.27 ||
+        y > 10 ||
+        slope(x, z) > (kind === 'chest' ? 0.22 : 0.36) ||
+        biome(x, z) === 'lava' ||
+        hypot(x, z - 47) < 6 ||
+        (kind === 'chest' && sightline(x, z)) ||
+        !clear(x, z, kind === 'chest' ? 5.4 : 1.6)
+      )
+        continue
+      const area = biome(x, z)
+      if (kind === 'berry' && area !== 'meadow' && area !== 'jungle') continue
+      if (kind === 'mushroom' && area !== 'swamp' && (area !== 'jungle' || clear(x, z, 3.7))) continue
+      const rarity = kind === 'chest' ? (n < 4 ? 'legendary' : n < 13 ? 'rare' : 'common') : undefined
+      drop(x, z, kind, rarity)
       n++
     }
   }
-  for(let i=0;i<6100;i++) {
-    const [x,z]=point(), y=height(x,z), area=biome(x,z)
-    if(y<.06 || area==='lava' || hypot(x,z-47)<2) continue
-    const p=rand()
-    let type='grass'
-    if (area==='basalt'||area==='beach') {
-      if (p<.86) continue
-      type='rocks'
-    } else if (area==='swamp' && y<1.1) type='reed'
-    else if (area==='desert') type=p<.11?'cactus':p<.27?'rocks':'dry'
-    else if (p<.04) type='rocks'
-    else if (p<.13) type='fern'
-    else if (p<.27) type='flower'
-    if ((type==='cactus'||type==='rocks'||type==='fern') && (!clear(x,z,1.7)||slope(x,z)>.55)) continue
-    const scale=range(.51, type==='rocks'?.86:1.22)
-    const rotation=rand()*tau
-    if(type!=='grass') place(type,x,y,z,scale,rotation)
+  for (let i = 0; i < 6100; i++) {
+    const [x, z] = point(),
+      y = height(x, z),
+      area = biome(x, z)
+    if (y < 0.06 || area === 'lava' || hypot(x, z - 47) < 2) continue
+    const p = rand()
+    let type = 'grass'
+    if (area === 'basalt' || area === 'beach') {
+      if (p < 0.86) continue
+      type = 'rocks'
+    } else if (area === 'swamp' && y < 1.1) type = 'reed'
+    else if (area === 'desert') type = p < 0.11 ? 'cactus' : p < 0.27 ? 'rocks' : 'dry'
+    else if (p < 0.04) type = 'rocks'
+    else if (p < 0.13) type = 'fern'
+    else if (p < 0.27) type = 'flower'
+    if (
+      (type === 'cactus' || type === 'rocks' || type === 'fern') &&
+      (!clear(x, z, 1.7) || slope(x, z) > 0.55)
+    )
+      continue
+    const scale = range(0.51, type === 'rocks' ? 0.86 : 1.22)
+    const rotation = rand() * tau
+    if (type !== 'grass') place(type, x, y, z, scale, rotation)
   }
   // Keep tree silhouettes across the whole island, with elaborate foliage
   // nearby. Compact instance matrices only after the viewer moves 1.6 m.
-  const lowPower=globalThis.matchMedia?.('(pointer: coarse)').matches
-  const materials={},lods=[],links=new Map(),scaleVector=new T.Vector3()
-  const wind={value:0}
-  function paint(style,moving) {
-    const mat=painted(style)
-    if(moving) mat.onBeforeCompile=shader=>{
-      shader.uniforms.breeze=wind
-      shader.vertexShader='uniform float breeze;\n'+shader.vertexShader.replace('#include <begin_vertex>', `
+  const lowPower = globalThis.matchMedia?.('(pointer: coarse)').matches
+  const materials = {},
+    lods = [],
+    links = new Map(),
+    scaleVector = new T.Vector3()
+  const wind = { value: 0 }
+  function paint(style, moving) {
+    const mat = painted(style)
+    if (moving)
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.breeze = wind
+        shader.vertexShader =
+          'uniform float breeze;\n' +
+          shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            `
         #include <begin_vertex>
         float t=breeze+instanceMatrix[3].x*.43+instanceMatrix[3].z*.24;
         float amount=max(0.,position.y-2.5)*.016;
         transformed.x+=sin(t+position.x*.63)*amount;
         transformed.z+=cos(t+position.z*.45)*amount*.61;
-      `)
-    }
+      `
+          )
+      }
     return mat
   }
-  for(const [type,entries] of batches) {
-    const tree=entries[0].object?.kind==='tree',chest=entries[0].object?.kind==='chest'
-    const geo=tree ? (type==='palm'?palm():hardwood(type)) : entries[0].object ? loot(type) : tuft(type)
-    const style=type==='palm' || type==='stick' ? 'bark' : tree || type==='fern' ? 'leaf' :
-      chest ? 'plank' : 'grain'
-    const key=style+(tree?'-wind':'')
-    const material = materials[key] ??= paint(style,tree)
-    function batch(geometry,near) {
-      const mesh=new T.InstancedMesh(geometry,material,entries.length)
-      mesh.name=type+(near?'':'-far')
-      mesh.castShadow=near && (tree || chest)
-      mesh.receiveShadow=near
+  for (const [type, entries] of batches) {
+    const tree = entries[0].object?.kind === 'tree',
+      chest = entries[0].object?.kind === 'chest'
+    const geo = tree
+      ? type === 'palm'
+        ? palm()
+        : hardwood(type)
+      : entries[0].object
+        ? loot(type)
+        : tuft(type)
+    const style =
+      type === 'palm' || type === 'stick'
+        ? 'bark'
+        : tree || type === 'fern'
+          ? 'leaf'
+          : chest
+            ? 'plank'
+            : 'grain'
+    const key = style + (tree ? '-wind' : '')
+    const material = (materials[key] ??= paint(style, tree))
+    function batch(geometry, near) {
+      const mesh = new T.InstancedMesh(geometry, material, entries.length)
+      mesh.name = type + (near ? '' : '-far')
+      mesh.castShadow = near && (tree || chest)
+      mesh.receiveShadow = near
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-      mesh.count=0
+      mesh.count = 0
       root.add(mesh)
       return mesh
     }
-    const near=batch(geo,true), far=tree?batch(silhouette(type),false):null
-    const radius=(tree?40:chest || type==='cactus'?62:entries[0].object?45:36)*(lowPower?.74:1)
-    entries.forEach(entry=>{
-      const {x,y,z,rotation,scale,object}=entry
-      entry.matrix=new T.Matrix4().makeRotationY(rotation).scale(scaleVector.setScalar(scale)).setPosition(x,y,z)
-      if (object) links.set(object,entry)
+    const near = batch(geo, true),
+      far = tree ? batch(silhouette(type), false) : null
+    const radius =
+      (tree ? 40 : chest || type === 'cactus' ? 62 : entries[0].object ? 45 : 36) * (lowPower ? 0.74 : 1)
+    entries.forEach((entry) => {
+      const { x, y, z, rotation, scale, object } = entry
+      entry.matrix = new T.Matrix4()
+        .makeRotationY(rotation)
+        .scale(scaleVector.setScalar(scale))
+        .setPosition(x, y, z)
+      if (object) links.set(object, entry)
     })
-    lods.push({entries,near,far,range2:radius*radius})
+    lods.push({ entries, near, far, range2: radius * radius })
   }
   // Promote a single instance into a hinged chest for its reward sequence.
-  const opening=new Set(),chestParts={}
-  function openLid(slot){
-    const {object:o,rotation}=slot
-    const parts=chestParts[o.rarity]??=['base','lid','jewel'].map(k=>loot(o.rarity,k))
-    const body=new T.Mesh(parts[0],materials.plank)
-    const hinge=new T.Group(),lid=new T.Mesh(parts[1],materials.plank)
-    const jewel=new T.Mesh(parts[2],materials.plank)
-    body.position.set(o.x,o.y,o.z)
+  const opening = new Set(),
+    chestParts = {}
+  function openLid(slot) {
+    const { object: o, rotation } = slot
+    const parts = (chestParts[o.rarity] ??= ['base', 'lid', 'jewel'].map((k) => loot(o.rarity, k)))
+    const body = new T.Mesh(parts[0], materials.plank)
+    const hinge = new T.Group(),
+      lid = new T.Mesh(parts[1], materials.plank)
+    const jewel = new T.Mesh(parts[2], materials.plank)
+    body.position.set(o.x, o.y, o.z)
     // Front and back are symmetric. Hinge away from the arriving player.
-    const behind=(playerX-o.x)*Math.sin(rotation)+(playerZ-o.z)*Math.cos(rotation)<0
-    body.rotation.y=rotation+(behind?Math.PI:0)
-    hinge.position.set(0,.74,-.47)
+    const behind = (playerX - o.x) * Math.sin(rotation) + (playerZ - o.z) * Math.cos(rotation) < 0
+    body.rotation.y = rotation + (behind ? Math.PI : 0)
+    hinge.position.set(0, 0.74, -0.47)
     lid.position.copy(hinge.position).negate()
     hinge.add(lid)
-    body.add(hinge,jewel)
+    body.add(hinge, jewel)
     root.add(body)
-    opening.add({body,hinge,jewel,age:0})
+    opening.add({ body, hinge, jewel, age: 0 })
   }
-  function animateLoot(dt){
-    for(const a of opening){
-      const t=a.age+=dt
-      a.hinge.rotation.x=-1.91*(1-Math.exp(-9*t)*Math.cos(9*t))
-      a.jewel.rotation.y=t*6
-      a.jewel.position.y=Math.sin(Math.min(1,t)*Math.PI*.7)*1.17
-      const shrink=Math.max(0,Math.min(1,(1.4-t)*3))
+  function animateLoot(dt) {
+    for (const a of opening) {
+      const t = (a.age += dt)
+      a.hinge.rotation.x = -1.91 * (1 - Math.exp(-9 * t) * Math.cos(9 * t))
+      a.jewel.rotation.y = t * 6
+      a.jewel.position.y = Math.sin(Math.min(1, t) * Math.PI * 0.7) * 1.17
+      const shrink = Math.max(0, Math.min(1, (1.4 - t) * 3))
       a.jewel.scale.setScalar(shrink)
-      a.jewel.position.y+=(1-shrink)*1.6
-      const distance=Math.hypot(playerX-a.body.position.x,playerZ-a.body.position.z)
-      a.body.scale.setScalar(Math.max(.001,Math.min(1,distance*.72,(1.6-t)*3)))
-      if(t>1.6){
+      a.jewel.position.y += (1 - shrink) * 1.6
+      const distance = Math.hypot(playerX - a.body.position.x, playerZ - a.body.position.z)
+      a.body.scale.setScalar(Math.max(0.001, Math.min(1, distance * 0.72, (1.6 - t) * 3)))
+      if (t > 1.6) {
         a.body.removeFromParent()
         opening.delete(a)
-        if(!opening.size){
-          for(const parts of Object.values(chestParts))for(const part of parts)part.dispose()
+        if (!opening.size) {
+          for (const parts of Object.values(chestParts)) for (const part of parts) part.dispose()
         }
       }
     }
   }
-  let centerX=Infinity,centerZ=Infinity,dirty=true
-  const cuts=notches(root,trees.length)
-  const motion=new Set(),pose=new T.Matrix4(),local=new T.Matrix4()
-  let playerX=spawn.x,playerZ=spawn.z
-  function chop(obj,progress) {
-    const slot=links.get(obj)
-    if(!slot || obj.kind!=='tree') return
-    slot.progress=T.MathUtils.clamp(progress,0,1)
-    slot.age=0
-    slot.axis=new T.Vector3(obj.z-playerZ,0,playerX-obj.x)
-    if(slot.axis.lengthSq()<.01) slot.axis.set(0,0,1)
+  let centerX = Infinity,
+    centerZ = Infinity,
+    dirty = true
+  const cuts = notches(root, trees.length)
+  const motion = new Set(),
+    pose = new T.Matrix4(),
+    local = new T.Matrix4()
+  let playerX = spawn.x,
+    playerZ = spawn.z
+  function chop(obj, progress) {
+    const slot = links.get(obj)
+    if (!slot || obj.kind !== 'tree') return
+    slot.progress = T.MathUtils.clamp(progress, 0, 1)
+    slot.age = 0
+    slot.axis = new T.Vector3(obj.z - playerZ, 0, playerX - obj.x)
+    if (slot.axis.lengthSq() < 0.01) slot.axis.set(0, 0, 1)
     slot.axis.normalize()
     motion.add(slot)
   }
   function stepTrees(dt) {
-    cuts.count=0
-    for(const slot of motion) {
-      slot.age+=dt
-      const {age,progress,axis,object,mesh,index}=slot
-      const falling=object.removed
-      const u=Math.min(1,age/.73)
-      const shake=(.11+.06*progress)*Math.exp(-age*7)*sin(age*23)
-      const angle=falling ? shake+1.54*T.MathUtils.smoothstep(u,.08,.87) : shake+.05*progress
-      const scale=falling ? 1-T.MathUtils.smoothstep(u,.58,1) : 1
-      if(falling && u===1) {
+    cuts.count = 0
+    for (const slot of motion) {
+      slot.age += dt
+      const { age, progress, axis, object, mesh, index } = slot
+      const falling = object.removed
+      const u = Math.min(1, age / 0.73)
+      const shake = (0.11 + 0.06 * progress) * Math.exp(-age * 7) * sin(age * 23)
+      const angle = falling ? shake + 1.54 * T.MathUtils.smoothstep(u, 0.08, 0.87) : shake + 0.05 * progress
+      const scale = falling ? 1 - T.MathUtils.smoothstep(u, 0.58, 1) : 1
+      if (falling && u === 1) {
         motion.delete(slot)
-        dirty=true
+        dirty = true
         continue
       }
-      pose.makeRotationAxis(axis,angle).multiply(slot.matrix)
-      pose.scale(scaleVector.setScalar(scale)).setPosition(slot.x,slot.y-(1-scale)*.9,slot.z)
-      mesh.setMatrixAt(index,pose)
-      mesh.instanceMatrix.needsUpdate=true
-      const palm=object.species==='palm'
-      const radius=palm?.43:.53
-      local.makeScale(radius,.065+.19*progress,radius).setPosition(palm?.088:0,1.03,0)
-      cuts.setMatrixAt(cuts.count++,pose.multiply(local))
+      pose.makeRotationAxis(axis, angle).multiply(slot.matrix)
+      pose.scale(scaleVector.setScalar(scale)).setPosition(slot.x, slot.y - (1 - scale) * 0.9, slot.z)
+      mesh.setMatrixAt(index, pose)
+      mesh.instanceMatrix.needsUpdate = true
+      const palm = object.species === 'palm'
+      const radius = palm ? 0.43 : 0.53
+      local.makeScale(radius, 0.065 + 0.19 * progress, radius).setPosition(palm ? 0.088 : 0, 1.03, 0)
+      cuts.setMatrixAt(cuts.count++, pose.multiply(local))
     }
-    cuts.visible=cuts.count>0
-    if(cuts.visible) cuts.instanceMatrix.needsUpdate=true
+    cuts.visible = cuts.count > 0
+    if (cuts.visible) cuts.instanceMatrix.needsUpdate = true
   }
   // A cinematic camera can fly through a crown. Keep combat collisions and
   // harvesting intact, hiding only the instance along the current sightline.
-  const occluded=[],belowIsland=new T.Matrix4().makeTranslation(0,-300,0)
-  function clearSight(camera,boss) {
-    const dx=boss.x-camera.x,dz=boss.z-camera.z
-    const eye=(boss.y??height(boss.x,boss.z))+4.85
-    const d2=dx*dx+dz*dz || .001
-    for(const obj of trees) {
-      if(obj.removed) continue
-      const px=obj.x-camera.x,pz=obj.z-camera.z
-      const t=T.MathUtils.clamp((px*dx+pz*dz)/d2,0,1)
-      const y=camera.y+(eye-camera.y)*t
-      const slot=links.get(obj)
-      if(y>obj.y+10*slot.scale+1 || y<obj.y-2.2) continue
-      const radius=(y>obj.y+2.7*slot.scale ? 4.1 : 2.8)*slot.scale+1.1
-      if((px-t*dx)**2+(pz-t*dz)**2>radius**2) continue
-      slot.mesh.setMatrixAt(slot.index,belowIsland)
-      slot.mesh.instanceMatrix.needsUpdate=true
+  const occluded = [],
+    belowIsland = new T.Matrix4().makeTranslation(0, -300, 0)
+  function clearSight(camera, boss) {
+    const dx = boss.x - camera.x,
+      dz = boss.z - camera.z
+    const eye = (boss.y ?? height(boss.x, boss.z)) + 4.85
+    const d2 = dx * dx + dz * dz || 0.001
+    for (const obj of trees) {
+      if (obj.removed) continue
+      const px = obj.x - camera.x,
+        pz = obj.z - camera.z
+      const t = T.MathUtils.clamp((px * dx + pz * dz) / d2, 0, 1)
+      const y = camera.y + (eye - camera.y) * t
+      const slot = links.get(obj)
+      if (y > obj.y + 10 * slot.scale + 1 || y < obj.y - 2.2) continue
+      const radius = (y > obj.y + 2.7 * slot.scale ? 4.1 : 2.8) * slot.scale + 1.1
+      if ((px - t * dx) ** 2 + (pz - t * dz) ** 2 > radius ** 2) continue
+      slot.mesh.setMatrixAt(slot.index, belowIsland)
+      slot.mesh.instanceMatrix.needsUpdate = true
       occluded.push(slot)
     }
   }
-  function updateDetail(time,viewer=spawn,dt=0) {
-    for(const slot of occluded) {
-      slot.mesh.setMatrixAt(slot.index,slot.matrix)
-      slot.mesh.instanceMatrix.needsUpdate=true
+  function updateDetail(time, viewer = spawn, dt = 0) {
+    for (const slot of occluded) {
+      slot.mesh.setMatrixAt(slot.index, slot.matrix)
+      slot.mesh.instanceMatrix.needsUpdate = true
     }
-    occluded.length=0
-    wind.value=time*1.37
-    const {x,z}=viewer?.position ?? viewer ?? spawn
-    playerX=x
-    playerZ=z
-    if(opening.size)animateLoot(dt)
-    if(motion.size) stepTrees(dt)
-    if(!dirty && (x-centerX)**2+(z-centerZ)**2 < 2.56) return
-    centerX=x
-    centerZ=z
-    dirty=false
-    for(const {entries,near,far,range2} of lods) {
-      near.count=0
-      if(far) far.count=0
-      for(const entry of entries) {
-        if(entry.object?.removed && !motion.has(entry)) continue
-        const mesh=(entry.x-x)**2+(entry.z-z)**2 < range2 ? near : far
-        if(!mesh) continue
-        if(far) {
-          entry.mesh=mesh
-          entry.index=mesh.count
+    occluded.length = 0
+    wind.value = time * 1.37
+    const { x, z } = viewer?.position ?? viewer ?? spawn
+    playerX = x
+    playerZ = z
+    if (opening.size) animateLoot(dt)
+    if (motion.size) stepTrees(dt)
+    if (!dirty && (x - centerX) ** 2 + (z - centerZ) ** 2 < 2.56) return
+    centerX = x
+    centerZ = z
+    dirty = false
+    for (const { entries, near, far, range2 } of lods) {
+      near.count = 0
+      if (far) far.count = 0
+      for (const entry of entries) {
+        if (entry.object?.removed && !motion.has(entry)) continue
+        const mesh = (entry.x - x) ** 2 + (entry.z - z) ** 2 < range2 ? near : far
+        if (!mesh) continue
+        if (far) {
+          entry.mesh = mesh
+          entry.index = mesh.count
         }
-        mesh.setMatrixAt(mesh.count++,entry.matrix)
+        mesh.setMatrixAt(mesh.count++, entry.matrix)
       }
-      for(const mesh of [near,far]) if(mesh) {
-        mesh.visible=mesh.count>0
-        mesh.boundingSphere=null
-        mesh.instanceMatrix.needsUpdate=true
-      }
+      for (const mesh of [near, far])
+        if (mesh) {
+          mesh.visible = mesh.count > 0
+          mesh.boundingSphere = null
+          mesh.instanceMatrix.needsUpdate = true
+        }
     }
-    if(motion.size) stepTrees(0)
+    if (motion.size) stepTrees(0)
   }
   function remove(obj) {
-    const slot=links.get(obj)
+    const slot = links.get(obj)
     if (!slot) return
-    obj.removed=true
-    if(obj.kind==='tree') {
-      chop(obj,1)
-      land.shade(obj.x,obj.z,2.85*slot.scale,.63,true)
-      land.shade(obj.x,obj.z,5*slot.scale,.22,true)
-    }
-    else if(obj.kind==='chest') {
+    obj.removed = true
+    if (obj.kind === 'tree') {
+      chop(obj, 1)
+      land.shade(obj.x, obj.z, 2.85 * slot.scale, 0.63, true)
+      land.shade(obj.x, obj.z, 5 * slot.scale, 0.22, true)
+    } else if (obj.kind === 'chest') {
       openLid(slot)
-      land.shade(obj.x,obj.z,1.8,.72,true)
-    }
-    else land.shade(obj.x,obj.z,1.28,.49,true)
-    dirty=true
+      land.shade(obj.x, obj.z, 1.8, 0.72, true)
+    } else land.shade(obj.x, obj.z, 1.28, 0.49, true)
+    dirty = true
     links.delete(obj)
   }
-  return {trees,items,chop,remove,updateDetail,clearSight}
+  return { trees, items, chop, remove, updateDetail, clearSight }
 }

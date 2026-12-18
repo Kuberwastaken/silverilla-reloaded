@@ -4,22 +4,31 @@ import { paintedTile } from './worldTexture.js'
 // Trace heat down the radial slope of the cone. Moving dark crust fragments
 // overlay a second, faster current which remains white-hot in the middle.
 export function makeLava(volcano) {
-  const phase={value:0}
-  const material=new T.MeshBasicMaterial({map:paintedTile('lava')})
-  material.onBeforeCompile=shader=>{
-    shader.uniforms.time=phase
-    shader.uniforms.vent={value:new T.Vector2(volcano.x,volcano.z)}
-    shader.vertexShader='varying vec3 surface; varying float bank;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  const phase = { value: 0 }
+  const material = new T.MeshBasicMaterial({ map: paintedTile('lava') })
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.time = phase
+    shader.uniforms.vent = { value: new T.Vector2(volcano.x, volcano.z) }
+    shader.vertexShader =
+      'varying vec3 surface; varying float bank;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
       #include <begin_vertex>
       surface=position;
       bank=uv.x;
-    `)
-    shader.fragmentShader=`
+    `
+      )
+    shader.fragmentShader =
+      `
       varying vec3 surface;
       varying float bank;
       uniform float time;
       uniform vec2 vent;
-    `+shader.fragmentShader.replace('#include <map_fragment>',`
+    ` +
+      shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `
       vec3 p=floor(surface*8.)*.125;
       vec2 offset=p.xz-vent;
       float radius=length(offset);
@@ -37,20 +46,29 @@ export function makeLava(volcano) {
       float crust=1.-smoothstep(.46,.69,skin.g+bank*.41);
       magma=mix(magma,vec3(.23,.018,.013),crust*.85);
       diffuseColor.rgb=magma;
-    `)
+    `
+      )
   }
-  return {material,updateMagma(t){phase.value=t}}
+  return {
+    material,
+    updateMagma(t) {
+      phase.value = t
+    },
+  }
 }
 
 // Pixel embers rise above channels as well as inside the crater. Use a single
 // animated point cloud instead of per-emitter particle systems or lights.
-export function makeVents(root,sources) {
-  const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(sources,3))
-  const time={value:0}
-  const material=new T.ShaderMaterial({
-    uniforms:{time},depthWrite:false,transparent:true,blending:T.AdditiveBlending,
-    vertexShader:`
+export function makeVents(root, sources) {
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(sources, 3))
+  const time = { value: 0 }
+  const material = new T.ShaderMaterial({
+    uniforms: { time },
+    depthWrite: false,
+    transparent: true,
+    blending: T.AdditiveBlending,
+    vertexShader: `
       uniform float time;
       varying float alpha;
       void main(){
@@ -65,14 +83,16 @@ export function makeVents(root,sources) {
         gl_PointSize=clamp((42.+26.*sin(pattern))/max(1.,-view.z),1.,9.);
         alpha=(1.-t)*(1.-smoothstep(55.,105.,-view.z));
       }`,
-    fragmentShader:`
+    fragmentShader: `
       varying float alpha;
       void main(){
         gl_FragColor=vec4(1.,.27,.036,alpha);
         #include <colorspace_fragment>
-      }`
+      }`,
   })
-  const embers=new T.Points(geo,material)
+  const embers = new T.Points(geo, material)
   root.add(embers)
-  return t=>{time.value=t}
+  return (t) => {
+    time.value = t
+  }
 }

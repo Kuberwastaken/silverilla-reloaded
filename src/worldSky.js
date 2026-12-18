@@ -1,41 +1,50 @@
 import * as T from 'three'
 import { randomStream } from './worldTexture.js'
 
-const tau = Math.PI*2
+const tau = Math.PI * 2
 
 // Tiny periodic noise field. Three octaves create the luminous clouds and
 // intervening dust lanes of the night sky, projected on a tilted great circle.
 function dust() {
-  const data=new Uint8Array(128*128), random=randomStream(0x2cd822)
-  for(let i=0;i<data.length;i++) data[i]=random()*256
-  const tex=new T.DataTexture(data,128,128,T.RedFormat)
-  tex.wrapS=tex.wrapT=T.RepeatWrapping
-  tex.magFilter=tex.minFilter=T.LinearFilter
-  tex.needsUpdate=true
+  const data = new Uint8Array(128 * 128),
+    random = randomStream(0x2cd822)
+  for (let i = 0; i < data.length; i++) data[i] = random() * 256
+  const tex = new T.DataTexture(data, 128, 128, T.RedFormat)
+  tex.wrapS = tex.wrapT = T.RepeatWrapping
+  tex.magFilter = tex.minFilter = T.LinearFilter
+  tex.needsUpdate = true
   return tex
 }
 
-function stars(root,uniforms) {
-  const xyz=[],tints=[],random=randomStream(0x5ac19)
-  const color=new T.Color()
-  const orientation=new T.Vector3(.65,-.32,.68).normalize()
-  const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),orientation)
-  const point=new T.Vector3()
-  for(let i=0;i<5500;i++){
-    const angle=tau*random(), y=(2*random()-1)*(i<2900?1:random()*.29)
-    const r=Math.sqrt(1-y*y)
-    point.set(Math.cos(angle)*r,y,Math.sin(angle)*r).applyQuaternion(q)
-    xyz.push(point.x,point.y,point.z)
-    color.set(random()<.16?0xffdfb0:random()<.55?0xacccff:0xffffff)
-    color.multiplyScalar(.28+random()**4*1.05)
-    tints.push(color.r,color.g,color.b)
+function stars(root, uniforms) {
+  const xyz = [],
+    tints = [],
+    random = randomStream(0x5ac19)
+  const color = new T.Color()
+  const orientation = new T.Vector3(0.65, -0.32, 0.68).normalize()
+  const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), orientation)
+  const point = new T.Vector3()
+  for (let i = 0; i < 5500; i++) {
+    const angle = tau * random(),
+      y = (2 * random() - 1) * (i < 2900 ? 1 : random() * 0.29)
+    const r = Math.sqrt(1 - y * y)
+    point.set(Math.cos(angle) * r, y, Math.sin(angle) * r).applyQuaternion(q)
+    xyz.push(point.x, point.y, point.z)
+    color.set(random() < 0.16 ? 0xffdfb0 : random() < 0.55 ? 0xacccff : 0xffffff)
+    color.multiplyScalar(0.28 + random() ** 4 * 1.05)
+    tints.push(color.r, color.g, color.b)
   }
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
-  g.setAttribute('tint',new T.Float32BufferAttribute(tints,3))
-  const points = new T.Points(g,new T.ShaderMaterial({
-    uniforms, transparent:true, depthWrite:false, blending:T.AdditiveBlending,
-    vertexShader:`
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(xyz, 3))
+  g.setAttribute('tint', new T.Float32BufferAttribute(tints, 3))
+  const points = new T.Points(
+    g,
+    new T.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      vertexShader: `
       uniform float night, time;
       uniform vec3 moon;
       attribute vec3 tint;
@@ -47,40 +56,53 @@ function stars(root,uniforms) {
         gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*ray,1.)).xyww;
         gl_PointSize=1.+1.48*smoothstep(.48,1.24,tint.b);
       }`,
-    fragmentShader:`
+      fragmentShader: `
       varying vec3 vTint;
       void main() {
         float alpha=1.-smoothstep(.15,.58,length(gl_PointCoord-.5));
         gl_FragColor=vec4(vTint,alpha);
         #include <colorspace_fragment>
-      }`
-  }))
-  points.frustumCulled=false
-  points.renderOrder=-8
+      }`,
+    })
+  )
+  points.frustumCulled = false
+  points.renderOrder = -8
   root.add(points)
   return points
 }
 
-export function makeSky(root,scene,random) {
-  const fog=new T.FogExp2(0xa8edf9,.0056)
-  const original=scene.fog
-  scene.fog=fog
-  const zenith=new T.Color()
-  const sun=new T.Vector3(), moon=new T.Vector3()
-  const uniforms={
-    horizon:{value:fog.color},zenith:{value:zenith},sun:{value:sun},moon:{value:moon},
-    daylight:{value:1},night:{value:0},twilight:{value:0},time:{value:0},
-    dust:{value:dust()},band:{value:new T.Vector3()}
+export function makeSky(root, scene, random) {
+  const fog = new T.FogExp2(0xa8edf9, 0.0056)
+  const original = scene.fog
+  scene.fog = fog
+  const zenith = new T.Color()
+  const sun = new T.Vector3(),
+    moon = new T.Vector3()
+  const uniforms = {
+    horizon: { value: fog.color },
+    zenith: { value: zenith },
+    sun: { value: sun },
+    moon: { value: moon },
+    daylight: { value: 1 },
+    night: { value: 0 },
+    twilight: { value: 0 },
+    time: { value: 0 },
+    dust: { value: dust() },
+    band: { value: new T.Vector3() },
   }
-  const sky = new T.Mesh(new T.SphereGeometry(1,24,16), new T.ShaderMaterial({
-    depthWrite:false,side:T.BackSide,uniforms,
-    vertexShader:`
+  const sky = new T.Mesh(
+    new T.SphereGeometry(1, 24, 16),
+    new T.ShaderMaterial({
+      depthWrite: false,
+      side: T.BackSide,
+      uniforms,
+      vertexShader: `
       varying vec3 ray;
       void main(){
         ray=position;
         gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;
       }`,
-    fragmentShader:`
+      fragmentShader: `
       uniform vec3 horizon,zenith,sun,moon,band;
       uniform float daylight,night,twilight,time;
       uniform sampler2D dust;
@@ -124,55 +146,85 @@ export function makeSky(root,scene,random) {
         }
         gl_FragColor=vec4(sky,1.);
         #include <colorspace_fragment>
-      }`
-  }))
+      }`,
+    })
+  )
   // Render after opaque terrain so hidden sky pixels skip the dust shader.
-  sky.renderOrder=10
-  sky.frustumCulled=false
+  sky.renderOrder = 10
+  sky.frustumCulled = false
   root.add(sky)
-  const starField=stars(root,uniforms)
-  const cloud = new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial({fog:false}),24*7)
-  const m=new T.Matrix4(),cloudTint=new T.Color()
-  for (let i=0;i<24;i++) {
-    const angle=(i+random())*tau/24
-    const radius=108+random()*120,cx=radius*Math.sin(angle),cz=radius*Math.cos(angle)
-    const cy=24+random()**2*54
-    for(let j=0;j<7;j++) {
-      const size=j===0?2.3:1
-      const x=cx+(random()-.5)*29,z=cz+(random()-.5)*29,y=cy+Math.floor(random()*4)*2
-      m.makeScale(size*(7+random()*13),1.7+random()*4,size*(7+random()*12)).setPosition(x,y,z)
-      cloud.setMatrixAt(i*7+j,m)
-      cloud.setColorAt(i*7+j,cloudTint.set(0xffffff).lerp(new T.Color(0x99e2ff),Math.min(1,1-(y-cy)/6)*.6))
+  const starField = stars(root, uniforms)
+  const cloud = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshBasicMaterial({ fog: false }), 24 * 7)
+  const m = new T.Matrix4(),
+    cloudTint = new T.Color()
+  for (let i = 0; i < 24; i++) {
+    const angle = ((i + random()) * tau) / 24
+    const radius = 108 + random() * 120,
+      cx = radius * Math.sin(angle),
+      cz = radius * Math.cos(angle)
+    const cy = 24 + random() ** 2 * 54
+    for (let j = 0; j < 7; j++) {
+      const size = j === 0 ? 2.3 : 1
+      const x = cx + (random() - 0.5) * 29,
+        z = cz + (random() - 0.5) * 29,
+        y = cy + Math.floor(random() * 4) * 2
+      m.makeScale(size * (7 + random() * 13), 1.7 + random() * 4, size * (7 + random() * 12)).setPosition(
+        x,
+        y,
+        z
+      )
+      cloud.setMatrixAt(i * 7 + j, m)
+      cloud.setColorAt(
+        i * 7 + j,
+        cloudTint.set(0xffffff).lerp(new T.Color(0x99e2ff), Math.min(1, 1 - (y - cy) / 6) * 0.6)
+      )
     }
   }
-  cloud.name='Clouds'
+  cloud.name = 'Clouds'
   root.add(cloud)
-  const night=new T.Color(0x343270),noon=new T.Color(0xb1effe),dusk=new T.Color(0xff9064)
-  const dawn=new T.Color(0xffb17d)
-  const highNight=new T.Color(0x070d2c),highDay=new T.Color(0x0973de),highDusk=new T.Color(0x362380)
-  const cloudNight=new T.Color(0x302e63),cloudDay=new T.Color(0xfffdfa),cloudPink=new T.Color(0xff9b93)
-  function update(t,light,phase) {
-    const angle=tau*(phase-.25),a=Math.cos(angle),b=Math.sin(angle)
-    sun.set(.79*a-.39*b,.82*b,-.61*a-.48*b).normalize()
+  const night = new T.Color(0x343270),
+    noon = new T.Color(0xb1effe),
+    dusk = new T.Color(0xff9064)
+  const dawn = new T.Color(0xffb17d)
+  const highNight = new T.Color(0x070d2c),
+    highDay = new T.Color(0x0973de),
+    highDusk = new T.Color(0x362380)
+  const cloudNight = new T.Color(0x302e63),
+    cloudDay = new T.Color(0xfffdfa),
+    cloudPink = new T.Color(0xff9b93)
+  function update(t, light, phase) {
+    const angle = tau * (phase - 0.25),
+      a = Math.cos(angle),
+      b = Math.sin(angle)
+    sun.set(0.79 * a - 0.39 * b, 0.82 * b, -0.61 * a - 0.48 * b).normalize()
     moon.copy(sun).negate()
-    const warmth=1-T.MathUtils.smoothstep(Math.abs(b),.04,.56)
-    const darkness=1-T.MathUtils.smoothstep(b,-.5,.03)
-    const day=T.MathUtils.smoothstep(light,.14,.95)
-    fog.color.copy(night).lerp(noon,day).lerp(a>0?dawn:dusk,warmth)
-    zenith.copy(highNight).lerp(highDay,day**2).lerp(highDusk,warmth)
-    uniforms.daylight.value=light
-    uniforms.time.value=t
-    uniforms.twilight.value=warmth
-    uniforms.night.value=darkness
-    starField.visible=darkness>.01
-    starField.rotation.y=t*.003
-    uniforms.band.value.set(.65,-.32,.68).normalize().applyQuaternion(starField.quaternion)
-    cloud.rotation.y=t*.002
-    cloud.material.color.copy(cloudNight).lerp(cloudDay,day).lerp(cloudPink,warmth*.94)
+    const warmth = 1 - T.MathUtils.smoothstep(Math.abs(b), 0.04, 0.56)
+    const darkness = 1 - T.MathUtils.smoothstep(b, -0.5, 0.03)
+    const day = T.MathUtils.smoothstep(light, 0.14, 0.95)
+    fog.color
+      .copy(night)
+      .lerp(noon, day)
+      .lerp(a > 0 ? dawn : dusk, warmth)
+    zenith
+      .copy(highNight)
+      .lerp(highDay, day ** 2)
+      .lerp(highDusk, warmth)
+    uniforms.daylight.value = light
+    uniforms.time.value = t
+    uniforms.twilight.value = warmth
+    uniforms.night.value = darkness
+    starField.visible = darkness > 0.01
+    starField.rotation.y = t * 0.003
+    uniforms.band.value.set(0.65, -0.32, 0.68).normalize().applyQuaternion(starField.quaternion)
+    cloud.rotation.y = t * 0.002
+    cloud.material.color
+      .copy(cloudNight)
+      .lerp(cloudDay, day)
+      .lerp(cloudPink, warmth * 0.94)
   }
   function dispose() {
-    if(scene.fog===fog) scene.fog=original
+    if (scene.fog === fog) scene.fog = original
     uniforms.dust.value.dispose()
   }
-  return {update,dispose,horizon:fog.color,sun,moon,uniforms}
+  return { update, dispose, horizon: fog.color, sun, moon, uniforms }
 }
