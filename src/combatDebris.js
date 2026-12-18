@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Sculpt } from './models-mesh.js'
 
-const { max, min, cos, sin, sqrt, exp, hypot } = Math
+const { max, min, cos, sin, sqrt, exp } = Math
 const up = new T.Vector3(0, 1, 0)
 const palette = {
   // Exposed stone, subsoil, surface, airborne dust
@@ -59,6 +59,7 @@ function batch(root, name, geo, limit, transparent = false) {
   const mesh = new T.InstancedMesh(geo, material, limit)
   mesh.name = name
   mesh.count = 0
+  mesh.visible = false
   mesh.frustumCulled = false
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   if (transparent) colors.setUsage(T.DynamicDrawUsage)
