@@ -316,3 +316,65 @@ test('seed changes drainage topology, coastline and opening view, with room for 
   assert.equal(falls.size, 2)
   assert.equal(shorelines.size, 9)
 })
+
+test('impact depresses a real terrain sector, clears grass and re-anchors pickups', () => {
+  const scene = new T.Scene(),
+    w = createWorld(scene, 89)
+  const { x, z } = w.bossSpawn
+  const terrain = scene.getObjectByName('Terrain')
+  const { position, color, normal, scar } = terrain.geometry.attributes
+  const center = position.array.findIndex((v, i) => i % 3 === 0 && v === x && position.array[i + 2] === z) / 3
+  const h = w.height(x, z),
+    distant = w.height(x + 10, z)
+  const oldColor = color.getX(center)
+  w.update(0.016, 1, 1, w.bossSpawn)
+  const grass = scene.getObjectByName('Windblown grass')
+  const initialCount = grass.count
+  assert.equal(w.crater(x, z, 8, 2), true)
+  w.update(0.016, 1.016, 1, w.bossSpawn)
+  assert.ok(w.height(x, z) < h - 1.7)
+  assert.equal(position.getY(center), w.height(x, z))
+  assert.equal(w.height(x + 10, z), distant)
+  assert.ok(scar.getZ(center) > 0.95)
+  assert.ok(color.getX(center) < oldColor)
+  assert.ok(normal.getY(center + 4) < 0.99)
+  assert.ok(position.updateRanges.length > 0)
+  assert.ok(grass.count < initialCount)
+  for (let i = 0; i < grass.count; i++) {
+    const matrix = new T.Matrix4()
+    grass.getMatrixAt(i, matrix)
+    assert.ok(Math.hypot(matrix.elements[12] - x, matrix.elements[14] - z) > 7)
+  }
+  const p = w.spawn
+  const stick = w.items.find((o) => o.kind === 'stick')
+  const start = stick.y
+  w.crater(p.x, p.z, 9, 2.2)
+  w.update(0.016, 1.032, 1, p)
+  assert.ok(stick.y < start - 1)
+  for (const item of [...w.items, ...w.trees]) assert.equal(item.y, w.height(item.x, item.z))
+  const matrix = new T.Matrix4()
+  scene.getObjectByName('stick').getMatrixAt(0, matrix)
+  assert.ok(Math.abs(matrix.elements[13] - stick.y - 0.79) < 0.075)
+  w.dispose()
+})
+
+test('overlapping slams stay escapable and leave sea, wreck and active caldera unchanged', () => {
+  const w = createWorld(new T.Scene(), 89)
+  for (const o of [w.wreck, w.volcano, { x: 160, z: 0 }]) {
+    const h = w.height(o.x, o.z)
+    assert.equal(w.crater(o.x, o.z, 8, 3), false)
+    assert.equal(w.height(o.x, o.z), h)
+  }
+  const { x, z } = w.bossSpawn
+  const initial = w.height(x, z)
+  for (let i = 0; i < 26; i++) w.crater(x + 3 * Math.sin(i), z + 3 * Math.cos(i), 9, 6)
+  assert.ok(w.height(x, z) >= initial - 3.51)
+  for (let i = -8; i < 8; i++)
+    for (let j = -8; j < 8; j++) {
+      const h = w.height(x + i, z + j)
+      assert.ok(h > 0.4)
+      assert.ok(Math.abs(h - w.height(x + i + 1, z + j)) <= 0.681)
+      assert.ok(Math.abs(h - w.height(x + i, z + j + 1)) <= 0.681)
+    }
+  w.dispose()
+})
