@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {createTrails} from './combatTrails.js'
 import {createBattle} from './combatSim.js'
 import {createGorilla,createHuman,createShark,createWeapon} from './models.js'
 
@@ -120,6 +121,7 @@ export function createCombat(scene,world,player,seed,events) {
   root.name='Contestants & wildlife'
   scene.add(root)
   const paint=createDecals(root,world)
+  const trails=createTrails(root,seed,world)
   const {boss,humans,sharks}=battle
   boss.mesh=createGorilla()
   for(const [i,h] of humans.entries()) {
@@ -173,10 +175,17 @@ export function createCombat(scene,world,player,seed,events) {
       if(!mesh.visible) continue
       mesh.position.set(a.x,a.y,a.z)
       mesh.rotation.y=a.yaw
-      mesh.userData.animate(t+(a.offset||0),a.action,a.phase,a.speed)
+      const distance=Math.sqrt(far)
+      const shadow=a===boss || distance<32
+      if(a.shadow!==shadow) {
+        a.shadow=shadow
+        mesh.traverse(o=>{ if(o.isMesh) o.castShadow=shadow })
+      }
+      mesh.userData.animate(t+(a.offset||0),a.action,a.phase,a.speed,distance)
     }
     drawShots(t)
     paint(battle,t,player,events.demo)
+    trails(dt,battle,player,events.demo)
   }
 
   function dispose() {
@@ -184,6 +193,8 @@ export function createCombat(scene,world,player,seed,events) {
     const seen=new Set()
     root.traverse(o=>{
       if(o.geometry) seen.add(o.geometry)
+      if(o.isInstancedMesh) seen.add(o)
+      if(o.isSkinnedMesh) seen.add(o.skeleton)
       if(o.material) {
         if(Array.isArray(o.material)) o.material.forEach(m=>seen.add(m))
         else seen.add(o.material)
@@ -193,5 +204,4 @@ export function createCombat(scene,world,player,seed,events) {
   }
   update(0,0)
   return Object.assign(battle,{update,dispose})
-
 }
