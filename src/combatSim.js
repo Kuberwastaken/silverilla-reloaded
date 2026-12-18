@@ -263,7 +263,7 @@ export function createBattle(world, player, seed, events) {
     const reach=type==='charge'?20:type==='jump'?31:140
     let x=target.x, z=target.z
     if(target===player) {
-      const lead=boat?1.1:.42
+      const lead=boat?roll(1.24,1.82):.42
       x+=clamp(player.vx||0,-10,10)*lead
       z+=clamp(player.vz||0,-10,10)*lead
     }

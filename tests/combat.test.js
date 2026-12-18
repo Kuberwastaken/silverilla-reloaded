@@ -1,0 +1,88 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createBattle} from '../src/combatSim.js'
+
+function fixture(seed=43, demo=false) {
+  const player={x:0,y:1,z:47,hp:100,boat:false,vx:0,vy:0,vz:0}
+  const world={
+    spawn:{x:0,z:47}, trees:[],
+    height:(x,z)=>Math.hypot(x,z)<80?1:-2,
+    biome:(x,z)=>Math.hypot(x,z)<80?'meadow':'water',
+  }
+  const kills=[], injuries=[], effects=[]
+  const battle=createBattle(world,player,seed,{
+    demo,
+    kill:(a,cause)=>kills.push([a,cause]),
+    damage:(amount,cause)=>injuries.push([amount,cause]),
+    fx:name=>effects.push(name),
+  })
+  return {battle,player,kills,injuries,effects}
+}
+
+test('the seed reproduces a full cast and combat choices',()=>{
+  const a=fixture(), b=fixture(), other=fixture(72123)
+  assert.equal(a.battle.humans.length,99)
+  assert.equal(new Set(a.battle.humans.map(h=>h.personality)).size,5)
+  assert.notEqual(a.battle.humans[10].x,other.battle.humans[10].x)
+  for(let i=0;i<600;i++) {
+    a.battle.update(1/30)
+    b.battle.update(1/60)
+    b.battle.update(1/60)
+  }
+  assert.deepEqual(a.effects,b.effects)
+  assert.deepEqual(a.battle.humans.map(h=>h.hp),b.battle.humans.map(h=>h.hp))
+  assert.ok(a.kills.length>0)
+  assert.ok(a.battle.boss.hp<a.battle.boss.maxHp)
+})
+
+test('spear flies from the eye, damages once and returns to the thrower',()=>{
+  const {battle}=fixture()
+  for(const h of battle.humans) h.hesitate=3
+  assert.equal(battle.throwSpear(0,.08,-.996,61),true)
+  assert.equal(battle.throwSpear(0,.08,-.996,61),false)
+  assert.equal(battle.spearOut,true)
+  battle.update(.78)
+  assert.equal(battle.boss.hp,battle.boss.maxHp-61)
+  assert.equal(battle.spearOut,true)
+  battle.update(.46)
+  assert.equal(battle.spearOut,false)
+  assert.equal(battle.boss.hp,battle.boss.maxHp-61)
+  assert.equal(battle.throwSpear(0,1,0,61),true)
+})
+
+test('a lethal hit never emits two kills or lets a downed boss attack',()=>{
+  const {battle,kills,injuries}=fixture()
+  const boss=battle.boss
+  assert.ok(battle.hit(boss,boss.hp,'player'))
+  assert.equal(battle.hit(boss,boss.hp+1,'player'),false)
+  battle.update(8)
+  assert.equal(boss.hp,0)
+  assert.equal(boss.action,'dead')
+  assert.deepEqual(kills,[[boss,'player']])
+  assert.equal(injuries.length,0)
+})
+
+test('escape makes the pilot a priority but changing course dodges the boulder',()=>{
+  for(const evade of [false,true]) {
+    const {battle,player,injuries}=fixture()
+    Object.assign(player,{boat:true,y:0,z:86})
+    battle.update(2.5)
+    assert.equal(battle.boss.target,player)
+    assert.equal(battle.boss.telegraph.type,'boulder')
+    if(evade) player.x=9
+    battle.update(2)
+    assert.equal(injuries.some(([_,cause])=>cause==='Flying boulder'),!evade)
+    assert.equal(player.hp,100,'Health belongs to the player controller')
+  }
+})
+
+test('spectator camera can fly through the melee without taking aggro',()=>{
+  const {battle,player,injuries}=fixture(11,true)
+  for(let i=0;i<300;i++){
+    player.x=battle.boss.x
+    player.z=battle.boss.z
+    battle.update(.1)
+    assert.notEqual(battle.boss.target,player)
+  }
+  assert.equal(injuries.length,0)
+})
