@@ -2,6 +2,8 @@ import * as T from 'three'
 import { createShip } from './models-ship.js'
 import { Sculpt } from './models-mesh.js'
 import { chart, completeness, sailing } from './voyage.js'
+import { chaseCamera } from './seaCamera.js'
+import { seaWake } from './seaWake.js'
 const { sin, cos, PI, min, max } = Math
 
 function finishLine() {
@@ -43,7 +45,7 @@ function marker() {
   root.add(line)
   return root
 }
-export function fleet(scene, camera, hero) {
+export function fleet(scene, camera, hero, settings={}) {
   const ship = createShip(),
     course = new T.Group()
   const finish = finishLine()
@@ -72,7 +74,8 @@ export function fleet(scene, camera, hero) {
   )
   const gem = new T.Mesh(new T.OctahedronGeometry(0.96), new T.MeshBasicMaterial({ color: 0xffdf58 }))
   scene.add(ship, course, column, gem)
-  const target = new T.Vector3()
+  const chase=chaseCamera(camera,settings)
+  const wake=seaWake(course)
   let courseRun
   function clear() {
     ship.visible = course.visible = column.visible = gem.visible = false
@@ -80,6 +83,8 @@ export function fleet(scene, camera, hero) {
     hero.body.visible = false
     hero.body.scale.setScalar(1)
     courseRun = null
+    wake.clear()
+    chase.reset()
   }
   clear()
   function wrecked(w, p, seed) {
@@ -89,6 +94,7 @@ export function fleet(scene, camera, hero) {
     ship.rotation.set(0, w.yaw, 0)
     ship.userData.repair(0)
     ship.userData.reef(0)
+    ship.userData.canvas.opacity=1
     column.position.set(w.x, 24, w.z)
     gem.position.set(w.x, 5, w.z)
     const route = chart(w, seed)
@@ -122,12 +128,12 @@ export function fleet(scene, camera, hero) {
     course.visible = true
     ship.userData.repair(1)
     ship.userData.deck.add(hero.body)
-    hero.body.position.set(0, 1.4, -1.75)
+    hero.body.position.set(0, 1.4, -1.87)
     hero.body.rotation.set(0, 0, 0)
     hero.body.scale.setScalar(0.95)
     hero.body.visible = true
   }
-  function update(p, t) {
+  function update(p,t,battle) {
     if (!p.boat) {
       const progress = completeness(p)
       ship.userData.repair(progress)
@@ -140,29 +146,21 @@ export function fleet(scene, camera, hero) {
       return
     }
     const v = p.voyage
-    const a = v.heading
+    const view=chase.update(p,battle)
     ship.position.set(p.x, 0, p.z)
     ship.rotation.y = PI + p.yaw
-    ship.userData.reef(0.7 * T.MathUtils.smoothstep(v.age, 0.6, 2.7))
-    ship.userData.animate(t, p.speed)
-    ship.userData.deck.rotation.z -= 0.11 * v.steer
-    hero.pose(p, t, null, v.steer)
+    const running=T.MathUtils.smoothstep(v.age,.64,2.59)
+    ship.userData.reef(.31*running+.32*view.danger)
+    ship.userData.canvas.opacity=1-.17*running-.58*view.danger
+    ship.userData.animate(t,p.speed,view.turn,view.turbo)
+    hero.pose(p,t,null,view.turn)
+    hero.body.rotation.z=.079*view.turn
+    hero.body.rotation.x=-.042*view.turbo
+    wake.update(p,t)
     flags.forEach((flag, i) => {
       flag.visible = !v.course.gates[i].state
       flag.position.y = 0.06 + 0.073 * sin(3 * t + i)
     })
-    // Follow the path instead of snapping the camera on each rudder input.
-    const lateral = 3.25 + 2.4 * T.MathUtils.smoothstep(v.age, 2, 6) + v.steer * 0.66
-    camera.position.set(
-      p.x - 12.4 * sin(a) - cos(a) * lateral,
-      8.55 + sin(t * 3) * 0.08,
-      p.z - 12.4 * cos(a) + sin(a) * lateral
-    )
-    const lead = v.course.sample(v.progress + 12)
-    target.set(lead.x - cos(a) * v.offset * 0.47, 0.94, lead.z + sin(a) * v.offset * 0.47)
-    camera.lookAt(target)
-    camera.fov = 65 + v.turbo * 10
-    camera.updateProjectionMatrix()
   }
   return {
     clear,
