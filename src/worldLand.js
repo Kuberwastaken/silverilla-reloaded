@@ -49,9 +49,12 @@ export function buildLand(root, seed) {
   const rand = randomStream(seed), phase = () => rand()*2*PI
   const a = phase(), b = phase(), c = phase(), d = phase()
   const volcano = { x: -16 + floor(17*rand()), z: -45 + floor(10*rand()), y: 27+rand()*4 }
-  const lake = {x: 30 + rand()*10, z: -4 + rand()*22}
-  const desert = {x: -45 + rand()*14, z: -3 + rand()*26}
+  const side=sin(c+b)>0 ? 1 : -1
+  const lake = {x: side*(30 + rand()*10), z: -8 + rand()*33}
+  const desert = {x: side*(-45 + rand()*14), z: -7 + rand()*37}
   const arms = Array.from({length: 5}, (_,i) => i * 2*PI/5 + rand()*.5 + .12)
+  // Always expose one dramatic cascade on the southern flank.
+  arms[1]=Math.atan2(47-volcano.z,-volcano.x)+.26*cos(a)
   const channels = [26, 34, 50, 38, 23].map(n => n + rand()*5)
 
   function surface(x,z) {
@@ -113,10 +116,15 @@ export function buildLand(root, seed) {
     if (tx+tz<=1) return heights[i]*(1-tx-tz) + heights[i+1]*tx + heights[i+S]*tz
     return heights[i+S+1]*(tx+tz-1) + heights[i+S]*(1-tx) + heights[i+1]*(1-tz)
   }
+  function molten(i,j,k) {
+    return (regions[i]==='lava')+(regions[j]==='lava')+(regions[k]==='lava') >= 2
+  }
   function biome(x,z) {
     if (height(x,z) < 0) return 'water'
     const type = regions[(Math.round(z)+R)*S + Math.round(x)+R]
-    return type === 'water' ? 'beach' : type
+    const u=floor(x),v=floor(z),i=(v+R)*S+u+R
+    if (molten(i+1,i+S,(x-u)+(z-v)<=1 ? i : i+S+1)) return 'lava'
+    return type==='lava' ? 'basalt' : type === 'water' ? 'beach' : type
   }
 
   const indices=[], lava=[], pos=[], rgb=[], uv=[], color=new T.Color()
@@ -127,7 +135,12 @@ export function buildLand(root, seed) {
     const palette = palettes[type === 'lava' ? 'basalt' : type]
     const shade = .55*sin(x*.3+z*.13+a) + .4*cos(z*.37+b)*sin(x*.18+d) + rand()*.8-.4
     color.copy(palette[0]).lerp(palette[shade<0 ? 1 : 2], clamp(abs(shade)))
-    if (type==='basalt') color.lerp(palette[1], clamp(y/30))
+    if (type==='basalt') {
+      color.lerp(palette[1], clamp(y/30))
+      if(regions[i-1]==='lava' || regions[i+1]==='lava' || regions[i-S]==='lava' || regions[i+S]==='lava')
+        color.lerp(palettes.lava[0], .25)
+    }
+    if (type==='lava') color.lerp(palettes.lava[1],.38)
     if (abs(y)<.6 && type!=='basalt') color.lerp(palettes.beach[1], .68)
     pos.push(x,y,z)
     rgb.push(color.r,color.g,color.b)
@@ -147,7 +160,7 @@ export function buildLand(root, seed) {
   }
   function triangle(i,j,k) {
     if (max(heights[i],heights[j],heights[k]) < -1.86) return
-    if ((regions[i]==='lava')+(regions[j]==='lava')+(regions[k]==='lava') >= 2)
+    if (molten(i,j,k))
       lava.push(magma(i),magma(j),magma(k))
     else indices.push(i,j,k)
   }
@@ -168,7 +181,21 @@ export function buildLand(root, seed) {
   const terrain = new T.Mesh(geometry,[rock,hot])
   terrain.receiveShadow = true
   root.add(terrain)
-  return {height,biome,volcano,lake,desert,spawn:{x:0,z:47}, updateMagma(t) {
+  // A small removable contact shadow grounds props even without shadow maps.
+  // Multiplicative colors let overlapping trees be felled in any order.
+  function shade(x,z,radius,strength,remove=false) {
+    const att=geometry.attributes.color
+    for(let a=floor(x-radius);a<=x+radius;a++) for(let b=floor(z-radius);b<=z+radius;b++) {
+      const d2=(a-x)**2+(b-z)**2
+      if(d2>=radius**2) continue
+      const i=(b+R)*S+a+R
+      const v=1-strength*(1-d2/(radius**2))**2
+      const k=remove?1/v:v
+      att.setXYZ(i,att.getX(i)*k,att.getY(i)*k,att.getZ(i)*k)
+    }
+    att.needsUpdate=true
+  }
+  return {height,biome,volcano,lake,desert,shade,spawn:{x:0,z:47}, updateMagma(t) {
     hot.map.offset.y=t*.14
     hot.map.offset.x=Math.sin(t)*.18
     hot.color.setScalar(1.35+.28*sin(3*t))

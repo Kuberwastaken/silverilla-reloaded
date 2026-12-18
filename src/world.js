@@ -115,7 +115,7 @@ function makeSea(root,land,horizon) {
       vec2 p=floor(world.xz*5.)*.2;
       float dist=distance(cameraPosition,world);
       float depth=texture2D(bed,(p+vec2(99.5))/198.).r*(255./42.)-3.;
-      depth=max(depth,length(p)*.06-4.);
+      depth=max(depth,length(p)*.085-8.1);
       float wave=swell(p,clock);
       float chop=swell(p*3.4,-clock*1.8);
       float foam=depth+wave*.12+chop*.07;

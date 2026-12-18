@@ -65,8 +65,8 @@ function shape() {
       const end=i===steps-1?.09*width:w*(detail && i%2 ? .74 : .96)
       for(const side of [-1,1]) {
         const a=point(u,0),b=point(v,0)
-        const c=point(v-(detail?.026:0),side*end,-.38*end)
-        const d=point(u+.048,side*w,-.38*w)
+        const c=point(v-(detail?.012:0),side*end,-.38*end)
+        const d=point(u+.022,side*w,-.38*w)
         const tint=tints[side===1?0:1]
         const light=.78 + u*.48
         if(side===1) quad(b,a,d,c,tint,light)
@@ -232,6 +232,9 @@ export function populate(root,land,seed) {
   const rand=randomStream(seed ^ 0xb532ef), range=(a,b)=>a+(b-a)*rand()
   const batches = new Map(), trees=[],items=[]
   function place(type,x,y,z,scale,rotation=rand()*tau,object) {
+    if(object?.kind==='tree') land.shade(x,z,2.85*scale,.63)
+    else if (object?.kind==='chest') land.shade(x,z,1.8,.72)
+    else if (object || type==='rocks' || type==='cactus' || type==='fern') land.shade(x,z,1.28,.49)
     if(!batches.has(type)) batches.set(type,[])
     batches.get(type).push({x,y,z,scale,rotation,object})
   }
@@ -240,6 +243,9 @@ export function populate(root,land,seed) {
   }
   const clear=(x,z,r)=>trees.every(tree=> (tree.x-x)**2+(tree.z-z)**2>r*r)
     && items.every(item=> (item.x-x)**2+(item.z-z)**2>r*r)
+  function slope(x,z) {
+    return hypot(height(x+.5,z)-height(x-.5,z), height(x,z+.5)-height(x,z-.5))
+  }
   function addTree(x,z,type,scale,rotation) {
     const y=height(x,z)
     const obj={x,y,z,r:(type==='palm'?.44:.55)*scale,kind:'tree',species:type}
@@ -247,7 +253,7 @@ export function populate(root,land,seed) {
     place(type,x,y,z,scale,rotation,obj)
   }
   // A natural frame and reachable timber on every starting beach.
-  addTree(-5.2,40,'palm',1.05,-.28)
+  addTree(-5.85,39.6,'palm',1.05,-.5)
   addTree(6.7,38,'palm',1.16,3.6)
   addTree(-4.8,51,'palm',.83,1.8)
   const point=()=>{
@@ -257,7 +263,7 @@ export function populate(root,land,seed) {
   for(let i=0;i<1300 && trees.length<245;i++){
     const [x,z]=point(), y=height(x,z), area=biome(x,z)
     if(y<.44 || area==='basalt' || area==='lava' || sightline(x,z) ||
-        hypot(x,z-47)<8 || !clear(x,z,4.9)) continue
+        hypot(x,z-47)<8 || slope(x,z)>.55 || !clear(x,z,4.9)) continue
     if(area==='desert' && rand()<.9 || area==='meadow' && rand()<.63) continue
     const type=area==='desert'?'acacia':area==='swamp'?'mangrove':
       area==='beach' || rand()<(area==='meadow'?.7:.26) ?'palm':'jungle'
@@ -277,7 +283,7 @@ export function populate(root,land,seed) {
     let n=0
     for(let i=0;i<800 && n<count;i++){
       const [x,z]=point(), y=height(x,z)
-      if(y<.27 || y>10 || biome(x,z)==='lava' || hypot(x,z-47)<6 || !clear(x,z,kind==='chest'?3.8:1.6)) continue
+      if(y<.27 || y>10 || slope(x,z)>(kind==='chest'?.22:.36) || biome(x,z)==='lava' || hypot(x,z-47)<6 || kind==='chest' && sightline(x,z) || !clear(x,z,kind==='chest'?5.4:1.6)) continue
       const rarity=kind==='chest' ? (n<4?'legendary':n<13?'rare':'common') : undefined
       drop(x,z,kind,rarity)
       n++
@@ -296,7 +302,7 @@ export function populate(root,land,seed) {
     else if (p<.04) type='rocks'
     else if (p<.13) type='fern'
     else if (p<.27) type='flower'
-    if ((type==='cactus'||type==='rocks'||type==='fern') && !clear(x,z,1.7)) continue
+    if ((type==='cactus'||type==='rocks'||type==='fern') && (!clear(x,z,1.7)||slope(x,z)>.55)) continue
     place(type,x,y,z,range(.51, type==='rocks'?.86:1.22))
   }
   const material=painted()
@@ -313,7 +319,7 @@ export function populate(root,land,seed) {
     entries.forEach(({x,y,z,rotation,scale,object},i)=>{
       matrix.makeRotationY(rotation).scale(new T.Vector3(scale,scale,scale)).setPosition(x,y,z)
       mesh.setMatrixAt(i,matrix)
-      if (object) links.set(object,{mesh,i})
+      if (object) links.set(object,{mesh,i,scale})
     })
     root.add(mesh)
   }
@@ -321,6 +327,9 @@ export function populate(root,land,seed) {
     const slot=links.get(obj)
     if (!slot) return
     obj.removed=true
+    if(obj.kind==='tree') land.shade(obj.x,obj.z,2.85*slot.scale,.63,true)
+    else if(obj.kind==='chest') land.shade(obj.x,obj.z,1.8,.72,true)
+    else land.shade(obj.x,obj.z,1.28,.49,true)
     slot.mesh.setMatrixAt(slot.i,hidden)
     slot.mesh.instanceMatrix.needsUpdate=true
     links.delete(obj)
