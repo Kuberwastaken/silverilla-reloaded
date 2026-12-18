@@ -1,3 +1,4 @@
+import {atWreck,completeness,provision} from './voyage.js'
 import {discovery} from './discovery.js'
 import { runner } from './traversal.js'
 import * as T from 'three'
@@ -14,7 +15,6 @@ import {
   startPhase,
   timeOfDay,
   makePlayer,
-  clearChannel,
   warning,
 } from './rules.js'
 import { createHud } from './hud.js'
@@ -59,7 +59,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   let ending,
     meleeHits = 0,
     tip
-  const { world, battle, fx, camera, hands, boat, cracks,cutaway,hero,scene } = engine.start(
+  const { world, battle, fx, camera, hands, sea, cracks,cutaway,hero,scene } = engine.start(
     seed,
     p,
     {
@@ -81,7 +81,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     force
   )
   const { boss, sharks } = battle
-  const movement = runner(p, world, boss, boat, camera, settings, audio, damage, finish)
+  const movement = runner(p,world,boss,camera,settings,audio,damage)
   hands.userData.reset()
   hands.userData.equip(p.weapon)
 
@@ -118,6 +118,15 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   }
   function damage(amount, cause, kx = 0, kz = 0, ky = 0) {
     if ((invulnerable > 0 && cause !== 'Fall damage') || ending || done) return
+    if(p.boat){
+      invulnerable=.5;pain=1
+      p.hull=max(0,p.hull-amount)
+      hud.damage(cause,amount)
+      fx.burst('splash',p.x,1,p.z)
+      audio.fx('damage')
+      if(!p.hull){p.hp=0;finish('Shipwreck • '+cause)}
+      return
+    }
     const dmg = Math.ceil(amount * (p.armor ? 0.75 : 1) * (enchanted('shell') ? 0.7 : 1))
     p.hp = max(0, p.hp - dmg)
     invulnerable = 0.24
@@ -136,6 +145,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     const follow=!win&&cause!=='Nuclear blast'
     ending={cause,win,elapsed:t,alive,boss:{hp:boss.hp,maxHp:boss.maxHp},follow,delay:cause==='Nuclear blast'?4:win?1.22:5.7}
     if(follow){
+      if(p.boat){scene.add(hero.body);hero.body.scale.setScalar(1)}
       cutaway.begin(p,world)
       ui.death(cause)
     }
@@ -146,7 +156,8 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (cause === 'Sea escape') {
       award('escape')
       if (deadline - t <= 5) award('clutch')
-      if (t < 30) award('ghost')
+      if(t<85)award('ghost')
+      if(p.voyage?.passed===6)award('navigator')
       if (p.hp <= 15) award('lucky')
       if (!p.trees) award('eco')
     }
@@ -168,7 +179,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     hands.userData.equip(p.weapon)
     audio.fx('craft', 1, 0, kind)
     award('diy')
-    if (kind === 'boat') tip = 'Boat ready! Head for the outer coast.'
+    if(kind==='planks')tip='Take planks to the gold ship marker.'
     if (kind === 'spear')
       tip = ui.touch() ? 'Use THROW to launch your spear' : 'Right-click to throw your spear'
     return true
@@ -299,12 +310,21 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       pickup(a, true)
     }
   }
-  function canLaunch() {
-    return has('boat') && !p.boat && p.y < 1.2 && clearChannel(world.height, p.x, p.z)
-  }
-  function use() {
-    if (canLaunch()) {
-      movement.launch()
+  function use(){
+    if(atWreck(p,world.wreck)){
+      if(completeness(p)>=1){
+        attack=null
+        sea.launch()
+        ui.unlocks.clearHints()
+        audio.fx('splash');audio.fx('roar',.74)
+        hud.sail()
+        return
+      }
+      if(!provision(p)){notice('Bring wood, iron and food to repair the wreck.');return}
+      audio.fx('craft',1,0,'boat')
+      fx.burst('loot',world.wreck.x,2,world.wreck.z)
+      if(completeness(p)>=1){award('shipwright');notice('Ship ready! Launch to begin the chase.')}
+      else notice('Repairs saved • Bring the missing supplies')
     } else if (contact && !contact.removed) {
       if (contact.kind === 'tree' || contact.kind === 'ore') swing()
       else pickup(contact)
@@ -364,6 +384,10 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   }
   function interact(name, value) {
     if (ending) return
+    if(p.boat){
+      if((name==='dash'||name==='jump')&&!p.dashCool){sea.boost();audio.fx('dash')}
+      return
+    }
     if (name === 'swing') swing()
     if (name === 'jump') movement.jump()
     if (name === 'dash') movement.dash()
@@ -391,7 +415,6 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       if (weapons[k]) equip(k)
       if (k === 'berries') heal()
       if (k === 'torch') interact('torch')
-      if (k === 'boat') use()
       if (k === 'chestplate') p.armor = true
     }
     if (name === 'scroll') {
@@ -451,23 +474,29 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   }
   function objectives() {
     const radius = hypot(p.x, p.z)
-    const sea = has('boat')
+    if(p.boat){
+      const v=p.voyage
+      objective=v.age<4?'Steer through green gates to repair':Math.ceil(v.course.length-v.progress)+' m to open sea'
+      const hazards=[boss,...sharks].map(a=>a.telegraph).filter(w=>w&&(w.type==='boulder'||w.type==='bite'))
+      alert=''
+      for(const w of hazards){
+        const d=hypot(w.x-p.x-p.vx*w.left,w.z-p.z-p.vz*w.left)
+        if(d<w.radius+1.35){alert=w.type==='bite'?'SHARK • TURN!':'BOULDER • TURN!';break}
+      }
+      return
+    }
     if (boss.sighted && !boss.engaged && t - boss.sightTime < 6 && !p.boat)
       objective = 'Keep back or attack to engage'
     else if (p.exhausted) objective = 'Catch your breath'
     else if(p.climbing==='cliff')objective='Too steep • Find another route'
     else if(p.climbing==='ready')objective='Look up and hold jump to climb'
     else if (p.climbing) objective = 'Climbing'
-    else if (p.boat) objective = 'Dodge & sail • ' + Math.ceil(escapeRadius - radius) + ' m'
-    else if (sea && canLaunch()) objective = 'Clear water • Launch now'
-    else if (sea) objective = 'Launch your boat at the coast'
+    else if(atWreck(p,world.wreck))objective=completeness(p)===1?'Ship ready • Escape by sea':'Shipwreck • Supply the repairs'
     else if (bossFight) objective = 'Bring down the gorilla'
     else if (daylight < 0.32 && !p.lit)
       objective = has('torch') ? 'Light your torch' : 'Craft a torch • 1 wood'
-    else if (swimming && radius > 96) objective = 'You need a boat to escape'
-    else if (p.wood >= 20 && p.stone >= 5) objective = 'Craft your escape boat'
-    else if (t < 8) objective = 'Gather supplies or fight the gorilla'
-    else objective = 'Boat  •  ' + p.wood + '/20 wood   ' + p.stone + '/5 stone'
+    else if(t<6)objective='Defeat the gorilla or repair the wreck'
+    else objective='Repair the wreck  •  '+Math.round(dist(p,world.wreck))+' m'
     const w = boss.telegraph
     alert = (boss.engaged || p.boat) && !w?.reveal ? warning(p, w, battle.waves) : ''
     if (w?.reveal && !boss.engaged) alert = 'GORILLA INCOMING'
@@ -519,6 +548,14 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     cool -= dt
     regenDelay -= dt
     if (regenDelay <= 0 && p.hp > 0 && p.hp < 100) p.hp = min(100, p.hp + dt * 0.6)
+    if(p.boat){
+      input.dx=input.dy=0
+      const outcome=sea.advance(dt,input)
+      if(outcome.reward>0){hud.gain('Hull +'+outcome.reward);audio.fx('loot')}
+      else if(outcome.reward===0&&p.voyage.passed>0&&outcome.crossed)audio.fx('click')
+      if(outcome.finished)finish('Sea escape',true)
+      yaw=p.yaw
+    }else{
     pose = movement.move(dt, t, input, pain, shake)
     shake *= Math.exp(-dt * 8)
     swimming = movement.wet
@@ -547,7 +584,9 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
         if (u >= 1) attack = null
       }
     } else hands.userData.animate(t, p.speed ? 'run' : 'idle', 0, p.speed, pose)
-    if (t >= eruption) erupt()
+    }
+    sea.update(p,t)
+    if (t >= eruption&&!p.boat) erupt()
     if (
       !p.grounded &&
       p.vy !== 0 &&
@@ -563,7 +602,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       deadline = min(deadline, t + 60)
       audio.fx('alarm')
       ui.unlocks.clearHints()
-      hud.radio('THIS IS WAY TOO VIOLENT FOR THE VIDEO! WE’RE OUT. OH… WE LAUNCHED A NUKE. GOOD LUCK!', 7)
+      hud.radio('THIS IS WAY TOO VIOLENT FOR THE VIDEO! WE’RE OUT. OH… WE LAUNCHED A NUKE. GOOD LUCK!', 7,t)
     }
     if (alive <= 20 && p.hp > 0) award('last')
     const left = deadline - t
@@ -584,6 +623,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       cliffTip=true
       ui.unlocks.tip('pickaxe','Sheer rock face','Find a gentler slope. Look up and hold jump to climb.')
     }
+    if(p.boat&&ending&&!ending.win&&ending.cause!=='Nuclear blast')scene.add(hero.body)
     if (left <= 7) engine.finale(camera, p, left)
     objectives()
     hud.update({
@@ -599,14 +639,14 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       objective,
       alert,
       contact: boss.sightTime != null && t - boss.sightTime < 3 ? null : contact,
-      canLaunch: canLaunch(),
+      dock:atWreck(p,world.wreck),
       daylight,
       cool,
     })
-    engine.draw()
+    engine.draw(!p.boat)
   }
   return {
-    tick,followBattle,skip(){if(ending?.follow){ending.delay=0;after=6;cutaway.frame(6,p,boss,world)}},
+    region:world.region,tick,followBattle,skip(){if(ending?.follow){ending.delay=0;after=6;cutaway.frame(6,p,boss,world)}},
     interact,
     p,
     make,

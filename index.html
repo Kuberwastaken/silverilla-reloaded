@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="/src/hud.css" />
     <link rel="stylesheet" href="/src/glass.css" />
     <link rel="stylesheet" href="/src/jungle.css" />
+    <link rel="stylesheet" href="/src/voyage.css" />
   </head>
   <body data-mode="menu">
     <canvas id="view"></canvas>
@@ -168,6 +169,16 @@
         <button class="square" data-go="pause" aria-label="Pause"><b data-icon="pause"></b></button>
       </div>
       <div id="mission"></div>
+      <div id="wreckInfo">
+        <div class="routeLabel"><b id="shipIcon"></b><span id="wreckName">Shipwreck</span><svg id="wreckDir" viewBox="0 0 16 16"><path d="M8 0l7 15-7-4-7 4Z" fill="currentColor"/></svg><span id="wreckRange"></span></div>
+        <div id="parts"></div>
+        <div id="dockHint">2 planks per wood</div>
+      </div>
+      <div id="sailPanel">
+        <div class="raceTop"><span>HULL <strong id="hullHP">100</strong></span><span id="repairs"></span><span id="raceLeft"></span></div>
+        <div class="bar"><div id="raceBar"></div></div>
+        <div id="courseHint"></div>
+      </div>
       <div id="cross"></div>
       <div id="hitmark">×</div>
       <div id="numbers"></div>
@@ -175,7 +186,7 @@
       <div id="alert"></div>
       <div id="radar">
         <canvas id="map" width="282" height="282"></canvas><span>N</span>
-        <div class="mapArea"><b id="gorillaPin"></b></div>
+        <div class="mapArea"><b id="shipPin"></b><b id="gorillaPin"></b></div>
         <button data-go="map" aria-label="Expand map" aria-expanded="false"></button>
         <div id="sunTime"></div>
       </div>

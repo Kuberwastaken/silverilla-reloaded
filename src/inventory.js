@@ -14,7 +14,7 @@ const patterns = {
   stoneSword: ['stone', '', 'wood', ''],
   ironSword: ['iron', '', 'wood', ''],
   chestplate: ['iron', 'iron', 'iron', 'iron'],
-  boat: ['wood', 'wood', 'stone', 'wood'],
+  planks:['wood','wood','',''],
 }
 function layout(k) {
   if (!k) return Array(4).fill(null)
@@ -121,7 +121,7 @@ export function inventory(panel, game, resume, audio) {
         'data-gear="' + k + '"',
         (held ? '' : 'ghost ') + (k === 'offhand' && assign ? 'marked' : '')
       )
-    const output = tile(recipe, 0, 'data-go="make" ' + (enough ? '' : 'disabled'), enough ? 'ready' : '')
+    const output = tile(recipe, recipe==='planks'?4:0, 'data-go="make" ' + (enough ? '' : 'disabled'), enough ? 'ready' : '')
     const choices = Object.keys(recipes)
       .map(
         (k) =>
@@ -178,10 +178,7 @@ export function inventory(panel, game, resume, audio) {
     } else if (k === 'torch') {
       game.interact('secondary', k)
       feedback = 'Torch in off hand'
-    } else if (k === 'boat') {
-      resume()
-      game.interact('use')
-      return
+    } else if(k==='planks'){feedback='Carry these to the wreck on the coast'
     } else if (k === 'berries') {
       game.interact('heal')
       feedback = p.hp === 100 ? 'Full health' : 'Food restores 30 HP'

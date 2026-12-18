@@ -1,0 +1,45 @@
+#wreckInfo,#sailPanel{
+ position:absolute;z-index:1;
+ color:#ffedc2;background:linear-gradient(150deg,#221a19bb,#28161ac9),var(--bark) center/330px auto;border:2px solid #251120;
+ clip-path:var(--steps);box-shadow:inset 0 2px #e8aa56,inset 0 -3px #552a17;
+}
+#wreckInfo{
+ right:var(--safeR);bottom:calc(var(--safeB) + 2.5em + clamp(130px,13.8vw,218px));padding:.25em .55em .34em;font-size:clamp(18px,1.7vw,28px);
+}
+.routeLabel,#parts,#parts span,.raceTop{display:flex;gap:.3em;align-items:center;justify-content:space-between}
+.routeLabel{color:#ffdb69}
+#shipIcon{width:1.45em;height:1.45em}
+#wreckDir{width:.72em;height:.72em}
+#parts{font-size:.91em;margin-top:.14em}
+#parts span{gap:.1em}
+#parts svg{width:1.24em;height:1.24em}
+#parts .met{color:#9bfa79}
+#dockHint{font-size:.8em;text-align:center;margin:.18em 0;color:#efc398}
+#shipPin{display:block;position:absolute;width:21%;height:21%;min-width:19px;min-height:19px;background:#443022;border:2px solid #ffdb4f;box-shadow:0 0 0 2px #48201d,0 0 9px #ffef43;border-radius:50%;transform:translate(-50%,-50%)}
+#shipPin svg{width:95%;height:95%;margin:2.5%}
+#hud .zoomed #shipPin{width:12%;height:12%}
+#hud:has(#radar.zoomed) #wreckInfo{display:none}
+#hud.atDock #wreckInfo{bottom:calc(var(--safeB) + var(--slot) + 1.7em);right:50%;transform:translateX(50%);font-size:clamp(21px,2.36vw,33px)}
+#hud.atDock #prompt{color:#ffdf5b!important;top:52%}
+#sailPanel{left:50%;bottom:var(--safeB);transform:translateX(-50%);padding:.4em .7em .5em;min-width:min(32vw,500px);text-align:center;display:none}
+#courseHint{margin-top:.34em;white-space:pre;font-size:.79em}
+#raceBar{background:linear-gradient(#fcff98 24%,#ffa91c 24%)}
+#sailPanel .bar{margin-top:.16em}
+#repairs{color:#93f7be}
+#hullHP.low{color:#ff8475}
+#hud.sailing #sailPanel{display:block}
+#hud.sailing :is(#stamina,#resources,#wreckInfo,#keys,#belt,#cross,#shipPin,#dashGauge,#prompt,#touch button:not(#dash)){display:none!important}
+#hud.sailing #radio{bottom:calc(var(--safeB) + 4.8em)}
+#hud.sailing #dash{width:calc(var(--tap)*1.44);height:calc(var(--tap)*1.44);bottom:calc(var(--safeB) + .78em);background:#196162be}
+.mobile #wreckInfo{top:calc(var(--safeT) + 6.7em);bottom:auto;left:var(--safeL);right:auto;font-size:clamp(14px,1.87vw,21px)}
+.mobile #wreckInfo #dockHint{display:none}
+.mobile #hud.atDock #wreckInfo{top:auto;left:auto;bottom:calc(var(--safeB) + var(--slot) + 12px);font-size:clamp(16px,2.25vw,24px)}
+.mobile #hud.atDock #dockHint{display:block}
+.mobile #hud.sailing #sailPanel{font-size:clamp(14px,2.3vw,24px)}
+.mobile #hud.sailing #courseHint{white-space:normal}
+@media(max-height:490px){#hud.atDock #prompt{top:53%;font-size:.76em}.mobile #wreckInfo{top:calc(var(--safeT) + 5.8em)}.mobile #notices{top:calc(var(--safeT) + 8.7em)}}
+@media(max-width:650px){
+ .mobile #wreckInfo{top:calc(var(--safeT) + 5.35em);font-size:14px}
+ .mobile #wreckInfo:not(.active) #parts{font-size:.86em}
+ #hud.sailing #sailPanel{width:42vw}
+}

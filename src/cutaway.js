@@ -132,6 +132,7 @@ export function createCutaway(scene,camera,fx,hero,settings){
    camera.updateProjectionMatrix()
    camera.lookAt(at)
    world.clearSight(camera.position,{x:at.x,y:at.y-4.85,z:at.z})
+   if(flight>.8)world.clearSight(camera.position,{x:boss.x,y:boss.y+4.85*(size-1),z:boss.z})
  }
  return {begin,frame,clear}
 }

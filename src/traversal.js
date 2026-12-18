@@ -1,4 +1,3 @@
-import { escapeRadius as radius } from './rules.js'
 import { MathUtils } from 'three'
 
 const { hypot, min, max, abs, sin, cos, atan2, PI } = Math
@@ -14,7 +13,7 @@ export function fallDamage(distance, depth = 0) {
 
 // Distances are in metres. Subdivide travel, not camera interpolation, so a
 // fast dash can't skip a thin trunk or a ledge when rendering gets expensive.
-export function runner(p, world, boss, boat, camera, settings, audio, damage, finish) {
+export function runner(p,world,boss,camera,settings,audio,damage) {
   let yaw = world.spawn?.yaw ?? 0
   let pitch = 0.012,
     roll = 0,
@@ -50,17 +49,6 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
       audio.fx('winded', 0.56)
     }
   }
-  function launch() {
-    yaw = atan2(-p.x, -p.z)
-    pitch = -0.265
-    p.boat = true
-    p.y = 0.27
-    p.grounded = true
-    p.vx = p.vy = p.vz = 0
-    dash = 0
-    wet = false
-    audio.fx('splash')
-  }
   function move(dt, t, input, pain, shake) {
     yaw -= input.dx
     pitch = clamp(pitch - input.dy, -1.45, 1.44)
@@ -75,7 +63,7 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
     const x = cos(yaw) * lateral - sin(yaw) * forward,
       z = -sin(yaw) * lateral - cos(yaw) * forward
     const wind = p.charms.includes('wind') ? 1.25 : 1
-    const speed = (p.boat ? 9 : wet ? 4.8 : 6.8 + run * 4.7) * wind
+    const speed = (wet ? 4.8 : 6.8 + run * 4.7) * wind
     p.dashCool = max(0, p.dashCool - dt)
     if (queued && !p.dashCool && !p.exhausted && p.stamina >= dashCost) {
       spend(dashCost)
@@ -96,8 +84,8 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
     p.climbing = false
     for (let i = 0; i < sub; i++) {
       const boost = dash > 0
-      const power = (p.boat ? 18 : 26) * (0.69 + (0.31 * dash) / dashLength)
-      const accel = boost ? 40 : p.boat ? 5 : p.grounded ? 17 : mag > 0.1 ? 7 : 2.7
+      const power = 26 * (0.69 + (0.31 * dash) / dashLength)
+      const accel = boost ? 40 : p.grounded ? 17 : mag > 0.1 ? 7 : 2.7
       p.vx = damp(p.vx, boost ? dashX * power : x * speed, accel, h)
       p.vz = damp(p.vz, boost ? dashZ * power : z * speed, accel, h)
       dash = max(0, dash - h)
@@ -106,15 +94,6 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
         oldZ = p.z
       p.x += p.vx * h
       p.z += p.vz * h
-      if (p.boat) {
-        if (world.height(p.x, p.z) > 0.34) {
-          p.x = oldX
-          p.z = oldZ
-        }
-        p.y = 0.25 + sin(t * 4) * 0.046
-        if (hypot(p.x, p.z) >= radius) finish('Sea escape', true)
-        continue
-      }
       const clearance = 3.53 * (boss.size || 1)
       if (dist(boss, p) < clearance && boss.y - p.y < 2.55 && boss.hp > 0) {
         const a = atan2(p.x - boss.x, p.z - boss.z)
@@ -199,17 +178,11 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
       rest = max(0, rest - dt)
       if (!rest && p.grounded) p.stamina = min(100, p.stamina + dt * (mag > 0.2 ? 18 : 26))
     }
-    boat.visible = p.boat
-    if (p.boat) {
-      boat.position.set(p.x, 0, p.z)
-      boat.rotation.y = yaw + PI
-      boat.userData.animate(t)
-    }
     p.speed = damp(p.speed, min(1, moved / max(0.001, dt) / 8), 12, dt)
     step -= dt
     if (step <= 0 && mag > 0.28 && (p.grounded || p.boat) && (p.speed > 0.23 || p.boat)) {
-      audio.fx(p.boat ? 'splash' : 'step', 0.48 + 0.21 * run, 0, wet ? 'water' : world.biome(p.x, p.z), run)
-      step = (p.boat ? 0.76 : wet ? 0.46 : 0.35 - 0.105 * run) * (0.96 + Math.random() * 0.08)
+      audio.fx('step', 0.48 + 0.21 * run, 0, wet ? 'water' : world.biome(p.x, p.z), run)
+      step = (wet ? 0.46 : 0.35 - 0.105 * run) * (0.96 + Math.random() * 0.08)
     }
     stride += moved * 1.36
     kick = damp(kick, 0, 12, dt)
@@ -278,7 +251,6 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
   }
   camera.fov = settings.fov
   return {
-    launch,
     move,
     jump() {
       if (!p.boat) jumpBuffer = 0.16

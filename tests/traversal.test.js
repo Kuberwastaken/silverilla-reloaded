@@ -25,7 +25,6 @@ function fixture(height = () => 0) {
     p,
     { height, trees: [], biome: () => 'meadow' },
     { x: 40, z: 40, hp: 100 },
-    boat,
     camera,
     { motion: true, fov: 74 },
     { fx() {} },
@@ -63,17 +62,6 @@ test('steep ramps require an intentional uphill scramble', () => {
   assert.ok(p.y<3)
   tick(215,1,1/60,true)
   assert.ok(p.z < -7 && p.grounded && p.y === 10)
-})
-test('boat points away from the shore and must cross the open-sea boundary', () => {
-  const { p, r, events, tick } = fixture(() => -2)
-  p.x = 120
-  p.z = 0
-  r.launch()
-  tick(45)
-  assert.ok(p.x > 120 && p.x < escapeRadius)
-  assert.deepEqual(events, [])
-  for (let i = 0; i < 500 && !events.length; i++) tick(1)
-  assert.equal(events[0], 'Sea escape')
 })
 test('mythic gear cannot be crafted, and re-equipping a stored tool always puts it back on the belt', () => {
   const p = makePlayer()

@@ -301,14 +301,14 @@ function guide() {
         ['Hold sword', 'Attack or chop'],
         ['Hammer', 'Craft'],
         ['Fruit', 'Heal'],
-        ['Up arrow', 'Jump or clamber'],
+        ['Up arrow', 'Jump • hold and look up to climb'],
         ['Chevrons', 'Dash'],
       ]
     : [
         ['WASD / Shift', 'Move / sprint'],
         ['Mouse / Space', 'Look / jump'],
         ['Hold left click', 'Attack or chop'],
-        ['F', 'Take, open or launch'],
+        ['F', 'Take, repair or launch'],
         ['E / Q / T', 'Craft / heal / torch'],
         ['Right click', 'Throw spear'],
         ['1–9 / Wheel', 'Hotbar / cycle tools'],
@@ -321,8 +321,8 @@ function guide() {
     'How to play',
     `<p>You’re one of 100 men. <strong>Kill the gorilla</strong> together or <strong>escape by boat</strong> before the nuke lands.</p>
     <div class="guide">${list.map(([a, b]) => '<div class="row"><strong>' + a + '</strong><span>' + b + '</span></div>').join('')}</div>
-    <p>Open chests or smash them. Swing a pickaxe at orange ore for iron. Use Recipes and take the result. Drag slots to rearrange them. Tap the lower slot by your portrait, then tap a spare weapon. Craft a boat with <strong>20 wood + 5 stone</strong>, launch at the ocean’s edge, then sail out. Zigzag to dodge sharks and boulders.</p>
-    <p>Keep your distance to avoid drawing the gorilla into a fight. Its rage meter turns red as it grows to four times its size. Jump over the outer shockwaves. Watch for stray spears and falling lava. Eat wild food to heal 30 HP. A torch lights the night.</p>
+    <p>Open chests or smash them. Swing a pickaxe at orange ore for iron. Use Recipes and take the result. Drag slots to rearrange them. Tap the lower slot by your portrait, then tap a spare weapon. </p><p>Follow the gold ship marker. Bring <strong>36 planks, 3 iron and 3 food</strong>. At the wreck, use F or FIX to install whatever you have. Each log makes two planks automatically. Return with more supplies, then launch.</p><p>Steer with A/D or the stick. Dodge sharks and boulders. Sail through green gates to repair your hull. Space or the dash button gives a burst of speed.</p>
+    <p>Look up and hold jump to scramble. Sheer rock needs a detour. Keep your distance to avoid drawing the gorilla into a fight. Its rage meter turns red as it grows to four times its size. Jump over the outer shockwaves. Watch for stray spears and falling lava. Eat wild food to heal 30 HP. A torch lights the night.</p>
     <p>Tap the map or press M to expand it. Follow the face to the gorilla. White dots are contestants and orange dots are sharks. Chest colors indicate <strong>common</strong>, <span style="color:cyan">rare</span> <span style="color:#ff97fb">legendary</span> and <span style="color:#ff6974">mythic</span> loot. Follow the pink beacons for enchanted weapons.</p>
     ${button('back', 'Got it', true)}`
   )
@@ -356,7 +356,7 @@ function book() {
   )
 }
 function crafting() {
-  if (!game || game.ending) return
+  if (!game || game.ending||game.p.boat) return
   setMode('craft')
   sheet('craft', 'Inventory', '', false)
   inventory(panel, game, resume, audio)

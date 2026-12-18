@@ -1,10 +1,11 @@
+import {fleet} from './sea.js'
 import {createCutaway,makeHero} from './cutaway.js'
 import { createSpare } from './spare.js'
 import { fractures } from './fractures.js'
 import * as T from 'three'
 import { createWorld } from './world.js'
 import { createCombat } from './combat.js'
-import { createHands, createBoat } from './models.js'
+import { createHands } from './models.js'
 import { createFinale } from './finale.js'
 import { makeTorch, effects } from './effects.js'
 
@@ -39,8 +40,7 @@ export function createEngine(canvas, settings) {
   const handCamera = new T.PerspectiveCamera(72, 1, 0.01, 8)
   const spare = createSpare()
   const hands = createHands(),
-    torch = makeTorch(),
-    boat = createBoat()
+    torch = makeTorch()
   const lamp = new T.PointLight(0xff9d3e, 0, 19, 1.45)
   const sunLight = new T.DirectionalLight(),
     hemi = new T.HemisphereLight()
@@ -50,7 +50,7 @@ export function createEngine(canvas, settings) {
   handSun.position.set(-3, 4, 1)
   hands.position.set(0.046, -0.04, -0.065)
   fg.add(spare, hands, torch, handSky, handSun)
-  scene.add(lamp, sunLight, sunLight.target, hemi, rim, rim.target, boat)
+  scene.add(lamp, sunLight, sunLight.target, hemi, rim, rim.target)
   const shadow = sunLight.shadow
   Object.assign(shadow.camera, { left: -31, right: 31, bottom: -31, top: 31, near: 1, far: 172 })
   shadow.camera.updateProjectionMatrix()
@@ -113,6 +113,7 @@ export function createEngine(canvas, settings) {
   const fx = effects(scene),
     finale = createFinale(scene)
   const hero=makeHero(scene),cutaway=createCutaway(scene,camera,fx,hero,settings)
+  const sea=fleet(scene,camera,hero)
   let world,
     battle,
     seed,
@@ -127,7 +128,7 @@ export function createEngine(canvas, settings) {
     cutaway.clear()
     cracks.clear()
     finale.clear()
-    boat.visible = false
+    sea.clear()
     if (!world || next !== seed || force) {
       world?.dispose()
       seed = next
@@ -154,8 +155,9 @@ export function createEngine(canvas, settings) {
     player = p
     Object.assign(p, world.spawn)
     p.y = world.height(p.x, p.z)
+    sea.wrecked(world.wreck,p,seed)
     battle = createCombat(scene,world,p,seed,{...events,view:camera.position})
-    return { battle, world, fx, camera, hands, boat, cracks,cutaway,hero,scene }
+    return { battle, world, fx, camera, hands, sea, cracks,cutaway,hero,scene }
   }
   function environment(dt, t, phase, hasTorch = false, demo = false) {
     const daylight = smooth(-0.48, 0.48, -cos(phase * 2 * PI))
@@ -201,7 +203,7 @@ export function createEngine(canvas, settings) {
       handSun.color.copy(hasTorch ? warm : sunLight.color)
       handSun.intensity = hasTorch ? 2.9 * flicker : sunLight.intensity
       const boss = battle.boss
-      const reveal = boss.telegraph?.reveal
+      const reveal = player.boat?1:boss.telegraph?.reveal
         ? 1
         : boss.sightTime != null
           ? 1 - smooth(3, 7, t - boss.sightTime)

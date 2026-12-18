@@ -165,6 +165,7 @@ export function controls(canvas, options, action, active) {
     input.x = mx + has('KeyD') - has('KeyA')
     input.z = mz + has('KeyW') - has('KeyS')
     input.jump = pressed.has('Space')||jumpTouch!=null
+    input.rudder=has('ArrowRight')-has('ArrowLeft')
     input.walk = !joystick && !has('ShiftLeft') && !has('ShiftRight')
     if (pressed.has('ArrowLeft')) input.dx -= 0.04
     if (pressed.has('ArrowRight')) input.dx += 0.04

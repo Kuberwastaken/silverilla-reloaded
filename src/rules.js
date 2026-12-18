@@ -25,7 +25,7 @@ export const labels = {
   iron: 'Iron',
   berries: 'Food',
   torch: 'Torch',
-  boat: 'Boat',
+  planks: 'Planks',
   axe: 'Axe',
   pickaxe: 'Pickaxe',
   bow: 'Bow',
@@ -47,7 +47,7 @@ export const recipes = {
   stoneSword: [2, 3, 'Close combat • 32 damage'],
   ironSword: [2, 0, 'Heavy strikes • 45 damage', 3],
   chestplate: [0, 0, 'Wear to take 25% less damage', 5],
-  boat: [20, 5, 'Launch at the ocean to escape'],
+  planks: [2,0,'Cut four planks to repair the wreck'],
 }
 export function canMake(p, k) {
   const c = recipes[k]
@@ -60,7 +60,7 @@ export function canMake(p, k) {
     p.iron >= (c[3] || 0)
   )
 }
-export const supplies = ['wood', 'stone', 'iron', 'berries']
+export const supplies = ['wood','stone','iron','berries','planks']
 // The first nine cells are the quick bar. Stacks reference quantities on the
 // player, so spending ingredients can never leave stale copies of an item.
 export function syncPack(p) {
@@ -128,8 +128,10 @@ export const awards = {
   shark: ['Bigger boat', 'Defeat a shark.'],
   last: ['Final cut', 'Make the last 20 contestants.'],
   boom: ['Wrong kind of viral', 'Stay for the nuclear finale.'],
-  escape: ['Nope', 'Escape the island by boat.'],
-  ghost: ['Left the group chat', 'Escape in under 30 seconds.'],
+  escape: ['Nope', 'Sail the repaired wreck to freedom.'],
+  shipwright:['Shipshape','Finish every repair on the wreck.'],
+  navigator:['Thread the needle','Sail through all six repair gates.'],
+  ghost: ['Left the group chat', 'Escape in under 85 seconds.'],
   lucky: ['Calculated.', 'Escape with 15 HP or less.'],
   scavenger: ['Loot goblin', 'Collect all four enchantments in one run.'],
   eco: ['Save the rainforest', 'Escape without cutting down a tree.'],
@@ -147,6 +149,7 @@ export function craft(p, kind) {
   p.iron -= cost[3] || 0
   p.wood -= cost[0]
   p.stone -= cost[1]
+  if(kind==='planks'){p.planks+=4;return true}
   p.owned.push(kind)
   if (kind === 'torch') offhand(p, 'torch')
   if (kind === 'chestplate') p.armor = true
@@ -177,7 +180,7 @@ export function makePlayer() {
     hp: 100,
     stamina: 100,
     exhausted: false,
-    boat: false,
+    boat:false,planks:0,fitted:{planks:0,iron:0,berries:0},hull:100,
     weapon: 'rock',
     owned: ['rock', 'hand'],
     slots: ['hand', 'rock', ...Array(34).fill(null)],

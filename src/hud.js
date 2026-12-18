@@ -1,3 +1,4 @@
+import {bill,completeness} from './voyage.js'
 import { dashCost } from './traversal.js'
 import { belt } from './inventory.js'
 import { Vector3 } from 'three'
@@ -43,6 +44,10 @@ function makeMap(world) {
               : '#00000000'
       b.fillRect(x + escapeRadius, z + escapeRadius, 1, 1)
     }
+  const wreck=$('shipPin')
+  wreck.innerHTML=$('shipIcon').innerHTML=sprite('boat')
+  wreck.style.left=50+world.wreck.x*50/escapeRadius+'%'
+  wreck.style.top=50+world.wreck.z*50/escapeRadius+'%'
   const chests = world.items.filter((o) => o.kind === 'chest')
   let next = 0
   return (p, battle, t) => {
@@ -63,6 +68,14 @@ function makeMap(world) {
     for (const h of battle.humans) if (h.hp > 0) ctx.fillRect(h.x - 1.4, h.z - 1.4, 2.8, 2.8)
     for (const s of battle.sharks) if (s.hp > 0) dot(s, 2.25, '#ff830a')
     const boss = battle.boss
+    if(p.boat){
+      ctx.beginPath()
+      for(let s=p.voyage.progress;s<260;s+=2){
+        const pt=p.voyage.course.sample(s)
+        ctx.lineTo(pt.x,pt.z)
+      }
+      ctx.strokeStyle='#ffe764';ctx.lineWidth=6;ctx.stroke()
+    }
     for (const w of battle.waves) {
       ctx.strokeStyle = '#ffb72e'
       ctx.lineWidth = 2.2
@@ -141,15 +154,49 @@ export function createHud(p) {
   mapBtn.setAttribute('aria-label', 'Expand map')
   $('notices').replaceChildren()
   $('radio').hidden = true
+  $('hud').classList.remove('sailing','atDock')
+  $('parts').innerHTML=Object.keys(bill).map(k=>'<span>'+sprite(k)+'<strong id="supply-'+k+'"></strong></span>').join('')
+  let lastRepair=-1
+  function sail(){
+    $('hud').classList.add('sailing')
+    $('radar').classList.remove('zoomed')
+  }
+  function route(dock){
+    if(p.boat){
+      const v=p.voyage
+      set('hullHP',p.hull)
+      set('raceLeft',Math.ceil(v.course.length-v.progress)+' m')
+      set('repairs',v.passed+' / 6 gates')
+      $('raceBar').style.width=100*v.progress/v.course.length+'%'
+      $('hullHP').classList.toggle('low',p.hull<40)
+      const touch=document.body.classList.contains('mobile')
+      set('courseHint',touch?'Steer with stick  •  » Boost  •  Green flags repair':'A D   Steer    W S   Speed    Space   Boost    Green flags repair')
+      return
+    }
+    $('hud').classList.toggle('atDock',dock)
+    const dx=site.x-p.x,dz=site.z-p.z
+    set('wreckRange',Math.round(Math.hypot(dx,dz))+'m')
+    $('wreckDir').style.transform='rotate('+(Math.atan2(dx,-dz)+p.yaw)+'rad)'
+    const done=completeness(p)===1
+    set('wreckName',done?'Ready to sail':'Shipwreck')
+    for(const [k,need] of Object.entries(bill)){
+      const available=p.fitted[k]+p[k]+(k==='planks'?p.wood*2:0)
+      const el=$('supply-'+k)
+      set(el.id,Math.min(need,available)+'/'+need)
+      el.parentElement.classList.toggle('met',available>=need)
+    }
+    set('dockHint',done?'Ready • Launch now':dock?'Installed '+Math.round(completeness(p)*100)+'%':'2 planks per wood')
+  }
+  let site
   $('numbers').replaceChildren()
   let until = 0,
     now = 0,
     lastBelt = '',
     radar,
     talkFrame = -1
-  function radio(text, seconds) {
+  function radio(text, seconds, start=now) {
     set('line', text)
-    until = now + seconds
+    until = start + seconds
     $('radio').hidden = false
   }
   function animate(text, kind) {
@@ -187,12 +234,15 @@ export function createHud(p) {
     camera.updateMatrixWorld()
     let count = 0
     for (const h of battle.humans) {
-      if (h.hp <= 0 || !h.shout || h.shoutUntil < t) continue
+      if(h.hp<=0)continue
+      const talking=h.shout&&h.shoutUntil>=t
+      if(!talking&&count>0)continue
       const d = Math.hypot(h.x - p.x, h.z - p.z)
-      if (d > 25) continue
+      if(d>(talking?25:9))continue
       point.set(h.x, h.y + 2.35, h.z).project(camera)
       if (point.z > 1 || point.z < 0 || Math.abs(point.x) > 0.82 || point.y > 0.57 || point.y < -0.44)
         continue
+      if(!talking&&Math.abs(point.x)>.092)continue
       let visible = true
       for (let k = 0.12; k < 1; k += 0.13)
         if (world.height(p.x + (h.x - p.x) * k, p.z + (h.z - p.z) * k) > p.y + 1.6 + (h.y + 0.5 - p.y) * k) {
@@ -204,9 +254,10 @@ export function createHud(p) {
       el.hidden = false
       el.style.left = 50 + 50 * point.x + '%'
       el.style.top = 50 - 50 * point.y + '%'
-      if (el.dataset.msg !== h.name + h.shout) {
-        el.dataset.msg = h.name + h.shout
-        el.innerHTML = '<span>' + h.name + ' · ' + h.personality + '</span>' + h.shout
+      const message=talking?h.shout:h.goal||h.state
+      if (el.dataset.msg !== h.name + message) {
+        el.dataset.msg = h.name + message
+        el.innerHTML = '<span>' + h.name + ' · ' + (h.strategy||h.personality) + '</span>' + message
       }
       if (count === bubbles.length) break
     }
@@ -225,18 +276,19 @@ export function createHud(p) {
     objective,
     alert,
     contact,
-    canLaunch,
+    dock,
     daylight,
     cool,
   }) {
     now = t
+    route(dock)
     speech(camera, battle, world, t)
     const boss = battle.boss
     $('boss').classList.toggle('enraged', !!boss.raging)
     $('rageFill').style.width = 100 * boss.rage + '%'
     const amount = Math.round(boss.rage * 100)
     $('rageMeter').setAttribute('aria-valuenow', amount)
-    set('rageValue', boss.raging ? Math.ceil(boss.rageLeft) + 's' : amount + '%')
+    set('rageValue', p.boat?'HUNT':boss.raging ? Math.ceil(boss.rageLeft) + 's' : amount + '%')
     const dx = boss.x - p.x,
       dz = boss.z - p.z
     set('bossTitle', boss.raging ? 'GORILLA ×' + Math.round(boss.size || 1) : 'GORILLA')
@@ -277,10 +329,10 @@ export function createHud(p) {
       label = 'USE',
       enable = false,
       tint = '#fff2bf'
-    if (canLaunch) {
-      hint = 'Launch boat'
-      enable = true
-      label = 'SAIL'
+    if(dock){
+      const ready=completeness(p)===1
+      hint=ready?'Launch ship • Start the chase':'Repair ship • Fit supplies'
+      enable=true;label=ready?'SAIL':'FIX' 
     } else if (contact && !contact.removed) {
       if (contact.kind === 'tree') {
         hint = touch ? 'Hold attack to chop' : 'Hold LMB to chop'
@@ -332,10 +384,11 @@ export function createHud(p) {
     radar(p, battle, t)
   }
   return {
-    update,
+    update,sail,
     radio,
     hit,
     map(world) {
+      site=world.wreck
       radar = makeMap(world)
     },
     damage: (cause, n) => animate(cause + '  −' + n, 'harm'),
