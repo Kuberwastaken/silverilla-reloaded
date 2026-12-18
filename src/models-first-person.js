@@ -205,8 +205,8 @@ export function armMotion(root, arm, grip, freeHand) {
     axe = kind === 'axe' || kind === 'enchantedAxe' || kind === 'pickaxe'
     archer = kind === 'bow' || kind === 'enchantedBow'
     spear = kind === 'spear'
-    baseX = archer ? 0.124 : spear ? -0.809 : kind === 'rock' ? -0.718 : -0.774
-    baseY = archer ? 0.284 : axe ? 0.67 : spear ? -0.83 : blade ? 0.54 : 0
+    baseX = archer ? 0.124 : spear ? -0.809 : kind === 'rock' ? -0.502 : -0.774
+    baseY = archer ? 0.284 : axe ? 0.67 : spear ? -0.83 : blade ? 0.54 : kind === 'rock' ? 0.097 : 0
     baseZ = archer ? -0.442 : blade ? 0.22 : spear ? -0.018 : 0.079
     equipTime = last > 0 ? 1 : 0
     variant = 0

@@ -11,6 +11,58 @@ const steel = 0x91a3ba,
   flint = 0x454057
 const cache = new Map()
 
+// A hand-sized split flint. Only the exposed voxel faces go into the mesh.
+// The quartz vein and the dark edge underneath it follow the chipped surface.
+function stone(b) {
+  const size = 0.041
+  const inside = (x, y, z) => {
+    const dx = x - 0.204 * y + 0.092 * z,
+      dy = y + 0.176 * z,
+      dz = z + 0.06 * x
+    return (
+      (dx * dx) / 23 + (dy * dy) / 14 + (dz * dz) / 18 <= 1 &&
+      y + x < 6 &&
+      z - x < 6 &&
+      x + z < 6 &&
+      x - y < 6 &&
+      y - z < 5
+    )
+  }
+  for (let x = -5; x <= 5; x++)
+    for (let y = -4; y <= 4; y++)
+      for (let z = -4; z <= 4; z++) {
+        if (!inside(x, y, z)) continue
+        const seam = x + Math.floor((y + z) * 0.55)
+        let shade = 0.94 + 0.12 * y + 0.07 * z + 0.29 * (b.rand() - 0.5)
+        if (seam === 0 && z > 0 && y > -2) shade *= 1.8
+        if (seam === 1 && z > 1) shade *= 0.58
+        const stone = tint(b.rand() > 0.87 ? 0x958a91 : 0x868398, shade)
+        for (let axis = 0; axis < 3; axis++)
+          for (const side of [-1, 1]) {
+            const n = [x, y, z]
+            n[axis] += side
+            if (inside(...n)) continue
+            const light = axis === 1 ? (side === 1 ? 1.22 : 0.72) : axis === 2 ? 1.01 : 0.87
+            const base = b.positions.length / 3
+            for (const [u, v] of [
+              [-0.5, -0.5],
+              [0.5, -0.5],
+              [0.5, 0.5],
+              [-0.5, 0.5],
+            ]) {
+              const vertex = [x, y, z]
+              vertex[axis] += 0.5 * side
+              vertex[(axis + 1) % 3] += u * side
+              vertex[(axis + 2) % 3] += v
+              b.positions.push(vertex[0] * size, vertex[1] * size + 0.12, vertex[2] * size - 0.014)
+              b.colors.push(stone.r * light, stone.g * light, stone.b * light)
+            }
+            b.indices.push(base, base + 1, base + 2, base, base + 2, base + 3)
+          }
+      }
+  return b.geometry()
+}
+
 // All weapons have their grip at the origin and point up.
 function forge(kind, compact) {
   const b = new Sculpt()
@@ -39,30 +91,8 @@ function forge(kind, compact) {
     }
     return b.geometry()
   }
-  if (kind === 'rock') {
-    b.shape(
-      0x64606b,
-      [
-        [-0.054, 0.101, 0.116, 0.018],
-        [0.045, 0.191, 0.18],
-        [0.174, 0.199, 0.177, -0.03],
-        [0.247, 0.141, 0.136, -0.026, 0.016],
-        [0.297, 0.101, 0.075, -0.028, 0.041],
-      ],
-      8,
-      null,
-      0.339
-    )
-      .oval(0x7c7780, -0.067, 0.171, 0.049, 0.107, 0.1, 0.112, 0, -0.272, 0.146)
-      .shard(0xb7aa99, [-0.067, 0.116, 0.156], [-0.088, 0.25, 0.112], 0.014, 0.009)
-      .shard(0xb7aa99, [-0.146, 0.106, 0.112], [-0.055, 0.13, 0.159], 0.012, 0.008)
-      .shard(0x46404c, [-0.109, 0.136, 0.152], [-0.087, 0.221, 0.134], 0.009, 0.007)
-    for (let i = 0; i < 12; i++) {
-      const x = b.rand() * 0.176 - 0.098,
-        y = 0.015 + b.rand() * 0.133
-      b.oval(tint(0xa39d96, 0.346 + b.rand()), x, y, 0.163 - x * x * 1.618, 0.009, 0.006, 0.007, 0, 0, 0, 4)
-    }
-  } else if (kind === 'sword') return sword('ironSword')
+  if (kind === 'rock') return stone(b)
+  if (kind === 'sword') return sword('ironSword')
   else {
     const spear = kind === 'spear'
     b.box(wood, 0, 0.175, 0, 0.083, spear ? 1.911 : 0.939, 0.078, 0.31).box(
