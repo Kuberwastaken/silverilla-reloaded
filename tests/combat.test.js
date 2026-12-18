@@ -411,3 +411,92 @@ test('a nearby spectator takes no spillover from a drum attack and can opt in by
   battle.hit(boss, 10, 'player')
   assert.equal(boss.engaged, true)
 })
+
+test('a bay with dry endpoints blocks charges; the boss can vault it and finish a fatal leap on land', async () => {
+  const { createFooting } = await import('../src/combatEncounter.js')
+  const water = (x, z) => Math.abs(x) < 3 || Math.hypot(x, z) > 78
+  const world = {
+    spawn: { x: 18, z: 0 },
+    bossSpawn: { x: -18, z: 0 },
+    trees: [],
+    height: (x, z) => (water(x, z) ? -2 : 1),
+    biome: (x, z) => (water(x, z) ? 'water' : 'meadow'),
+  }
+  const footing = createFooting(world)
+  assert.equal(footing.path(world.spawn, world.bossSpawn, 3.8), false)
+  assert.equal(footing.path(world.spawn, { x: 10, z: 20 }, 3.8), true)
+  const player = { ...world.spawn, y: 1, hp: 100, yaw: Math.PI / 2, speed: 0 }
+  const battle = createBattle(world, player, 37, { kill() {}, damage() {}, fx() {} })
+  const b = battle.boss
+  for (const h of battle.humans) h.hp = 0
+  b.engaged = true
+  let killed = false
+  for (let i = 0; i < 720; i++) {
+    battle.update(1 / 60)
+    if (!water(b.x, b.z)) continue
+    assert.ok(b.y > 1, 'water may only be crossed in the air')
+    if (!killed) {
+      assert.equal(b.telegraph.type, 'jump')
+      assert.equal(water(b.telegraph.x, b.telegraph.z), false)
+      battle.hit(b, b.hp, 'player')
+      killed = true
+    }
+  }
+  assert.ok(killed && b.x >= 3)
+  assert.equal(b.y, 1)
+})
+
+test('waterlogged dens and would-be landings inside inland lakes resolve to firm ground', () => {
+  for (const seed of [8, 103]) {
+    const wet = (x, z) => Math.hypot(x + 29, z) < 21 || Math.hypot(x - 25, z) < 11 || Math.hypot(x, z) > 83
+    const world = {
+      spawn: { x: 10, z: 42 },
+      bossSpawn: { x: -29, z: 0 },
+      trees: [],
+      height: (x, z) => (wet(x, z) ? -0.7 : 1),
+      biome: (x, z) => (wet(x, z) ? 'water' : 'meadow'),
+    }
+    const player = { x: 25, z: 0, y: 0, hp: 100 }
+    const battle = createBattle(world, player, seed, { kill() {}, damage() {}, fx() {} })
+    const b = battle.boss
+    assert.ok(!wet(b.x, b.z), 'resolve the wet den before the first tick')
+    battle.hit(b, 1, 'player')
+    for (let i = 0; i < 2700; i++) {
+      battle.update(1 / 60)
+      if (b.telegraph?.type === 'jump') assert.ok(!wet(b.telegraph.x, b.telegraph.z))
+      if (wet(b.x, b.z)) {
+        assert.equal(b.action, 'jump')
+        assert.ok(b.telegraph && b.phase > 0.18 && b.y > 0.18)
+      }
+    }
+  }
+})
+
+test('outward-facing beach spawns see a dry landing before the first minute', async () => {
+  const { Group } = await import('three')
+  const { buildLand } = await import('../src/worldLand.js')
+  for (const seed of [7, 89, 14600, 439175]) {
+    const group = new Group()
+    const world = { ...buildLand(group, seed), trees: [], items: [] }
+    const { x, z } = world.spawn
+    const player = { x, z, y: world.height(x, z), hp: 100, speed: 0, yaw: Math.atan2(-x, -z) }
+    const battle = createBattle(world, player, seed, { kill() {}, damage() {}, fx() {} })
+    const b = battle.boss
+    for (let i = 0; i < 3600; i++) {
+      battle.update(1 / 60)
+      if (b.telegraph?.shoreReveal) {
+        // Same turn as the game's gentle shoreline camera assist.
+        const dir = Math.atan2(x - b.telegraph.x, z - b.telegraph.z)
+        player.yaw +=
+          Math.atan2(Math.sin(dir - player.yaw), Math.cos(dir - player.yaw)) * (1 - Math.exp(-3.5 / 60))
+      }
+      if (b.telegraph?.type === 'jump') assert.ok(world.height(b.telegraph.x, b.telegraph.z) > 0.18)
+      if (world.height(b.x, b.z) <= 0) assert.ok(b.telegraph?.type === 'jump' && b.y > 0.18)
+    }
+    assert.ok(b.sightTime > 0 && b.sightTime < 60, 'missed encounter on seed ' + seed)
+    group.traverse((o) => {
+      o.geometry?.dispose()
+      if (o.material) for (const m of [o.material].flat()) m.dispose()
+    })
+  }
+})
