@@ -133,6 +133,8 @@ export function createCombat(scene,world,player,seed,events) {
   for(const a of actors) root.add(a.mesh)
   const spears=[]
   const v=new T.Vector3()
+  const grip=boss.mesh.getObjectByName('throwGrip')
+  const release=new T.Vector3()
   const boulder=new T.Mesh(new T.DodecahedronGeometry(1.18,0),
     new T.MeshLambertMaterial({color:0x736466,flatShading:true}))
   boulder.scale.y=.87
@@ -157,8 +159,13 @@ export function createCombat(scene,world,player,seed,events) {
     boulder.visible=w?.type==='boulder'
     if(boulder.visible) {
       const p=Math.max(0,(1-w.left/w.duration-.32)/.68)
-      boulder.position.set(w.fromX+(w.x-w.fromX)*p,
-        w.fromY+5+(w.y-w.fromY-5)*p+44*p*(1-p),w.fromZ+(w.z-w.fromZ)*p)
+      if(!w.released) {
+        if(grip) grip.localToWorld(release.set(-.3,-.55,.74))
+        else release.set(w.fromX,w.fromY+5,w.fromZ)
+        w.released=p>0
+      }
+      boulder.position.copy(release).lerp(v.set(w.x,w.y,w.z),p)
+      boulder.position.y+=44*p*(1-p)
       boulder.rotation.set(t*7,t*3,0)
     }
   }
@@ -168,14 +175,15 @@ export function createCombat(scene,world,player,seed,events) {
   function update(dt,t=time+dt) {
     time=t
     simulate(dt)
+    const eye=events.demo ? events.view || boss : player
     for(const a of actors) {
       const mesh=a.mesh
-      const far=(player.x-a.x)**2+(player.z-a.z)**2
+      const far=(eye.x-a.x)**2+(eye.z-a.z)**2
       mesh.visible=a===boss || (a.death<3 && (events.demo || far<85*85))
       if(!mesh.visible) continue
       mesh.position.set(a.x,a.y,a.z)
       mesh.rotation.y=a.yaw
-      const distance=Math.sqrt(far)
+      const distance=Math.sqrt(far+(eye.y-a.y)**2)
       const shadow=a===boss || distance<32
       if(a.shadow!==shadow) {
         a.shadow=shadow
