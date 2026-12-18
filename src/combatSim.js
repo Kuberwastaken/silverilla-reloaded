@@ -7,10 +7,10 @@ const turn = (a,b,t) => a + Math.atan2(Math.sin(b-a),Math.cos(b-a))*Math.min(1,t
 const PLAYER = 'player'
 
 const traits = {
-  bruiser: { weapon:'axe', range:3.4, evasion:.18, damage:4, speed:4.6 },
-  duelist: { weapon:'sword', range:3.8, evasion:.58, damage:3, speed:5.5 },
+  bruiser: { weapon:'axe', range:4.6, evasion:.18, damage:4, speed:4.6 },
+  duelist: { weapon:'sword', range:4.9, evasion:.58, damage:3, speed:5.5 },
   hunter: { weapon:'spear', range:14, evasion:.58, damage:5, speed:4.1 },
-  rookie: { weapon:'rock', range:3.1, evasion:.39, damage:2, speed:4.3 },
+  rookie: { weapon:'rock', range:4.4, evasion:.39, damage:2, speed:4.3 },
   skittish: { weapon:'spear', range:19, evasion:.95, damage:4, speed:4.8 },
 }
 
@@ -75,7 +75,7 @@ export function createBattle(world, player, seed, events) {
       const angle = rand()*TAU, r=k===0&&!min ? 0 : roll(min,radius)
       a.x = x + Math.cos(angle)*r
       a.z = z + Math.sin(angle)*r
-      avoidTrees(a,a.kind==='gorilla'?2.3:.6)
+      avoidTrees(a,a.kind==='gorilla'?3.2:.6)
       if(ground(a)>.2 && biome(a.x,a.z)!=='lava' && dist(a,spawn)>3) return
     }
   }
@@ -84,7 +84,7 @@ export function createBattle(world, player, seed, events) {
   boss.action = 'roar'
   boss.cooldown = 2.3
   boss.target = null
-  let lastAttack = '', quiet = .18, elapsed = 0
+  let lastAttack = '', quiet = .18, elapsed = 0, nextDrum = 9
 
   const personalities = ['bruiser','duelist','hunter','bruiser','rookie','rookie','skittish','rookie']
   for(let i=0;i<99;i++) {
@@ -121,7 +121,7 @@ export function createBattle(world, player, seed, events) {
   function hit(a,damage,source) {
     if(a.hp<=0 || a===player || !(damage>0)) return false
     a.hp=Math.max(0,a.hp-damage)
-    if(source===PLAYER) events.fx('hit',a.x,a.y+(a===boss?2.2:1),a.z)
+    if(source===PLAYER) events.fx('hit',a.x,a.y+(a===boss?3.4:1),a.z)
     if(!a.hp) {
       a.action='dead'
       a.phase=0
@@ -170,7 +170,9 @@ export function createBattle(world, player, seed, events) {
         // A well-timed jump clears the outer shockwave, never its impact crater.
         if(d>4 && (a.y-floor(a.x,a.z)>.65 || Math.abs(a.y-w.y)>4)) continue
         const angle=face(w,a)
-        strike(a, d<4 ? w.damage+12:w.damage,w.cause,Math.sin(angle),Math.cos(angle),11,7)
+        const pulse=w.cause==='Thunder drums'
+        strike(a, d<4 && !pulse ? w.damage+12:w.damage,w.cause,
+          Math.sin(angle),Math.cos(angle),pulse?5:11,pulse?2:7)
       }
       if(w.r>w.radius) waves.splice(i,1)
     }
@@ -213,7 +215,7 @@ export function createBattle(world, player, seed, events) {
       p.z+=p.vz*dt
       p.y+=p.vy*dt
       let done=p.age>(mine?.8:1.6) || p.y<floor(p.x,p.z)
-      if(collides(p,boss,2.45,5.2)) {
+      if(collides(p,boss,3.8,boss.action==='drum'?10.5:8.1)) {
         hit(boss,p.damage,mine?PLAYER:'Spear')
         done=true
       } else if(!events.demo && !mine && collides(p,player,.54,1.95)) {
@@ -262,6 +264,7 @@ export function createBattle(world, player, seed, events) {
     const r=rand()
     let type
     if(boat) type=d>36?'boulder':d>6?'jump':'slam'
+    else if(elapsed>=nextDrum) type='drum'
     else if(d>29) type=lastAttack==='boulder'?'jump':'boulder'
     else if(d>12) type=r<.2?'charge':r<.38?'boulder':'jump'
     else if(d>5.5) type=r<.48?'charge':r<.72?'jump':'slam'
@@ -277,26 +280,31 @@ export function createBattle(world, player, seed, events) {
       x+=clamp(player.vx||0,-10,10)*lead
       z+=clamp(player.vz||0,-10,10)*lead
     }
-    const scale=type==='charge'?Math.min(2.6,reach/Math.max(.1,dist(boss,{x,z}))):Math.min(1,reach/Math.max(.1,dist(boss,{x,z})))
+    const scale=Math.min(type==='charge'?2.6:1,reach/Math.max(.1,dist(boss,{x,z})))
     x=boss.x+(x-boss.x)*scale
     z=boss.z+(z-boss.z)*scale
-    if(type==='jump') {
-      warn(boss,type,x,z,9,1.46)
+    if(type==='drum') {
+      warn(boss,type,boss.x,boss.z,16,2.4).beats=0
+      boss.action='drum'
+      nextDrum=elapsed+22
+      fx('roar',boss)
+    } else if(type==='jump') {
+      warn(boss,type,x,z,10,1.46)
       boss.action='jump'
       fx('jump',boss)
     } else if(type==='slam') {
-      warn(boss,type,boss.x,boss.z,11,1.06)
+      warn(boss,type,boss.x,boss.z,12,1.06)
       boss.action='slam'
       fx('roar',boss)
     } else if(type==='swipe') {
-      warn(boss,type,boss.x,boss.z,6.6,.54).yaw=boss.yaw
+      warn(boss,type,boss.x,boss.z,7.9,.61).yaw=boss.yaw
       boss.action='attack'
     } else if(type==='boulder') {
       warn(boss,type,x,z,4.9,1.85)
       boss.action='throw'
       fx('roar',boss)
     } else {
-      warn(boss,type,x,z,3.7,1.38).seen=new Set()
+      warn(boss,type,x,z,4.3,1.38).seen=new Set()
       boss.action='roar'
       fx('charge',boss)
     }
@@ -306,7 +314,13 @@ export function createBattle(world, player, seed, events) {
     w.left-=dt
     const p=1-Math.max(w.left,0)/w.duration
     boss.phase=p
-    if(w.type==='jump') {
+    if(w.type==='drum') {
+      if(w.beats<3 && p>=.29+w.beats*.22) {
+        w.beats++
+        fx('slam',boss)
+        wave(boss,w.radius,12,'Thunder drums')
+      }
+    } else if(w.type==='jump') {
       const t=clamp((p-.12)/.88)
       boss.x=w.fromX+(w.x-w.fromX)*t
       boss.z=w.fromZ+(w.z-w.fromZ)*t
@@ -381,14 +395,14 @@ export function createBattle(world, player, seed, events) {
     boss.yaw=turn(boss.yaw,face(boss,target),dt*12)
     boss.speed=0
     boss.action='idle'
-    if(dist(boss,target)>4.4) {
+    if(dist(boss,target)>5.3) {
       boss.action='run'
       boss.speed=1
       boss.vx=Math.sin(boss.yaw)*7.5
       boss.vz=Math.cos(boss.yaw)*7.5
       boss.x+=boss.vx*dt
       boss.z+=boss.vz*dt
-      avoidTrees(boss,.95)
+      avoidTrees(boss,1.8)
       ground(boss)
     }
     if(boss.cooldown<=0) beginAttack(target)
@@ -524,7 +538,7 @@ export function createBattle(world, player, seed, events) {
       h.phase=1-h.attacking/.68
       if(h.attacking>.34 && h.attacking-dt<=.34) {
         if(ranged) fromHunter(h)
-        else if(d<5 && Math.abs(h.y-boss.y)<3) hit(boss,h.spec.damage,'Contestant')
+        else if(d<6.25 && Math.abs(h.y-boss.y)<3) hit(boss,h.spec.damage,'Contestant')
       }
       h.attacking=Math.max(0,h.attacking-dt)
       return

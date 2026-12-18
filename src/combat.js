@@ -93,7 +93,7 @@ function createDecals(root,world) {
     }
     const gorilla=b.boss
     if(gorilla.hp>0) {
-      arc(gorilla,2.35,2.35,black,.28,18,.09)
+      arc(gorilla,3.45,3.45,black,.28,18,.09)
       warning(gorilla,t)
     }
     for(const s of b.sharks) warning(s,t)
@@ -135,7 +135,7 @@ export function createCombat(scene,world,player,seed,events) {
   const v=new T.Vector3()
   const grip=boss.mesh.getObjectByName('throwGrip')
   const release=new T.Vector3()
-  const boulder=new T.Mesh(new T.DodecahedronGeometry(1.18,0),
+  const boulder=new T.Mesh(new T.DodecahedronGeometry(1.67,0),
     new T.MeshLambertMaterial({color:0x736466,flatShading:true}))
   boulder.scale.y=.87
   root.add(boulder)
