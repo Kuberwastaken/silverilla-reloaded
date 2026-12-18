@@ -17,6 +17,7 @@ export function gait(offset = 0) {
   const state = { dt: 0, step: cycle, turn: 0, run: 0, x: 0, z: 1, damage: 0, hitSide: 1, travel: 0 }
   state.advance = (t, actor, speed, stride, pace) => {
     const dt = (state.dt = lastTime === undefined || t < lastTime || t - lastTime > 0.2 ? 0 : t - lastTime)
+    lastTime = t
     let dx = 0,
       dz = speed * pace * dt
     const damping = dt ? 1 - Math.exp(-dt * 14) : 1
