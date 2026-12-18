@@ -264,7 +264,11 @@ export function createHud(p) {
     set('bossHp', Math.ceil(100 * ratio) + '%')
     set('alive', alive)
     set('mission', objective)
-    set('time', clock(Math.max(0, Math.ceil(left))))
+    const timer=clock(Math.max(0,Math.ceil(left)))
+    set('clock',timer)
+    show($('nukeLabel'),nuked)
+    if(nuked&&t<until)$('impactTime').lastElementChild.textContent=timer
+    $('time').classList.toggle('critical',nuked&&left<=10)
     $('time').classList.toggle('danger', nuked)
     set('alert', alert)
     set('sunTime', (daylight > 0.42 ? '☀ ' : '☾ ') + dayTime(phase))

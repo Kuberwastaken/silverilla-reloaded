@@ -277,3 +277,46 @@ body:is([data-mode='paused'], [data-mode='craft']) #unlock {
     gap: 6px;
   }
 }
+#unlock.recipe,#unlock.tip {
+  color:#fff4ce;
+  border-color:#180f13;
+  background:repeating-linear-gradient(0deg,#48281dee 0 47%,#351c14ee 47% 50%,#583225ed 50% 100%);
+  box-shadow:inset 0 3px #eabb72,inset 3px 0 #bb8657,inset -3px 0 #8d5a31,inset 0 -3px #79422f;
+}
+#unlock.recipe .badge,#unlock.tip .badge{
+  width:2.15em;height:2.15em;flex:none;
+  background:#180f1c89;box-shadow:inset 0 2px #160e17,0 2px #ffd9935e;
+  padding:.12em;
+}
+#unlock.recipe .toastText,#unlock.tip .toastText{font-size:.82em;max-width:13.5em;line-height:1.08}
+#unlock.recipe strong{color:#bdff91}
+#unlock.tip strong{color:#a7e8ff}
+#unlock.recipe svg{animation:revealItem .23s ease-out}
+@keyframes revealItem{from{transform:scale(.63) rotate(-10deg)}}
+#time.danger{color:#ffedb2;letter-spacing:.02em}
+#time.danger:before{display:none}
+#nukeLabel{font-size:.74em;color:#fff}
+#clock{min-width:1.4em}
+#time.critical{animation:criticalTick .55s ease-in-out infinite alternate}
+@keyframes criticalTick{to{background:#e13b22;box-shadow:0 0 22px #ff362d96}}
+#hud #radio{
+ width:min(780px,68vw);max-width:none;
+ bottom:calc(var(--safeB) + var(--slot) + 2.1em);
+ padding:.45em .9em .45em 0;font-size:clamp(24px,2.35vw,36px);
+ border:2px solid #ffba6a;
+ box-shadow:0 0 0 4px #170f20,0 4px 18px #300c13a1,inset 0 0 25px #ff452a4d;
+ background:linear-gradient(120deg,#290f1ce8,#611923e8);
+ animation:broadcast .34s ease-out
+}
+#radio img{width:5.4em;height:5.4em}
+#impactTime{display:flex;gap:.4em;align-items:center;color:#ffd79e;margin-top:.17em}
+#impactTime strong{color:#fff047;font-size:1.55em}
+@keyframes broadcast{from{translate:0 1.5em;opacity:0}}
+@media(max-height:550px),(max-width:900px){
+ #hud #radio{font-size:clamp(15px,2.2vw,22px);width:50vw;bottom:calc(var(--safeB) + var(--slot) + 1.28em)}
+ #radio img{width:3em;height:3em}
+ #time.danger{flex-direction:column;line-height:.86;gap:1px}
+ #nukeLabel{font-size:.62em}
+ #impactTime strong{font-size:1.25em}
+ #unlock.recipe,#unlock.tip{font-size:clamp(14px,1.96vw,18px);max-width:38vw}
+}

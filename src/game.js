@@ -1,3 +1,4 @@
+import {discovery} from './discovery.js'
 import { runner } from './traversal.js'
 import * as T from 'three'
 import {
@@ -26,6 +27,9 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   const p = makePlayer()
   const { notice, award } = ui
   const hud = createHud(p)
+  const discover=discovery()
+  const scan=()=>ui.unlocks.recipes(discover(p),p)
+  let cliffTip=false
   const loot = randomStream(seed ^ 0xc088e5)
   const start = startPhase()
   let t = 0,
@@ -142,6 +146,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       if (!p.trees) award('eco')
     }
     if (cause === 'Gorilla defeated') award('king')
+    ui.unlocks.clearHints()
     hud.finish(cause)
   }
   function equip(weapon) {
@@ -152,6 +157,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     attack = null
   }
   function make(kind) {
+    scan()
     if (!craft(p, kind)) return false
     attack = null
     hands.userData.equip(p.weapon)
@@ -444,7 +450,8 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (boss.sighted && !boss.engaged && t - boss.sightTime < 6 && !p.boat)
       objective = 'Keep back or attack to engage'
     else if (p.exhausted) objective = 'Catch your breath'
-    else if (p.climbing === 'ready') objective = 'Look up and move to climb'
+    else if(p.climbing==='cliff')objective='Too steep • Find another route'
+    else if(p.climbing==='ready')objective='Look up and hold jump to climb'
     else if (p.climbing) objective = 'Climbing'
     else if (p.boat) objective = 'Dodge & sail • ' + Math.ceil(escapeRadius - radius) + ' m'
     else if (sea && canLaunch()) objective = 'Clear water • Launch now'
@@ -500,6 +507,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     swimming = movement.wet
     yaw = p.yaw
     collect()
+    scan()
     if (input.swing) swing()
     if (attack) {
       const current = attack
@@ -537,7 +545,8 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       nuked = true
       deadline = min(deadline, t + 60)
       audio.fx('alarm')
-      hud.radio('WE CAN’T PUT THIS IN THE VIDEO! WE’RE LEAVING! ALSO… WE LAUNCHED A NUKE. GOOD LUCK!', 7)
+      ui.unlocks.clearHints()
+      hud.radio('THIS IS WAY TOO VIOLENT FOR THE VIDEO! WE’RE OUT. OH… WE LAUNCHED A NUKE. GOOD LUCK!', 7)
     }
     if (alive <= 20 && p.hp > 0) award('last')
     const left = deadline - t
@@ -549,9 +558,14 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (p.hp <= 30 && Math.floor(t) > Math.floor(t - dt)) audio.fx('heart')
     daylight = engine.environment(dt, t, phase, p.lit)
     if (daylight < 0.3 && p.lit) award('night')
-    if (daylight < 0.3 && !nightTip && !has('torch')) {
-      nightTip = true
-      notice('After dark • Light a torch to see farther')
+    if(daylight>.53)nightTip=false
+    if(daylight<.3&&!nightTip&&!p.lit&&!p.boat){
+      nightTip=true
+      ui.unlocks.tip('torch',"It's dark • Visibility is low",has('torch')?'Light your torch to see farther.':'Craft a torch with 1 wood to see farther.',()=>daylight<.4&&!p.lit&&!p.boat)
+    }
+    if(!cliffTip&&p.climbing==='cliff'){
+      cliffTip=true
+      ui.unlocks.tip('pickaxe','Sheer rock face','Find a gentler slope. Look up and hold jump to climb.')
     }
     if (left <= 7) engine.finale(camera, p, left)
     objectives()

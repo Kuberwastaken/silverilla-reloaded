@@ -122,6 +122,7 @@ function button(id, title, main = false) {
 function showMenu(newSeed) {
   if (newSeed !== undefined) seed = newSeed
   $('#seed').textContent = seed
+  unlocks.reset()
   engine.preview(seed, !!game)
   game = null
   setMode('menu')
@@ -205,7 +206,8 @@ function drop() {
   input.lock()
   audio.track('')
   if (touch() && document.fullscreenElement) screen.orientation?.lock?.('landscape').catch(() => {})
-  game = runGame(engine, seed, settings, audio, { notice, award, touch, over }, !!game)
+  unlocks.reset()
+  game = runGame(engine, seed, settings, audio, { notice, award, touch, over,unlocks }, !!game)
   setMode('play')
   canvas.focus()
   last = performance.now()
