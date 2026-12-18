@@ -361,37 +361,47 @@ function fittings(parts) {
 }
 
 // The animated helm turns around its own axle, at the rider's hand height.
-function helm(deck,material) {
-  const wheel=new Sculpt()
-  const hub=group(deck,0,2.201,-1.237)
-  const p=(a,r,z=0)=>[r*cos(a),r*sin(a),z]
-  for(let i=0;i<16;i++){
-    const a=i*PI/8,b=a+PI/8
-    beam(wheel,oak,p(a,.36),p(b,.36),.051,6)
-    beam(wheel,gold,p(a,.329,-.023),p(b,.329,-.023),.021,5)
-    if(i%2===0){
-      beam(wheel,brass,p(a,0),p(a,.47),.031,6)
-      wheel.oval(0xffd778,...p(a,.481),.054,.054,.054,0,0,0,5)
+function helm(deck, material) {
+  const wheel = new Sculpt()
+  const hub = group(deck, 0, 2.201, -1.237)
+  const p = (a, r, z = 0) => [r * cos(a), r * sin(a), z]
+  for (let i = 0; i < 16; i++) {
+    const a = (i * PI) / 8,
+      b = a + PI / 8
+    beam(wheel, oak, p(a, 0.36), p(b, 0.36), 0.051, 6)
+    beam(wheel, gold, p(a, 0.329, -0.023), p(b, 0.329, -0.023), 0.021, 5)
+    if (i % 2 === 0) {
+      beam(wheel, brass, p(a, 0), p(a, 0.47), 0.031, 6)
+      wheel.oval(0xffd778, ...p(a, 0.481), 0.054, 0.054, 0.054, 0, 0, 0, 5)
     }
   }
-  wheel.oval(brass,0,0,-.071,.126,.126,.045,0,0,0,7)
-  wheel.oval(gold,0,0,-.115,.052,.052,.016,0,0,0,6)
-  combine(wheel,hub,material)
-  hub.name='Brass helm'
+  wheel.oval(brass, 0, 0, -0.071, 0.126, 0.126, 0.045, 0, 0, 0, 7)
+  wheel.oval(gold, 0, 0, -0.115, 0.052, 0.052, 0.016, 0, 0, 0, 6)
+  combine(wheel, hub, material)
+  hub.name = 'Brass helm'
   return hub
 }
 
-function cabin(deck){
-  const lights=new Sculpt()
-  for(let i=-1;i<=1;i++){
-    const x=.591*i
-    for(const side of [-1,1]){
-      for(const row of [-1,1])lights.box(row>0?0xffeb99:0xff9d39,x+side*.102,.99+row*.104,-4.166,.144,.145,.018)
+function cabin(deck) {
+  const lights = new Sculpt()
+  for (let i = -1; i <= 1; i++) {
+    const x = 0.591 * i
+    for (const side of [-1, 1]) {
+      for (const row of [-1, 1])
+        lights.box(
+          row > 0 ? 0xffeb99 : 0xff9d39,
+          x + side * 0.102,
+          0.99 + row * 0.104,
+          -4.166,
+          0.144,
+          0.145,
+          0.018
+        )
     }
   }
-  for(const side of [-1,1])lights.box(0xffea95,side*.921,2.301,-4.056,.14,.16,.027)
-  const windows=combine(lights,deck,new T.MeshBasicMaterial({vertexColors:true}))
-  windows.castShadow=false
+  for (const side of [-1, 1]) lights.box(0xffea95, side * 0.921, 2.301, -4.056, 0.14, 0.16, 0.027)
+  const windows = combine(lights, deck, new T.MeshBasicMaterial({ vertexColors: true }))
+  windows.castShadow = false
   return windows
 }
 
@@ -594,7 +604,12 @@ export function createShip() {
     sails = group(deck)
   ship.name = 'The Hundredth Man'
   const material = plankMaterial()
-  const canvas = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, transparent:true,forceSinglePass:true })
+  const canvas = new T.MeshLambertMaterial({
+    vertexColors: true,
+    side: T.DoubleSide,
+    transparent: true,
+    forceSinglePass: true,
+  })
   const base = new Sculpt(),
     patch = new Sculpt(),
     trim = new Sculpt(),
@@ -622,22 +637,22 @@ export function createShip() {
   for (const s of [-1, 1]) spar.box(brass, 1.951 * s, 0, 0, 0.113, 0.155, 0.168, 0.24)
   const yard = combine(spar, sails, material)
   const foam = wake(ship)
-  const wheel=helm(deck,material)
-  const lamps=cabin(deck)
+  const wheel = helm(deck, material)
+  const lamps = cabin(deck)
   let repaired = 1,
     reef = 0
   function repair(progress) {
     repaired = T.MathUtils.clamp(progress, 0, 1)
     boards.visible = repaired >= 0.25
     broken.visible = !boards.visible
-    rails.visible = wheel.visible=lamps.visible= repaired >= 0.5
+    rails.visible = wheel.visible = lamps.visible = repaired >= 0.5
     debris.visible = !rails.visible
     material.color.setRGB(0.48 + 0.52 * repaired, 0.55 + 0.45 * repaired, 0.62 + 0.38 * repaired)
     mast.visible = repaired >= 0.75
     fallen.visible = !mast.visible
     sails.visible = repaired >= 1
   }
-  function animate(t, velocity = 0, steer=0, boost=0) {
+  function animate(t, velocity = 0, steer = 0, boost = 0) {
     const speed = T.MathUtils.clamp(velocity, 0, 1)
     deck.rotation.set(
       0.026 * cos(t * 1.679) - 0.031 * speed,
@@ -653,15 +668,15 @@ export function createShip() {
       flag(t, speed, reef)
     }
     if (fallen.visible) rag(t, 0, 0)
-    if (wheel.visible) wheel.rotation.z=steer*1.43+speed*.048*sin(t*4)
-    deck.rotation.z-=.14*steer
-    deck.rotation.x-=.071*boost
+    if (wheel.visible) wheel.rotation.z = steer * 1.43 + speed * 0.048 * sin(t * 4)
+    deck.rotation.z -= 0.14 * steer
+    deck.rotation.x -= 0.071 * boost
     foam(t, speed)
   }
   function reefSails(amount) {
     reef = T.MathUtils.clamp(amount, 0, 1)
   }
-  ship.userData = { deck, sails,canvas, animate, repair, reef: reefSails }
+  ship.userData = { deck, sails, canvas, animate, repair, reef: reefSails }
   repair(1)
   animate(0)
   return ship

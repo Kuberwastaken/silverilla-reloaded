@@ -4,7 +4,8 @@ import { Sculpt } from './models-mesh.js'
 import { chart, completeness, sailing } from './voyage.js'
 import { chaseCamera } from './seaCamera.js'
 import { seaWake } from './seaWake.js'
-const { sin, cos, PI, min, max } = Math
+import { racingLine } from './seaMarkers.js'
+const { sin, PI } = Math
 
 function finishLine() {
   const post = new Sculpt()
@@ -22,45 +23,15 @@ function finishLine() {
       post.box((i + j) % 2 ? 0xffe48c : 0x231c2e, x, y, 0, 1.02, 1.02, 0.12)
     }
   const gate = new T.Group()
-  post.build(gate)
+  gate.add(new T.Mesh(post.geometry(), new T.MeshBasicMaterial({ vertexColors: true })))
   return gate
 }
-function marker() {
-  const b = new Sculpt()
-  for (const s of [-1, 1]) {
-    const x = s * 4.5
-    b.oval(0x34243b, x, 0.08, 0, 0.74, 0.33, 0.74)
-      .oval(0xffb838, x, 0.28, 0, 0.54, 0.64, 0.54)
-      .box(0x492333, x, 1.51, 0, 0.14, 3.14, 0.14)
-      .box(0xfffcaa, x, 3.1, 0, 0.27, 0.28, 0.27)
-      .box(0x17c78a, x + 0.62 * s, 2.5, 0, 1.31, 0.97, 0.12)
-      .box(0xfdffdb, x + 0.62 * s, 2.5, -0.08, 0.184, 0.7, 0.04)
-      .box(0xfdffdb, x + 0.62 * s, 2.5, -0.08, 0.696, 0.185, 0.04)
-  }
-  const root = new T.Group()
-  const flags = b.build(root)
-  flags.castShadow = false
-  const line = new T.Mesh(new T.BoxGeometry(8.7, 0.035, 0.36), new T.MeshBasicMaterial({ color: 0x46ffd5 }))
-  line.position.y = 0.09
-  root.add(line)
-  return root
-}
-export function fleet(scene, camera, hero, settings={}) {
+export function fleet(scene, camera, hero, settings = {}) {
   const ship = createShip(),
     course = new T.Group()
   const finish = finishLine()
   course.add(finish)
-  const flags = []
-  const markerRoot = marker()
-  for (let j = 0; j < 6; j++) {
-    flags[j] = markerRoot.clone()
-    course.add(flags[j])
-  }
-  const routeEdges = new T.InstancedMesh(new T.OctahedronGeometry(0.6), new T.MeshBasicMaterial(), 56)
-  const matrix = new T.Matrix4(),
-    tint = new T.Color()
-  routeEdges.frustumCulled = false
-  course.add(routeEdges)
+  const line = racingLine(course)
   const column = new T.Mesh(
     new T.CylinderGeometry(0.32, 1.4, 46, 8, 1, true),
     new T.MeshBasicMaterial({
@@ -74,14 +45,15 @@ export function fleet(scene, camera, hero, settings={}) {
   )
   const gem = new T.Mesh(new T.OctahedronGeometry(0.96), new T.MeshBasicMaterial({ color: 0xffdf58 }))
   scene.add(ship, course, column, gem)
-  const chase=chaseCamera(camera,settings)
-  const wake=seaWake(course)
+  const chase = chaseCamera(camera, settings)
+  const wake = seaWake(course)
   let courseRun
   function clear() {
     ship.visible = course.visible = column.visible = gem.visible = false
     if (hero.body.parent !== scene) scene.add(hero.body)
     hero.body.visible = false
     hero.body.scale.setScalar(1)
+    hero.body.rotation.set(0, 0, 0)
     courseRun = null
     wake.clear()
     chase.reset()
@@ -94,7 +66,7 @@ export function fleet(scene, camera, hero, settings={}) {
     ship.rotation.set(0, w.yaw, 0)
     ship.userData.repair(0)
     ship.userData.reef(0)
-    ship.userData.canvas.opacity=1
+    ship.userData.canvas.opacity = 1
     column.position.set(w.x, 24, w.z)
     gem.position.set(w.x, 5, w.z)
     const route = chart(w, seed)
@@ -102,25 +74,7 @@ export function fleet(scene, camera, hero, settings={}) {
     const end = route.sample(route.length)
     finish.position.set(end.x, 0, end.z)
     finish.rotation.y = end.a
-    route.gates.forEach((g, i) => {
-      const post = flags[i]
-      post.position.set(g.x, 0, g.z)
-      post.rotation.y = g.a
-    })
-    let n = 0
-    for (let s = 0; s <= 260; s += 10) {
-      for (const sign of [-1, 1]) {
-        const pt = route.sample(
-          s,
-          sign * (4 + 8 * T.MathUtils.smoothstep(s, route.coast - 4, route.coast + 18))
-        )
-        matrix.makeScale(1, 1.8, 1).setPosition(pt.x, 0.11, pt.z)
-        routeEdges.setMatrixAt(n, matrix)
-        routeEdges.setColorAt(n++, tint.set(s === 260 ? 0x85ff72 : 0xffbd3a))
-      }
-    }
-    routeEdges.count = n
-    routeEdges.instanceMatrix.needsUpdate = routeEdges.instanceColor.needsUpdate = true
+    line.setup(route)
   }
   function launch() {
     courseRun.launch()
@@ -133,7 +87,7 @@ export function fleet(scene, camera, hero, settings={}) {
     hero.body.scale.setScalar(0.95)
     hero.body.visible = true
   }
-  function update(p,t,battle) {
+  function update(p, t, battle) {
     if (!p.boat) {
       const progress = completeness(p)
       ship.userData.repair(progress)
@@ -146,21 +100,18 @@ export function fleet(scene, camera, hero, settings={}) {
       return
     }
     const v = p.voyage
-    const view=chase.update(p,battle)
+    const view = chase.update(p, battle)
     ship.position.set(p.x, 0, p.z)
     ship.rotation.y = PI + p.yaw
-    const running=T.MathUtils.smoothstep(v.age,.64,2.59)
-    ship.userData.reef(.31*running+.32*view.danger)
-    ship.userData.canvas.opacity=1-.17*running-.58*view.danger
-    ship.userData.animate(t,p.speed,view.turn,view.turbo)
-    hero.pose(p,t,null,view.turn)
-    hero.body.rotation.z=.079*view.turn
-    hero.body.rotation.x=-.042*view.turbo
-    wake.update(p,t)
-    flags.forEach((flag, i) => {
-      flag.visible = !v.course.gates[i].state
-      flag.position.y = 0.06 + 0.073 * sin(3 * t + i)
-    })
+    const running = T.MathUtils.smoothstep(v.age, 0.64, 2.59)
+    ship.userData.reef(0.14 * running + 0.51 * view.danger)
+    ship.userData.canvas.opacity = 1 - 0.17 * running - 0.58 * view.danger
+    ship.userData.animate(t, p.speed, view.turn, view.turbo)
+    hero.pose(p, t, null, view.turn)
+    hero.body.rotation.z = 0.079 * view.turn
+    hero.body.rotation.x = -0.042 * view.turbo
+    wake.update(p, t)
+    line.update(v, t)
   }
   return {
     clear,
