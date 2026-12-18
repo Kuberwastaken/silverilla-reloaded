@@ -552,6 +552,52 @@ function beacons(root, treasures) {
   }
 }
 
+// Flood the one-metre terrain lattice from camp before placing the top-tier
+// rewards. A dry walking or scrambling route must exist around trees and
+// the initial den, without relying on a dash up a sheer cliff.
+function reachableShelves({ height, biome, spawn, bossSpawn }, trees) {
+  const radius = 142,
+    stride = radius * 2 + 1,
+    size = stride * stride
+  const ground = new Float32Array(size),
+    passable = new Uint8Array(size)
+  const index = (x, z) => x + radius + (z + radius) * stride
+  const lava = []
+  for (let z = -140; z <= 140; z++)
+    for (let x = -140; x <= 140; x++) {
+      const i = index(x, z)
+      ground[i] = height(x, z)
+      if (ground[i] <= 0.08 || (x - bossSpawn.x) ** 2 + (z - bossSpawn.z) ** 2 <= 25) continue
+      if (biome(x, z) === 'lava') lava.push(i)
+      else passable[i] = 1
+    }
+  // Leave clearance to turn without brushing a hot diagonal triangle.
+  for (const cell of lava)
+    for (let z = -2; z <= 2; z++) passable.fill(0, cell + z * stride - 2, cell + z * stride + 3)
+  for (const tree of trees) {
+    const r = tree.r + 0.9
+    for (let z = Math.ceil(tree.z - r); z <= tree.z + r; z++)
+      for (let x = Math.ceil(tree.x - r); x <= tree.x + r; x++) {
+        if ((x - tree.x) ** 2 + (z - tree.z) ** 2 < r * r) passable[index(x, z)] = 0
+      }
+  }
+  const queue = new Int32Array(size)
+  const offsets = [1, -1, stride, -stride]
+  queue[0] = index(spawn.x, spawn.z)
+  passable[queue[0]] = 2
+  let tail = 1
+  for (let n = 0; n < tail; n++) {
+    const here = queue[n]
+    for (const offset of offsets) {
+      const next = here + offset
+      if (passable[next] !== 1 || Math.abs(ground[next] - ground[here]) > 2.5) continue
+      passable[next] = 2
+      queue[tail++] = next
+    }
+  }
+  return (x, z) => passable[index(x, z)] === 2
+}
+
 export function populate(root, land, seed) {
   const { height, biome, spawn, bossSpawn, fall, volcano } = land
   const rand = randomStream(seed ^ 0xb532ef),
@@ -646,31 +692,42 @@ export function populate(root, land, seed) {
   drop(spawn.x - 6.8, spawn.z - 5.9, 'ore')
   // Distribute the five enchanted chests between high, traversable shelves.
   // Prefer a level crown within each landmark region, never on a sheer wall.
+  const reached = reachableShelves(land, trees)
+  const directions = Array.from({ length: 16 }, (_, i) => [sin((i * tau) / 16), cos((i * tau) / 16)])
   const ledges = []
   for (let x = -124; x <= 124; x += 2)
     for (let z = -124; z <= 124; z += 2) {
       const y = height(x, z)
       if (
         y < 7 ||
-        (Math.abs(x - fall.x) < fall.width * 0.67 && Math.abs(z - fall.z) < 9) ||
+        !reached(x, z) ||
         fromSpawn(x, z) < 48 ||
         fromBoss(x, z) < 24 ||
         slope(x, z) > 0.39 ||
-        biome(x, z) === 'lava'
+        (Math.abs(x - fall.x) < fall.width * 0.67 && Math.abs(z - fall.z) < 9)
       )
         continue
-      if (!clear(x, z, 2.27)) continue
-      const near = ([dx, dz]) => height(x + dx, z + dz)
-      if (
-        [
-          [1, 0],
-          [0, 1],
-          [-1, 0],
-          [0, -1],
-        ].some((d) => Math.abs(near(d) - y) > 0.55)
-      )
-        continue
-      ledges.push({ x, y, z })
+      // Check the chest footprint and standing room on a separate, wider ring.
+      // Let a shelf overlook a drop, but keep a clear approach from the south.
+      let openings = 0
+      for (const [dx, dz] of directions) {
+        if (Math.abs(height(x + dx, z + dz) - y) > 0.55) {
+          openings = 0
+          break
+        }
+        let safe = true
+        for (const r of [1.6, 2.25]) {
+          const u = x + r * dx,
+            v = z + r * dz
+          if (Math.abs(height(u, v) - y) > 1.03 || !reached(Math.round(u), Math.round(v))) {
+            safe = false
+            break
+          }
+        }
+        if (safe) openings++
+        else if (dz > 0.99) break
+      }
+      if (openings >= 12 && clear(x, z, 4.2)) ledges.push({ x, y, z })
     }
   const mythics = []
   for (const target of [land.fall, land.karst, land.desert, volcano, { x: -land.desert.x, z: 68 }]) {
@@ -709,6 +766,7 @@ export function populate(root, land, seed) {
         fromSpawn(x, z) < 8 ||
         fromBoss(x, z) < 7 ||
         (kind === 'chest' && sightline(x, z)) ||
+        mythics.some((o) => (x - o.x) ** 2 + (z - o.z) ** 2 < 3.6 ** 2) ||
         !clear(x, z, kind === 'chest' ? 5.4 : 1.6)
       )
         continue
