@@ -1,3 +1,4 @@
+import {terrainChart} from './hud.js'
 import {jungle} from './jungle.js'
 import { decorate, icon } from './icons.js'
 import { createEngine } from './engine.js'
@@ -122,11 +123,13 @@ function sheet(id, title, body, dismiss = true) {
 function button(id, title, main = false) {
   return '<button data-go="' + id + '" class="action' + (main ? ' primary' : '') + '">' + title + '</button>'
 }
+const regions={meadow:'Meadow',beach:'Beach',desert:'Dunes',jungle:'Jungle',basalt:'Volcanic ridge',swamp:'Swamp'}
 function showMenu(newSeed) {
   if (newSeed !== undefined) seed = newSeed
   $('#seed').textContent = seed
   unlocks.reset()
   engine.preview(seed, !!game)
+  $('#coastName').textContent=regions[engine.island.region]
   game = null
   setMode('menu')
   audio.track('menu')
@@ -134,7 +137,7 @@ function showMenu(newSeed) {
 const lines = [
   'I TRAPPED OVER 100 MEN IN A REMOTE ISLAND WITH THIS SILVERBACK GORILLA TO SEE WHO WOULD WIN!',
   'EVERY SINGLE SURVIVOR GETS 1 MILLION DOLLARS... or a brand new Tesla!',
-  'BEAT THE GORILLA OR ESCAPE BY BOAT. WAIT… WHO TURNED THE VOLCANO ON?!',
+  'BEAT THE GORILLA OR FIX THE SHIP AND ESCAPE. WAIT… WHO TURNED THE VOLCANO ON?!',
 ]
 const readRate = 30
 const revealAt = lines[0].indexOf('THIS') / readRate
@@ -158,7 +161,7 @@ function start(fresh) {
   if (game || fresh) engine.preview(seed, true)
   game = null
   $('#intro').hidden = false
-  $('#introSeed').textContent = seed
+  $('#introSeed').textContent=seed+' • '+regions[engine.island.region]
   $('#notices').replaceChildren()
   shot = shotTime = spoken = 0
   setLine()
@@ -221,7 +224,7 @@ function pause() {
   sheet(
     'pause',
     'Paused',
-    `<small>Island seed ${seed}</small>
+    `<small>${regions[game.region]} • Seed ${seed}</small>
     ${button('resume', 'Resume', true)}
     ${button('settings', 'Settings')}
     ${button('guide', 'How to play')}
@@ -361,21 +364,31 @@ function crafting() {
   sheet('craft', 'Inventory', '', false)
   inventory(panel, game, resume, audio)
 }
-function changeSeed() {
-  sheet(
-    'seed',
-    'Island seed',
-    '<form><p>Use a number to revisit the same island and loot.</p><input inputmode="numeric" type="text" pattern="[0-9]{1,10}" maxlength="10" value="' +
-      seed +
-      '" required aria-label="Island seed"><button class="action primary">Load island</button></form>'
-  )
-  $('form').onsubmit = (e) => {
-    e.preventDefault()
-    const next = Number($('form input').value)
-    if (next > 4294967295) return notice('Choose a number up to 4294967295')
-    showMenu(next)
-  }
-  $('form input').select()
+function changeSeed(){
+ const w=engine.island
+ const trials=[['Dunes',0],['Jungle',1],['Volcanic ridge',2],['Meadow',4],['Beach',7],['Swamp',18]]
+ sheet('seed','Island seed',`
+ <div class="chartDetails"><div id="chart"></div>
+ <div><small>Landing site</small><h3>${regions[w.region]}</h3>
+ <p>${w.lakes.length} lake${w.lakes.length===1?'':'s'} · ${w.rivers.length} river${w.rivers.length===1?'':'s'}${w.fall?' · Falls':''}</p>
+ <p>White marks your start. Gold marks the shipwreck.</p></div></div>
+ <form><input inputmode="numeric" type="text" pattern="[0-9]{1,10}" maxlength="10" value="${seed}" required aria-label="Island seed"><button class="action primary">Load island</button></form>
+ <small>Try a different landing</small>
+ <div class="landings">${trials.map(([name,id])=>'<button data-go="preset" data-value="'+id+'">'+name+' · '+id+'</button>').join('')}</div>`)
+ const map=terrainChart(w),c=map.getContext('2d')
+ for(const [o,hue] of [[w.spawn,'#fff'],[w.wreck,'#ffe532']]){
+   const x=o.x+map.width*.5,y=o.z+map.height*.5
+   c.fillStyle='#120d22';c.fillRect(x-14,y-14,28,28)
+   c.fillStyle=hue;c.fillRect(x-9,y-9,18,18)
+ }
+ $('#chart').append(map)
+ $('form').onsubmit=e=>{
+   e.preventDefault()
+   const next=Number($('form input').value)
+   if(next>4294967295)return notice('Choose a number up to 4294967295')
+   showMenu(next)
+ }
+ $('form input').select()
 }
 function toggleMap() {
   if (!active()) return
@@ -413,7 +426,7 @@ const handlers = {
   credits: () => showCredits(sheet),
   pause,
   resume,
-  seed: changeSeed,
+  seed: changeSeed,preset:el=>showMenu(Number(el.dataset.value)),
   play: () => start(false),
   new: () => start(true),
   home: () => showMenu(),

@@ -78,3 +78,14 @@
 #overlay.watch{justify-items:start;padding-left:5vw;background:linear-gradient(90deg,#060e14cb,transparent 78%)}
 #overlay.watch #frame .panel{width:min(39vw,480px)}
 @media(max-height:575px){#overlay.watch #frame .panel{font-size:17px;width:min(48vw,395px)}}
+.chartDetails{display:flex;align-items:center;gap:.72em;font-size:.91em}
+#chart{width:37%;flex-shrink:0}
+#chart canvas{width:100%;display:block;border-radius:50%;border:3px solid #ffd86d;image-rendering:pixelated;box-shadow:0 0 0 4px #170d15}
+.chartDetails h3{margin-top:.2em}
+#frame .panel[data-sheet=seed] form{display:flex;gap:8px;margin:.7em 0}
+#frame .panel[data-sheet=seed] form button{margin:0;font-size:1em}
+.landings{display:grid;grid-template-columns:repeat(2,1fr);gap:.28em;margin-top:.3em}
+.landings button{text-transform:none;min-height:38px;color:#fff0c6;line-height:1.12;background:#743b23;box-shadow:inset 0 2px #b8703d,inset 0 -3px #4a1f1a;border:2px solid #240e14;clip-path:var(--steps);font-size:.89em}
+#coastName{color:#cced79}
+@media(max-height:500px){#chart{width:22%}.landings{grid-template-columns:repeat(3,1fr)}.chartDetails p{margin:.2em 0}#frame .panel[data-sheet=seed] form{margin:.36em 0}}
+@media(max-height:390px){.seed{font-size:.029em}}

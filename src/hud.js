@@ -24,9 +24,8 @@ const colors = {
   basalt: '#574859',
 }
 const rarity = { mythic: '#ff384f', common: '#ffca41', rare: '#45f7ff', legendary: '#ff57fb' }
-function makeMap(world) {
-  const base = document.createElement('canvas')
-  const ctx = $('map').getContext('2d')
+export function terrainChart(world){
+  const base=document.createElement('canvas')
   base.width = base.height = 2 * escapeRadius
   const b = base.getContext('2d')
   for (let z = -escapeRadius; z < escapeRadius; z++)
@@ -44,6 +43,10 @@ function makeMap(world) {
               : '#00000000'
       b.fillRect(x + escapeRadius, z + escapeRadius, 1, 1)
     }
+  return base
+}
+function makeMap(world){
+  const base=terrainChart(world),ctx=$('map').getContext('2d')
   const wreck=$('shipPin')
   wreck.innerHTML=$('shipIcon').innerHTML=sprite('boat')
   wreck.style.left=50+world.wreck.x*50/escapeRadius+'%'
@@ -186,7 +189,7 @@ export function createHud(p) {
       set(el.id,Math.min(need,available)+'/'+need)
       el.parentElement.classList.toggle('met',available>=need)
     }
-    set('dockHint',done?'Ready • Launch now':dock?'Installed '+Math.round(completeness(p)*100)+'%':'2 planks per wood')
+    set('dockHint',dock?(done?'Launch to escape':'Planks • Iron • Food'):'2 planks per wood')
   }
   let site
   $('numbers').replaceChildren()

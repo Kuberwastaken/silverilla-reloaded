@@ -49,3 +49,14 @@
 #hud.sailing #radio{width:min(660px,56vw)}
 #hud.sailing #radio img{width:3.35em;height:3.35em}
 #hud.sailing #hullHP{font-size:1.2em}
+#hud.sailing #hullHP{color:#bcf19a}
+#hud.sailing #hullHP.low{color:#ff8660}
+.mobile #hud.receiving #radio{bottom:calc(var(--safeB) + var(--slot) + 1.44em)}
+@media(max-height:390px){
+ #frame .panel[data-sheet=end] .row{font-size:.9em;padding:.2em 0}
+ #frame .panel[data-sheet=end] .action,#frame .panel[data-sheet=pause] .action{min-height:34px;margin-top:5px;padding:.29em .82em .45em}
+ #frame .panel[data-sheet=end] p{margin:.32em auto}
+ #overlay.watch #frame .panel{font-size:16px;max-height:calc(100dvh - 41px)}
+ #frame .panel[data-sheet=end] .stats{grid-template-columns:1fr 1fr}
+ #frame .panel[data-sheet=end] .stats strong{white-space:nowrap}
+}

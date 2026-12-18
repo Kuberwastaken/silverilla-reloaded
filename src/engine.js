@@ -203,6 +203,11 @@ export function createEngine(canvas, settings) {
       handSun.color.copy(hasTorch ? warm : sunLight.color)
       handSun.intensity = hasTorch ? 2.9 * flicker : sunLight.intensity
       const boss = battle.boss
+      if(player.boat){
+        world.clearSight(camera.position,{x:player.x,z:player.z,y:player.y-2})
+        lamp.position.set(player.x,4,player.z)
+        lamp.intensity=26*(1-daylight)
+      }
       const reveal = player.boat?1:boss.telegraph?.reveal
         ? 1
         : boss.sightTime != null
@@ -298,7 +303,7 @@ export function createEngine(canvas, settings) {
     camera.fov = 58
     camera.updateProjectionMatrix()
     if (shot === 0) {
-      const angle = t * 0.11 - 0.56
+      const angle = Math.atan2(world.spawn.x,world.spawn.z)+t * 0.11 - 0.56
       camera.position.set(sin(angle) * 185, 106 - t * 5, cos(angle) * 185)
       camera.lookAt(v.x, 18, 0)
     } else if (shot === 1) {
@@ -325,6 +330,7 @@ export function createEngine(canvas, settings) {
   }
   return {
     briefing,
+    get island(){return world},
     preview,
     start,
     draw,
