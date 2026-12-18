@@ -8,7 +8,7 @@ const keys = {
   Space: 'jump',
   Escape: 'back',
   KeyP: 'pause',
-  KeyR:'throw',KeyC:'dash',KeyI:'craft',
+  KeyR:'throw',KeyC:'dash',KeyX:'swap',KeyI:'craft',
 }
 export function controls(canvas, options, action, active) {
   const input = { x: 0, z: 0, swing: false, dx: 0, dy: 0, walk: false }

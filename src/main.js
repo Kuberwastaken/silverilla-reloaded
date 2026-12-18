@@ -4,7 +4,7 @@ import { createEngine } from './engine.js'
 import { soundSystem } from './audio.js'
 import { controls } from './input.js'
 import { runGame } from './game.js'
-import { bag } from './inventory.js'
+import { inventory } from './inventory.js'
 import { awards, clock } from './rules.js'
 
 const $ = (s) => document.querySelector(s)
@@ -274,7 +274,7 @@ function guide() {
         ['F', 'Take, open or launch'],
         ['E / Q / T', 'Craft / heal / torch'],
         ['Right click', 'Throw spear'],
-        ['1–6 / Wheel', 'Switch tools'],
+        ['1–9 / Wheel', 'Hotbar / cycle tools'],['X','Swap hands or toggle torch'],
         ['C / Double tap WASD', 'Dash'],
         ['Esc / P', 'Pause'],
       ]
@@ -283,7 +283,7 @@ function guide() {
     'How to play',
     `<p>You’re one of 100 men. <strong>Kill the silverback</strong> together or <strong>escape by boat</strong> before the nuke lands.</p>
     <div class="guide">${list.map(([a, b]) => '<div class="row"><strong>' + a + '</strong><span>' + b + '</span></div>').join('')}</div>
-    <p>Open chests or smash them. Swing a pickaxe at orange ore for iron. Tap a weapon in your backpack to equip it. Craft a boat with <strong>20 wood + 5 stone</strong>, launch at the ocean’s edge, then sail out. Zigzag to dodge sharks and boulders.</p>
+    <p>Open chests or smash them. Swing a pickaxe at orange ore for iron. Use Recipes and take the result. Drag slots to rearrange them. Tap the lower slot by your portrait, then tap a spare weapon. Craft a boat with <strong>20 wood + 5 stone</strong>, launch at the ocean’s edge, then sail out. Zigzag to dodge sharks and boulders.</p>
     <p>Jump over the outer shockwaves. Watch for stray spears and falling lava. Eat wild food to heal 30 HP. A torch lights the night.</p>
     <p>On the map, red marks the silverback, white dots are men and orange dots are sharks. Chest colors indicate <strong>common</strong>, <span style="color:cyan">rare</span> <span style="color:#ff97fb">legendary</span> and <span style="color:#ff6974">mythic</span> loot. Follow the pink beacons for enchanted weapons.</p>
     ${button('back', 'Got it', true)}`
@@ -317,13 +317,11 @@ function book() {
         .join('')
   )
 }
-function crafting(selected) {
-  if (!game || game.ending) return
-  const scroll = mode === 'craft' ? panel.scrollTop : 0
-  setMode('craft')
-  const k = typeof selected === 'string' ? selected : null
-  sheet('craft', 'Inventory', bag(game.p, k) + button('resume', 'Back to island'))
-  panel.scrollTop = scroll
+function crafting(){
+ if(!game||game.ending)return
+ setMode('craft')
+ sheet('craft','Inventory','',false)
+ inventory(panel,game,resume,audio)
 }
 function changeSeed() {
   sheet(
@@ -387,21 +385,6 @@ const handlers = {
     } catch {
       notice('Full screen unavailable in this browser')
     }
-  },
-  choose: (el) => crafting(el.dataset.item),
-  make: (el) => {
-    if (game.make(el.dataset.kind)) crafting(el.dataset.kind)
-  },
-  equip: (el) => {
-    const k = el.dataset.kind
-    if (k === 'boat') {
-      resume()
-      game.interact('use')
-      return
-    }
-    if (k === 'torch') game.interact('torch')
-    else game.interact('equip', k)
-    crafting()
   },
   back: () => action('back'),
 }

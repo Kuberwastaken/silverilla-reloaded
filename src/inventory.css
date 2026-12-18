@@ -1,29 +1,4 @@
-.panel[data-sheet='craft'] {
-  width: min(97vw, 1060px);
-  padding: 1em;
-  font-size: clamp(19px, min(2.1vw, 3.65vh), 27px);
-  position: relative;
-}
-.panel[data-sheet='craft'] header {
-  margin: 0 0 0.5em;
-}
-.workbench {
-  display: grid;
-  grid-template-columns: 1.16fr 1fr 1.16fr;
-  gap: 0.75em;
-}
-.workbench > div {
-  min-width: 0;
-}
-.workbench h3 {
-  font-size: 1.16em;
-  margin: 0 0 0.4em;
-  color: #ffdf91;
-  text-shadow: 2px 2px #170f24;
-}
-.socket,
-.option,
-.equipped {
+.socket {
   background: #302c42;
   box-shadow:
     inset 3px 3px #120f23,
@@ -44,7 +19,7 @@
   height: 80%;
 }
 .socket.selected,
-.option.chosen,
+
 .socket.lit {
   box-shadow:
     inset 0 0 0 3px #ffcc42,
@@ -74,154 +49,84 @@
 .socket.faint svg {
   opacity: 0.36;
 }
-.packGrid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 2px;
+/* A 9 x 9 unit panel. The same measurements drive touch and desktop. */
+.panel[data-sheet=craft]{
+ --u:min(9.55dvh,6.18vw,68px);
+ --edge:max(2px,calc(var(--u)*.055));
+ --ink:#1a1923;
+ --base:#c5c9ca;
+ --shade:#696c72;
+ --high:#fff;
+ width:auto;padding:0;border:0;box-shadow:none;clip-path:none;background:none;overflow:visible;
+ max-height:none;animation:none;
 }
-.workbench svg {
-  flex-shrink: 0;
+.panel[data-sheet=craft]>header{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.inventoryShell{
+ display:flex;align-items:stretch;position:relative;color:var(--ink);font-size:calc(var(--u)*.48);gap:.48em;
+ touch-action:none;line-height:1
 }
-.option {
-  width: 100%;
-  padding: 0.21em 0.42em;
-  display: grid;
-  grid-template-columns: 1.5em 1fr auto;
-  gap: 0.3em;
-  font-size: 0.91em;
-  text-transform: none;
-  text-align: left;
+.inventoryWindow,.recipeDrawer{
+ background:var(--base);
+ border:var(--edge) solid var(--ink);
+ box-shadow:inset var(--edge) var(--edge) var(--high),inset calc(-1*var(--edge)) calc(-1*var(--edge)) var(--shade),0 .16em #0d0b1bb0;
+ padding:calc(.2 * var(--u));position:relative;
 }
-.option i {
-  color: #958c9d;
-  font-size: 0.87em;
+.inventoryWindow{width:calc(9.4*var(--u) + 2*var(--edge))}
+.worktop{display:flex;gap:calc(.1*var(--u));height:calc(4*var(--u));margin-bottom:calc(.22*var(--u))}
+.gearSlots{display:flex;flex-direction:column;justify-content:space-between;width:var(--u)}
+#playerPortrait{width:calc(3*var(--u));height:100%;background:#050509;overflow:hidden;box-shadow:inset 0 0 0 2px #1e2026}
+#playerPortrait canvas{display:block;width:100%;height:100%}
+.packGrid{display:grid;grid-template-columns:repeat(9,1fr)}
+.quickRow{margin-top:calc(.18*var(--u))}
+.inventoryShell button{border-radius:0;text-transform:none;color:inherit;transition:none;transform:none;touch-action:none}
+.inventoryShell button:disabled{opacity:1;filter:none;cursor:default}
+.inventoryShell .socket{
+ position:relative;
+ width:var(--u);height:var(--u);
+ background:#8c9399;
+ border:var(--edge) solid #52565b;border-right-color:#eef1f1;border-bottom-color:#eef1f1;
+ box-shadow:none;
 }
-.option svg {
-  width: 1.36em;
-  height: 1.36em;
+.inventoryShell .socket svg{width:92%;height:92%}
+.inventoryShell .socket.selected{background:#acb7bd;box-shadow:inset 0 0 0 var(--edge) #ffdf74}
+.inventoryShell .socket.marked,.inventoryShell .socket.ready{background:#83af83;box-shadow:inset 0 0 0 var(--edge) #b7ed96}
+.inventoryShell .socket.ghost svg{filter:grayscale(1) brightness(.6);opacity:.46}
+.inventoryShell .socket.short svg{opacity:.42}
+.inventoryShell .socket.short strong{color:#ffc3b0}
+.inventoryShell .socket strong{color:white;font-size:.97em;bottom:-.12em;right:0;pointer-events:none}
+.inventoryShell .socket:not(:disabled):hover{background:#b3b9bc;filter:none}
+.inventoryShell button:focus-visible{outline:2px solid #ffde50;outline-offset:0}
+.bench{margin-left:calc(.2*var(--u));width:calc(4.35*var(--u));display:flex;flex-direction:column;justify-content:center;align-items:start;gap:.24em}
+.benchLabel{font-size:1.2em;margin-bottom:-.08em}
+.buildLine{display:flex;align-items:center;gap:.13em}
+.craftGrid{display:grid;grid-template-columns:repeat(2,1fr)}
+.buildLine>svg{color:#858e92;width:calc(.88*var(--u));height:auto}
+.buildLine>.socket{width:calc(1.22*var(--u));height:calc(1.22*var(--u))}
+.inventoryShell .recipeTab,.inventoryShell .make,.inventoryShell .option{
+ font-size:.94em;padding:.12em .34em;border:2px solid #49505b;background:#a6aeb3;
+ box-shadow:inset 2px 2px #eaf1f3,inset -2px -2px var(--shade)
 }
-.workbench .met {
-  color: #bce46d;
-}
-.workbench .missing {
-  color: #ff907a;
-}
-.equipped {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-  margin-top: 0.4em;
-  padding: 0.4em;
-}
-.equipped svg {
-  height: 1.74em;
-  width: 1.74em;
-}
-.equipped span,
-.buffs {
-  display: block;
-  font-size: 0.86em;
-  color: #cdc5e8;
-}
-.buffs {
-  margin-top: 0.35em;
-  color: #c58fff;
-}
-.formula {
-  display: grid;
-  grid-template-columns: 1fr 0.25fr 0.48fr;
-  align-items: center;
-  color: #efd692;
-  text-align: center;
-  gap: 0.2em;
-}
-.formula > div:first-child {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-}
-.formula > .socket {
-  background: #544461;
-}
-.needs {
-  margin: 0.6em 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25em 0.45em;
-}
-.needs span {
-  display: flex;
-  align-items: center;
-  gap: 0.22em;
-}
-.workbench p {
-  font-size: 0.95em;
-  min-height: 2.2em;
-}
-.work .action {
-  font-size: 1em;
-  padding: 0.62em 0.3em;
-}
-@media (max-height: 545px), (max-width: 760px) {
-  .panel[data-sheet='craft'] {
-    font-size: clamp(15px, min(2.43vw, 4.6vh), 21px);
-    padding: 0.62em 0.82em 0.95em;
-  }
-  .panel[data-sheet='craft'] header {
-    margin-bottom: 0.18em;
-  }
-  .panel[data-sheet='craft'] h2 {
-    font-size: 1.3em;
-  }
-  .panel[data-sheet='craft'] header button {
-    padding: 0.4em;
-  }
-  .workbench h3 {
-    margin: 0.1em 0 0.22em;
-  }
-  .workbench {
-    gap: 0.64em;
-    grid-template-columns: 1fr 1fr 1.1fr;
-  }
-  .packGrid {
-    max-width: 51vh;
-  }
-  .formula {
-    max-width: 50vh;
-  }
-  .option {
-    padding: 0.24em 0.43em;
-  }
-  .workbench p {
-    min-height: 0;
-  }
-  .option.chosen {
-    box-shadow: inset 0 0 0 2px #ffcc42;
-  }
-}
-@media (max-height: 550px) and (orientation: landscape) {
-  .panel[data-sheet='craft'] {
-    font-size: clamp(14px, min(2.37vw, 4.05vh), 20px);
-  }
-  .panel[data-sheet='craft'] header {
-    height: 1.95em;
-  }
-  .panel[data-sheet='craft'] header button {
-    margin-top: 4px;
-  }
-  .panel[data-sheet='craft'] .option {
-    height: calc((100dvh - 7.7em) / 9);
-    min-height: 24px;
-    padding: 0.13em 0.48em;
-  }
-  .panel[data-sheet='craft'] > .action {
-    position: absolute;
-    top: 0.43em;
-    right: 4em;
-    width: 9em;
-    margin: 0;
-    font-size: 0.94em;
-  }
-  .panel[data-sheet='craft'] {
-    position: relative;
-  }
-}
+.inventoryShell .recipeTab{font-size:.87em;width:100%;height:calc(.72*var(--u))}
+.recipeTab svg{width:1.3em;height:1.3em}
+.packClose,.drawerTitle button{font-size:1.3em;position:absolute;top:.17em;right:.2em;width:1em;height:1em}
+.inventoryShell .recipeTab:hover,.inventoryShell .option.chosen,.inventoryShell .option:hover{background:#f0d383;filter:none}
+.recipeDrawer{width:calc(var(--u)*5.55);display:flex;flex-direction:column;gap:.26em}
+.drawerTitle{font-size:1.13em;margin:.12em 0 .15em}
+.drawerTitle button{font-size:1.15em}
+.choiceList{display:grid;grid-template-columns:repeat(2,1fr);gap:.12em}
+.inventoryShell .option{position:relative;display:flex;flex-direction:column;padding:.09em;gap:0;font-size:.74em;height:calc(1.15*var(--u))}
+.option svg{width:1.89em;height:1.89em}
+.option i{position:absolute;right:.27em;top:.18em;color:#185431}
+.notes{font-size:.94em}
+.price{display:flex;gap:.4em;margin:.15em 0}
+.price span{display:flex;align-items:center;gap:.1em}
+.price .met{color:#1e5228}.price .short{color:#8d1e14}
+.price svg{width:1em;height:1em}
+.panel .notes p{color:#323640;font-size:.83em;margin:.2em 0;line-height:1;max-width:72%}
+.inventoryShell .make{position:absolute;bottom:.42em;right:.41em;background:#9dd884}
+.inventoryShell .make:disabled{display:none}
+.packHint,.packTip{position:absolute;z-index:3;pointer-events:none;color:#fffbec;background:#161326eb;box-shadow:0 0 0 2px #33294f;padding:.19em .4em;font-size:.84em;white-space:nowrap}
+.packHint{top:calc(100% + .29em);left:50%;transform:translateX(-50%);text-shadow:1px 1px #151525}
+.dragItem{position:absolute;pointer-events:none;transform:translate(-50%,-50%);z-index:8}
+.dragItem svg{width:var(--u);height:var(--u)}
+@media(max-height:480px){.panel[data-sheet=craft]{--u:min(9.5dvh,5.95vw);--edge:2px}.inventoryShell .recipeTab{font-size:1em}.packHint{font-size:.9em}.inventoryWindow{margin-top:-.3em}.inventoryShell .option{font-size:.84em}.option svg{width:1.48em;height:1.48em}.notes p{max-width:70%}}

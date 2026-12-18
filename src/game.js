@@ -2,7 +2,7 @@ import { runner } from './traversal.js'
 import * as T from 'three'
 import {
   escapeRadius,
-  hotbar,
+  hotbar,offhand,
   selectWeapon,
   relics,
   labels,
@@ -110,7 +110,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   }
   function damage(amount, cause, kx = 0, kz = 0, ky = 0) {
     if (invulnerable > 0 || ending || done) return
-    const dmg = Math.ceil(amount * (enchanted('shell') ? 0.7 : 1))
+    const dmg = Math.ceil(amount * (p.armor?.75:1) * (enchanted('shell') ? 0.7 : 1))
     p.hp = max(0, p.hp - dmg)
     invulnerable = 0.24
     regenDelay = 8
@@ -356,13 +356,31 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (name === 'throw') swing(true)
     if (name === 'torch') {
       if (!has('torch')) return notice('Craft a torch with 1 wood')
-      p.lit = !p.lit
+      if(p.offhand==='torch')p.lit=!p.lit;else offhand(p,'torch')
       audio.fx('click')
     }
-    if (name === 'equip') equip(value)
-    const belt = hotbar(p)
-    if (name === 'slot') equip(belt[value])
-    if (name === 'scroll') equip(belt[(belt.indexOf(p.weapon) + value + belt.length) % belt.length])
+    if(name==='equip')equip(value)
+    if(name==='swap'){
+      if(p.offhand==='torch')interact('torch')
+      else if(p.offhand)equip(p.offhand)
+      else if(p.weapon!=='hand')interact('secondary',p.weapon)
+    }
+    if(name==='secondary'&&offhand(p,value)){
+      hands.userData.equip(p.weapon)
+      attack=null
+    }
+    if(name==='slot'){
+      const k=hotbar(p)[value]
+      if(weapons[k])equip(k)
+      if(k==='berries')heal()
+      if(k==='torch')interact('torch')
+      if(k==='boat')use()
+      if(k==='chestplate')p.armor=true
+    }
+    if(name==='scroll'){
+      const belt=hotbar(p).filter(k=>weapons[k])
+      if(belt.length)equip(belt[(belt.indexOf(p.weapon)+value+belt.length)%belt.length])
+    }
   }
   function collect() {
     contact = null

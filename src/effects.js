@@ -42,6 +42,7 @@ export function makeTorch() {
   )
   glow.position.set(0, 0.49, -0.08)
   palm.add(flame, glow)
+  root.userData.lit = active => {flame.visible=glow.visible=active}
   root.userData.advance = (t, speed) => {
     palm.position.set(-0.531 + 0.012 * cos(9 * t) * speed, -0.443 + 0.015 * speed * sin(18 * t), -0.728)
     glow.scale.setScalar(0.98 + 0.09 * sin(29 * t))

@@ -198,7 +198,7 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
       dy: input.dy,
       pain,
       motion: settings.motion,
-      torch: p.lit,
+      torch: !!p.offhand,
     })
     input.dx = input.dy = 0
     return pose

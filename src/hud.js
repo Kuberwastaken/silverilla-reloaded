@@ -257,7 +257,7 @@ export function createHud(p) {
     use.textContent = label
     show(use, enable)
     show(toss, p.weapon === 'spear')
-    const key = [p.owned, p.weapon, p.lit, p.wood, p.stone, p.iron, p.berries].join('/')
+    const key = [p.owned,p.slots,p.offhand,p.armor,p.weapon, p.lit, p.wood, p.stone, p.iron, p.berries].join('/')
     if (key !== lastBelt) {
       lastBelt = key
       $('belt').innerHTML = belt(p)
