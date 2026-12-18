@@ -9,7 +9,6 @@ const data = (url, type) => 'data:' + type + ';base64,' + readFileSync(root + ur
 const read = (url) => readFileSync(root + url, 'utf8')
 const licenses = [
   '/fonts/jersey-10-LICENSE',
-  '/fonts/permanent-marker-LICENSE',
   '/fonts/silkscreen-LICENSE',
 ].map(read)
 for (const name of ['three', 'nipplejs']) {
