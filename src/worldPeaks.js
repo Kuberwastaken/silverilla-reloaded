@@ -37,20 +37,26 @@ export function makePeaks(root, random) {
   for (let i = 0; i < count; i++) {
     const t = (i * tau) / count
     let top = 0,
-      spine = 295 + 14 * sin(t * 6 + a) + 8 * cos(t * 9 + b)
+      depth = 0,
+      weight = 0
     for (const chain of clusters) {
       const u = 1 - cos(t - chain.x)
       const k = u / (1 - cos(chain.width))
       const h = chain.y * (1 - Math.pow(k, 0.72))
-      if (h > top) top = h
+      if (h > 0) {
+        weight += h
+        depth += h * chain.depth
+        top = max(top, h)
+      }
     }
+    const spine = (weight > 0 ? depth / weight : 301) + 11 * sin(t * 6 + a) + 7 * cos(t * 9 + b)
     const detail =
       sin(18 * t + a) * 0.063 + sin(35 * t + b) * 0.052 + cos(62 * t + a) * 0.035 + random() * 0.04
     const channel =
       T.MathUtils.smoothstep(1 - cos(t - 4.87), 0.002, 0.046) *
       T.MathUtils.smoothstep(1 - cos(t - 1.26), 0.007, 0.058) *
       T.MathUtils.smoothstep(1 - cos(t - 0.22), 0.004, 0.036)
-    const peak = top * (0.92 + detail) * channel
+    const peak = top * (0.81 + 0.16 * sin(8 * t + a) + detail) * channel
     const valley = 0.22 * cos(23 * t + b) + 0.18 * sin(46 * t + a)
     for (let j = 0; j < rings; j++) {
       const u = j / (rings - 1),
@@ -58,7 +64,11 @@ export function makePeaks(root, random) {
       const slope = 1 - Math.abs(v)
       const distance = spine + v * 99 + 4 * (random() - 0.5) + 9 * sin(t * 14 + v * 2 + a)
       const elevation = max(0, slope + 0.36 * sin(v * PI * 2) * valley + 0.103 * random() - 0.049)
-      const y = peak * elevation ** 1.36 - 4
+      const foothill =
+        (0.52 + 0.18 * sin(t * 13 + b) + 0.12 * cos(t * 23 + a)) *
+        T.MathUtils.smoothstep(v, -1, -0.63) *
+        (1 - T.MathUtils.smoothstep(v, -0.61, 0.02))
+      const y = peak * max(elevation ** 1.56, foothill) - 4
       const theta = t + 0.012 * sin(12 * t + v * 3) + 0.009 * (random() - 0.5)
       points.push(distance * cos(theta), y, distance * sin(theta))
       const edge = 76 + sin(15 * t + a) * 14 + random() * 22
