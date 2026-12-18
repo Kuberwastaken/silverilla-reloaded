@@ -48,7 +48,7 @@ export function controls(canvas,options,action,active){
       e.preventDefault()
       const name=b.dataset.press
       if(name==='attack'){input.swing=true;attack=e.pointerId}
-      else action(name)
+      else action(name,Number(b.dataset.index))
       b.setPointerCapture(e.pointerId)
       if(name!=='attack')return
     }else if(e.target!==canvas)return

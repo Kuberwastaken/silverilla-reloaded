@@ -95,3 +95,23 @@ input[type=checkbox]{width:22px;height:22px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 b svg{width:100%;height:100%}
+.bag{display:flex;align-items:center;gap:.3em;justify-content:center;margin-bottom:.25em;padding:.34em;background:#0e1326;border:2px solid #343950}
+.bag svg{width:1.18em;height:1.18em}
+.bag svg:not(:first-child){margin-left:.46em}
+.recipe strong{text-transform:uppercase;margin-right:.36em}
+.recipe svg{width:1.87em;height:1.87em}
+.stats,.guide,.controls{display:grid;column-gap:1em}
+@media(max-height:560px) and (orientation:landscape){
+ .panel{font-size:20px}
+ .panel[data-sheet=craft],.panel[data-sheet=guide],.panel[data-sheet=settings],.panel[data-sheet=end]{width:min(100%,810px)}
+ .controls,.stats,.guide{grid-template-columns:1fr 1fr}
+ .panel[data-sheet=craft]{font-size:18px}
+ .panel[data-sheet=craft] header{margin-bottom:0}
+ .bag{position:absolute;top:14px;right:70px;font-size:17px;padding:.17em}
+ .panel[data-sheet=craft]{position:relative}
+ .recipe{padding:.21em 0}
+ .recipe span{display:inline;margin-left:.63em}
+ .recipe button{min-height:37px}
+ .panel .action{font-size:1em}
+ .panel p{margin:.25em 0}
+}
