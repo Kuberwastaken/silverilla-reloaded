@@ -126,7 +126,8 @@ export function makeSky(root,scene,random) {
         #include <colorspace_fragment>
       }`
   }))
-  sky.renderOrder=-10
+  // Render after opaque terrain so hidden sky pixels skip the dust shader.
+  sky.renderOrder=10
   sky.frustumCulled=false
   root.add(sky)
   const starField=stars(root,uniforms)

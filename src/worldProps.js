@@ -58,7 +58,7 @@ function shape() {
       const r=length*t
       return [x+cos(angle)*r+sin(angle)*w, y+lift*t-sag*t*t+h,z+sin(angle)*r-cos(angle)*w]
     }
-    const steps=detail?6:3
+    const steps=detail===true?6:detail===false?3:detail
     for(let i=0;i<steps;i++) {
       const u=i/steps, v=(i+1)/steps
       const w=width*(.28+.72*sin((u*.94+.1)*PI))
@@ -105,6 +105,27 @@ function palm() {
   for(let i=0;i<5;i++) {
     const t=tau*i/5
     gem(1.4+.49*cos(t),5.72+.12*sin(i*3),.49*sin(t),.29,.37,.29,i%2 ? 0xab6839:0x8f4d25,5)
+  }
+  return geometry()
+}
+
+function silhouette(type) {
+  const {block,pole,leaf,geometry}=shape()
+  if(type==='palm') {
+    pole([0,-.4,0],[1.4,6,0],.44,.22,5,0xb87841)
+    for(let i=0;i<10;i++) {
+      leaf(1.4,6,0,i*tau/10,4.15,.72,2.45+.47*cos(4.3*i),4.1,[0x55b436,0x409735],2)
+    }
+    for(let i=0;i<6;i++) leaf(1.4,6,0,i*tau/6+.34,2.62,.57,3.37,2.02,[0x79cf2e,0x8ad935],1)
+  } else {
+    const dry=type==='acacia',wet=type==='mangrove'
+    const h=dry?4:wet?4.6:6.8
+    const low=dry?0xc4c341:wet?0x347f49:0x188448
+    const high=dry?0xe2cc4a:wet?0x54ad4b:0x42b23d
+    pole([0,-.4,0],[0,h,0],.51,.23,5,0x76432c)
+    block(0,h-.3,0,6.5,dry?1:2.1,4.7,low)
+    block(0,h+.23,0,4.65,dry?1:2.25,6.6,high)
+    if(!dry) block(0,h+1.72,0,3.67,1.85,3.63,high)
   }
   return geometry()
 }
@@ -307,26 +328,74 @@ export function populate(root,land,seed) {
     if ((type==='cactus'||type==='rocks'||type==='fern') && (!clear(x,z,1.7)||slope(x,z)>.55)) continue
     place(type,x,y,z,range(.51, type==='rocks'?.86:1.22))
   }
-  const materials={}
-  const matrix=new T.Matrix4()
-  const hidden = new T.Matrix4().makeTranslation(0,-500,0)
-  const links=new Map()
+  // Keep tree silhouettes across the whole island, with elaborate foliage
+  // nearby. Compact instance matrices only after the viewer moves 1.6 m.
+  const lowPower=globalThis.matchMedia?.('(pointer: coarse)').matches
+  const materials={},lods=[],links=new Map(),scaleVector=new T.Vector3()
+  const wind={value:0}
+  function paint(style,moving) {
+    const mat=painted(style)
+    if(moving) mat.onBeforeCompile=shader=>{
+      shader.uniforms.breeze=wind
+      shader.vertexShader='uniform float breeze;\n'+shader.vertexShader.replace('#include <begin_vertex>', `
+        #include <begin_vertex>
+        float t=breeze+instanceMatrix[3].x*.43+instanceMatrix[3].z*.24;
+        float amount=max(0.,position.y-2.5)*.016;
+        transformed.x+=sin(t+position.x*.63)*amount;
+        transformed.z+=cos(t+position.z*.45)*amount*.61;
+      `)
+    }
+    return mat
+  }
   for(const [type,entries] of batches) {
-    const tree=entries[0].object?.kind==='tree'
+    const tree=entries[0].object?.kind==='tree',chest=entries[0].object?.kind==='chest'
     const geo=tree ? (type==='palm'?palm():hardwood(type)) : entries[0].object ? loot(type) : tuft(type)
     const style=type==='palm' || type==='stick' ? 'bark' : tree || type==='fern' ? 'leaf' :
-      entries[0].object?.kind==='chest' ? 'plank' : 'grain'
-    const material = materials[style] ??= painted(style)
-    const mesh=new T.InstancedMesh(geo,material,entries.length)
-    mesh.name=type
-    mesh.castShadow=Boolean(entries[0].object)
-    mesh.receiveShadow=true
-    entries.forEach(({x,y,z,rotation,scale,object},i)=>{
-      matrix.makeRotationY(rotation).scale(new T.Vector3(scale,scale,scale)).setPosition(x,y,z)
-      mesh.setMatrixAt(i,matrix)
-      if (object) links.set(object,{mesh,i,scale})
+      chest ? 'plank' : 'grain'
+    const key=style+(tree?'-wind':'')
+    const material = materials[key] ??= paint(style,tree)
+    function batch(geometry,near) {
+      const mesh=new T.InstancedMesh(geometry,material,entries.length)
+      mesh.name=type+(near?'':'-far')
+      mesh.castShadow=near && (tree || chest)
+      mesh.receiveShadow=near
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+      mesh.count=0
+      root.add(mesh)
+      return mesh
+    }
+    const near=batch(geo,true), far=tree?batch(silhouette(type),false):null
+    const radius=(tree?40:chest || type==='cactus'?62:entries[0].object?45:36)*(lowPower?.74:1)
+    entries.forEach(entry=>{
+      const {x,y,z,rotation,scale,object}=entry
+      entry.matrix=new T.Matrix4().makeRotationY(rotation).scale(scaleVector.setScalar(scale)).setPosition(x,y,z)
+      if (object) links.set(object,entry)
     })
-    root.add(mesh)
+    lods.push({entries,near,far,range2:radius*radius})
+  }
+  let centerX=Infinity,centerZ=Infinity,dirty=true
+  function updateDetail(time,viewer=spawn) {
+    wind.value=time*1.37
+    const {x,z}=viewer?.position ?? viewer ?? spawn
+    if(!dirty && (x-centerX)**2+(z-centerZ)**2 < 2.56) return
+    centerX=x
+    centerZ=z
+    dirty=false
+    for(const {entries,near,far,range2} of lods) {
+      near.count=0
+      if(far) far.count=0
+      for(const entry of entries) {
+        if(entry.object?.removed) continue
+        const mesh=(entry.x-x)**2+(entry.z-z)**2 < range2 ? near : far
+        if(!mesh) continue
+        mesh.setMatrixAt(mesh.count++,entry.matrix)
+      }
+      for(const mesh of [near,far]) if(mesh) {
+        mesh.visible=mesh.count>0
+        mesh.boundingSphere=null
+        mesh.instanceMatrix.needsUpdate=true
+      }
+    }
   }
   function remove(obj) {
     const slot=links.get(obj)
@@ -335,9 +404,8 @@ export function populate(root,land,seed) {
     if(obj.kind==='tree') land.shade(obj.x,obj.z,2.85*slot.scale,.63,true)
     else if(obj.kind==='chest') land.shade(obj.x,obj.z,1.8,.72,true)
     else land.shade(obj.x,obj.z,1.28,.49,true)
-    slot.mesh.setMatrixAt(slot.i,hidden)
-    slot.mesh.instanceMatrix.needsUpdate=true
+    dirty=true
     links.delete(obj)
   }
-  return {trees,items,remove}
+  return {trees,items,remove,updateDetail}
 }

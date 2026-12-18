@@ -19,7 +19,10 @@ function makeSea(root,land,sky) {
   bed.magFilter=bed.minFilter=T.LinearFilter
   bed.needsUpdate=true
   const ocean=new T.Mesh(new T.PlaneGeometry(890,890),new T.ShaderMaterial({
-    uniforms: {bed:{value:bed}, clock:{value:0}, daylight:{value:1}, horizon:sky.uniforms.horizon,sun:sky.uniforms.sun,twilight:sky.uniforms.twilight},
+    uniforms: {
+      bed:{value:bed},clock:{value:0},daylight:{value:1},mist:{value:.0056},
+      horizon:sky.uniforms.horizon,sun:sky.uniforms.sun,twilight:sky.uniforms.twilight
+    },
     vertexShader:`
     varying vec3 world;
     void main(){
@@ -29,7 +32,7 @@ function makeSea(root,land,sky) {
     fragmentShader:`
     varying vec3 world;
     uniform sampler2D bed;
-    uniform float clock,daylight;
+    uniform float clock,daylight,mist;
     uniform vec3 horizon,sun;
     uniform float twilight;
     float swell(vec2 p, float t) {
@@ -59,12 +62,16 @@ function makeSea(root,land,sky) {
       float glint=pow(max(0.,dot(normalize(r.xz),normalize(sun.xz))),34.);
       sea=mix(sea,vec3(.32,.13,.46),twilight*.52);
       sea+=vec3(1.,.39,.08)*glint*twilight*(.41+step(.24,wave+chop*.38));
-      sea=mix(sea,horizon,smoothstep(65.,288.,dist));
+      sea=mix(sea,horizon,smoothstep(.11,1.61,dist*mist));
       gl_FragColor=vec4(sea,1.);
       #include <colorspace_fragment>
     }`
   }))
   ocean.rotation.x=-Math.PI/2
+  ocean.renderOrder=8
+  ocean.onBeforeRender=(renderer,scene)=>{
+    ocean.material.uniforms.mist.value=scene.fog?.density ?? .0056
+  }
   root.add(ocean)
   return {
     update(t,light) {
@@ -104,12 +111,8 @@ function makeAtmosphere(root,random,land,items) {
   const jewel={common:0xfff495,rare:0x64ffff,legendary:0xff78f5}
   const randoms=Array.from({length:sparks.count},()=>random())
   for(let i=0;i<sparks.count;i++) sparks.setColorAt(i,color.set(i%2?0xff430a:0xffc312))
-  for(let i=0;i<items.length;i++) {
-    color.set(jewel[items[i].rarity]||0xfffbba)
-    glints.setColorAt(i*2,color)
-    glints.setColorAt(i*2+1,color)
-  }
-  function update(t,light) {
+  glints.setColorAt(0,color)
+  function update(t,light,viewer) {
     for(let i=0;i<smoke.count;i++){
       const p=(t*.108+i/smoke.count)%1
       const x=v.x+p*p*27+Math.sin(i*5.6)*2.1
@@ -130,19 +133,26 @@ function makeAtmosphere(root,random,land,items) {
       sparks.setMatrixAt(i,m)
     }
     sparks.instanceMatrix.needsUpdate=true
+    const center=viewer?.position ?? viewer ?? land.spawn
+    glints.count=0
     items.forEach(({x,y,z,kind,removed},i)=>{
+      if(removed || (x-center.x)**2 + (z-center.z)**2 > 38**2) return
       const phase=t*3.8+i*7.1
       const chest=kind==='chest'
       const r=chest?.16:.079
       const size=r*Math.max(0,Math.sin(phase))**1.4
       const px=x+(chest?.53:.24)*Math.cos(i)
-      const py=removed?-500:y+(chest?1.54:.74)+.17*Math.sin(phase*.5)
+      const py=y+(chest?1.54:.74)+.17*Math.sin(phase*.5)
       m.makeScale(size*.33,size*1.43,size*.33).setPosition(px,py,z)
-      glints.setMatrixAt(i*2,m)
+      if(size<.004) return
+      color.set(jewel[items[i].rarity]||0xfffbba)
+      glints.setColorAt(glints.count,color)
+      glints.setMatrixAt(glints.count++,m)
       m.makeScale(size,size*.28,size).setPosition(px,py,z)
-      glints.setMatrixAt(i*2+1,m)
+      glints.setColorAt(glints.count,color)
+      glints.setMatrixAt(glints.count++,m)
     })
-    glints.instanceMatrix.needsUpdate=true
+    glints.instanceMatrix.needsUpdate=glints.instanceColor.needsUpdate=true
   }
   return update
 }
@@ -161,7 +171,8 @@ export function createWorld(scene,seed) {
   function update(dt,elapsed,daylight=1,player,phase=daylight*.5) {
     sky.update(elapsed,daylight,phase)
     sea.update(elapsed,daylight)
-    animate(elapsed,daylight)
+    props.updateDetail(elapsed,player)
+    animate(elapsed,daylight,player)
     land.updateMagma(elapsed)
   }
   update(0,0,1)
