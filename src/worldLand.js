@@ -65,9 +65,8 @@ export function buildLand(root, seed) {
     return type === 'lava' ? 'basalt' : type === 'water' ? 'beach' : type
   }
 
-  const indices = [],
-    lava = [],
-    pos = [],
+  const cells=Array.from({length:25},()=>({rock:[],lava:[],bounds:new T.Box3()}))
+  const pos = [],
     rgb = [],
     uv = [],
     color = new T.Color()
@@ -135,10 +134,15 @@ export function buildLand(root, seed) {
     }
     return lavaIndices.get(i)
   }
-  function triangle(i, j, k) {
+  const point=new T.Vector3()
+  function triangle(i,j,k) {
     if (max(heights[i], heights[j], heights[k]) < -1.86) return
-    if (molten(i, j, k)) lava.push(magma(i), magma(j), magma(k))
-    else indices.push(i, j, k)
+    const cell=cells[floor((i%S)/60)+5*floor(i/S/60)]
+    if(molten(i,j,k))cell.lava.push(magma(i),magma(j),magma(k))
+    else cell.rock.push(i,j,k)
+    cell.bounds.expandByPoint(point.fromArray(pos,i*3))
+    cell.bounds.expandByPoint(point.fromArray(pos,j*3))
+    cell.bounds.expandByPoint(point.fromArray(pos,k*3))
   }
   for (let i = 0; i < heights.length - S; i++)
     if (i % S < S - 1) {
@@ -149,9 +153,9 @@ export function buildLand(root, seed) {
   geometry.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
   geometry.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
   geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-  geometry.setIndex(indices.concat(lava))
-  geometry.addGroup(0, indices.length, 0)
-  geometry.addGroup(indices.length, lava.length, 1)
+  // Reuse one vertex pool and one set of smooth normals across sector edges.
+  // Culling a sector removes only its draw, never a neighbouring AO update.
+  geometry.setIndex(cells.flatMap(cell=>cell.rock.concat(cell.lava)))
   geometry.computeVertexNormals()
   const rock = new T.MeshLambertMaterial({
     vertexColors: true,
@@ -161,15 +165,45 @@ export function buildLand(root, seed) {
   })
   const { material: hot, updateMagma } = makeLava(volcano)
   const rise = makeVents(root, sources)
-  const terrain = new T.Mesh(geometry, [rock, hot])
-  terrain.receiveShadow = true
-  root.add(terrain)
+  rock.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec3 shelf;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      shelf=position;
+    `)
+    shader.fragmentShader='varying vec3 shelf;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec3 slopeNormal=normalize(cross(dFdx(shelf),dFdy(shelf)));
+      float rockFace=1.-smoothstep(.24,.84,abs(slopeNormal.y));
+      if(rockFace>.01){
+        vec3 p=floor(shelf*6.)/6.;
+        float stratum=p.y*.47+sin(p.x*.42+p.z*.23)*.21+cos(p.x*.21-p.z*.4)*.14;
+        float plane=floor(stratum);
+        float seam=smoothstep(.89,.995,fract(stratum));
+        float tone=1.+.18*sin(plane*4.19)+.09*cos(plane*2.62)-.22*seam;
+        vec3 flecks=texture2D(map,vec2(p.x+p.z,p.y)*.13).rgb;
+        diffuseColor.rgb*=mix(vec3(1.),tone*flecks*1.2,rockFace);
+      }
+    `)
+  }
+  for(const cell of cells){
+    if(cell.bounds.isEmpty())continue
+    const g=new T.BufferGeometry()
+    for(const [name,attribute] of Object.entries(geometry.attributes))g.setAttribute(name,attribute)
+    g.setIndex(cell.rock.concat(cell.lava))
+    if(cell.rock.length)g.addGroup(0,cell.rock.length,0)
+    if(cell.lava.length)g.addGroup(cell.rock.length,cell.lava.length,1)
+    g.boundingSphere=cell.bounds.getBoundingSphere(new T.Sphere())
+    const terrain = new T.Mesh(g,[rock,hot])
+    terrain.name='Terrain'
+    terrain.receiveShadow=true
+    root.add(terrain)
+  }
   // A small removable contact shadow grounds props even without shadow maps.
   // Multiplicative colors let overlapping trees be felled in any order.
   function shade(x, z, radius, strength, remove = false) {
     const att = geometry.attributes.color
-    for (let a = floor(x - radius); a <= x + radius; a++)
-      for (let b = floor(z - radius); b <= z + radius; b++) {
+    for (let a = max(-R,floor(x - radius)); a <= min(R,x + radius); a++)
+      for (let b = max(-R,floor(z - radius)); b <= min(R,z + radius); b++) {
         const d2 = (a - x) ** 2 + (b - z) ** 2
         if (d2 >= radius ** 2) continue
         const i = (b + R) * S + a + R

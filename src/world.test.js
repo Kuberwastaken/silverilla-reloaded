@@ -36,7 +36,9 @@ test('seed controls terrain, vegetation, chest rarity and forage across restarts
 test('the rendered triangles match the collision surfaces and lava burns', () => {
   const scene = new T.Scene(),
     w = createWorld(scene, 1111)
-  const terrain = scene.children[0].children.find((o) => Array.isArray(o.material))
+  const sectors=scene.children[0].children.filter(o=>o.name==='Terrain')
+  assert.ok(sectors.length>8)
+  for (const terrain of sectors) {
   const {
     attributes: { position },
     index,
@@ -53,6 +55,7 @@ test('the rendered triangles match the collision surfaces and lava burns', () =>
       assert.ok(Math.abs(w.height(x, z) - y) < 1e-5)
       if (y > 0.01) assert.equal(w.biome(x, z) === 'lava', group.materialIndex === 1)
     }
+  }
   }
   w.dispose()
 })

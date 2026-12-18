@@ -182,14 +182,14 @@ function palm() {
 }
 
 function silhouette(type) {
-  const { pole, leaf, crown, geometry } = shape()
+  const { pole, leaf, crown, gem, geometry } = shape()
   if (type === 'palm') {
     pole([0, -0.4, 0], [1.4, 6, 0], 0.44, 0.22, 5, 0xb87841)
-    for (let i = 0; i < 10; i++) {
-      leaf(1.4, 6, 0, (i * tau) / 10, 4.15, 0.72, 2.45 + 0.47 * cos(4.3 * i), 4.1, [0x55b436, 0x409735], 2)
+    for (let i = 0; i < 7; i++) {
+      leaf(1.4, 6, 0, (i * tau) / 7, 4.15, 1.01, 2.45 + 0.47 * cos(4.3 * i), 4.1, [0x55b436, 0x409735], 2)
     }
-    for (let i = 0; i < 6; i++)
-      leaf(1.4, 6, 0, (i * tau) / 6 + 0.34, 2.62, 0.57, 3.37, 2.02, [0x79cf2e, 0x8ad935], 1)
+    for (let i = 0; i < 4; i++)
+      leaf(1.4, 6, 0, (i * tau) / 4 + 0.34, 2.62, 0.82, 3.37, 2.02, [0x79cf2e, 0x8ad935], 1)
   } else {
     const dry = type === 'acacia',
       wet = type === 'mangrove'
@@ -199,15 +199,16 @@ function silhouette(type) {
     pole([0, -0.4, 0], [0, h, 0], 0.51, 0.23, 5, 0x76432c)
     for (let i = 0; i < 4; i++) {
       const t = (i * tau) / 4
-      crown(
+      gem(
         1.75 * cos(t),
         h + 0.46 * sin(2 * i),
         1.75 * sin(t),
         2.23,
-        dry ? 0.77 : 1.68,
+        dry ? 0.82 : 1.87,
+        2.29,
         i % 2 ? low : high,
-        t,
-        4
+        4,
+        t
       )
     }
     if (!dry) crown(0, h + 1.61, 0, 2.39, 1.48, high, 0.6, 5)
@@ -746,7 +747,7 @@ export function populate(root, land, seed) {
     const near = batch(geo, true),
       far = tree ? batch(silhouette(type), false) : null
     const radius =
-      (tree ? 40 : chest || type === 'cactus' ? 62 : entries[0].object ? 45 : 36) * (lowPower ? 0.74 : 1)
+      (tree ? 33 : chest || type === 'cactus' ? 57 : entries[0].object ? 38 : 31) * (lowPower ? 0.74 : 1)
     entries.forEach((entry) => {
       const { x, y, z, rotation, scale, object } = entry
       entry.matrix = new T.Matrix4()

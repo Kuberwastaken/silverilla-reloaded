@@ -73,8 +73,8 @@ export function makePeaks(root,random) {
 // Gather vegetation in pockets under vertical ledges. Dangling lianas are
 // anchored against the actual terrain, leaving the broad slabs readable.
 export function growLedges(root,land,random){
-  const rock=new T.IcosahedronGeometry(1,0)
-  const stem=new T.BoxGeometry()
+  const rock=new T.OctahedronGeometry(1,0)
+  const stem=new T.CylinderGeometry(.57,.42,1,3,1,true)
   const material=new T.MeshLambertMaterial({flatShading:true})
   const leaves=new T.InstancedMesh(rock,material,1660)
   const vines=new T.InstancedMesh(stem,material,1160)
