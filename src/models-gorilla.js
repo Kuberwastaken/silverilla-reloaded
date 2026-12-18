@@ -1,3 +1,4 @@
+import { rageEffects } from './models-rage.js'
 import { plant, arc, envelope, gait, paw } from './models-motion.js'
 import {
   Vector3,
@@ -394,9 +395,9 @@ function firelight(body, { head, pupils, teeth, brows }, limbs) {
         (2 * i - 1) * (0.012 + 0.031 * roar + 0.071 * alert - 0.1 * hit + 0.018 * sin(t * 4 + i))
       brow.position.y = 1.169 - 0.036 * alert + 0.025 * roar + 0.038 * hit
     }
-    teeth.scale.y = 1 + 0.13 * alert + 0.26 * fury
-    coat.emissive.setRGB(0.105 * heat + 0.154 * hit, 0.004 * heat + 0.026 * hit, 0.007 * heat + 0.009 * hit)
-    coat.color.setRGB(1 + 0.29 * fury, 1 - 0.51 * fury, 1 - 0.5 * fury)
+    teeth.scale.y = 1 + 0.13 * alert + 0.446 * fury
+    coat.emissive.setRGB(0.007 * heat + 0.064 * hit, 0.001 * heat + 0.014 * hit, 0.002 * heat + 0.004 * hit)
+    coat.color.setRGB(1 + 0.36 * fury, 1 - 0.12 * fury, 1 - 0.15 * fury)
     ember.opacity = heat * 0.92
     for (const mesh of streaks) mesh.visible = fury > 0.015
   }
@@ -417,6 +418,7 @@ export function createGorilla() {
     limb.back = paw()
   }
   const light = firelight(body, features, limbs)
+  const transformation = rageEffects(chest, head, limbs)
   const walk = gait()
   let aggression = 0,
     requested = 0,
@@ -428,16 +430,22 @@ export function createGorilla() {
   }
   root.userData.animate = (t, action = 'idle', phase = 0, speed = 0, distance = 0, actor) => {
     const p = phase
-    const stride = 6.45
+    // Combat applies the size to the whole rig. Measure a full stride in
+    // world metres and convert back to local space for the contact solve.
+    const size = actor?.size || 1
+    const growth = ease(size, 1, 4)
+    const stride = 6.45 * size * (1 - 0.284 * growth)
     const moving = action === 'run'
     const motion = walk.advance(t, actor, moving ? max(0.38, speed) : 0, stride, 8.4)
     const dt = motion.dt,
       run = motion.run,
       cycle = motion.step * 2 * PI
     const dead = action === 'dead' ? ease(p, 0.04, 0.83) : 0
-    const rage = Math.max(requested, actor?.raging ? 1 : 0) * (1 - dead)
+    const rage = Math.max(requested, actor?.raging ? 0.58 + 0.42 * growth : growth) * (1 - dead)
     aggression += (rage - aggression) * (dt ? 1 - Math.exp(-dt * 9) : 1)
     const threat = max(aggression, actor?.rage || 0)
+    const fury = aggression * (1 - dead)
+    const snarl = fury * (0.77 + 0.146 * sin(t * 8.7) + 0.084 * sin(t * 16.5))
     const hit = motion.damage,
       flinch = hit * hit
     const breath = sin(t * 3.1) + 0.37 * sin(t * 5.1) + 0.24 * aggression * sin(t * 11)
@@ -486,7 +494,8 @@ export function createGorilla() {
     const pelvisWave = cos(2 * cycle - 0.39) * run
     const headLag = sin(2 * cycle - 0.933) * run
     const tilt =
-      0.63 -
+      0.63 +
+      0.078 * snarl -
       0.832 * stand +
       0.024 * breath +
       0.068 * run -
@@ -507,7 +516,8 @@ export function createGorilla() {
     body.position.set(
       -0.19 * run * sin(cycle + 0.2) - 0.17 * wind + 0.28 * strike + 0.084 * pound * sin(rhythm),
       2.078 +
-        0.057 * breath +
+        0.057 * breath -
+        0.146 * snarl +
         0.146 * pelvisWave +
         0.185 * stand -
         0.528 * crush -
@@ -545,13 +555,16 @@ export function createGorilla() {
         0.132 * airborne -
         0.073 * motion.turn
     )
-    chest.scale.x = 1 + 0.036 * breath + 0.084 * roar + 0.04 * aggression - 0.064 * thud
+    chest.scale.x = 1 + 0.036 * breath + 0.084 * roar + 0.13 * fury - 0.064 * thud
     chest.scale.z = 1 + 0.044 * breath + 0.053 * roar - 0.119 * thud
     // Keep the eyes locked on the selected contestant, including on the dive.
     const target = actor?.target
     const range = target ? Math.hypot(target.x - actor.x, target.z - actor.z) : 34
     const hunt = target
-      ? Math.min(0.546, Math.atan2(actor.y + 4.291 - target.y, Math.max(3, range - 1.45)))
+      ? Math.min(
+          0.546 + 0.158 * growth,
+          Math.atan2(actor.y + 4.291 * size - target.y, Math.max(3, range - 1.45 * size))
+        )
       : 0
     const scan = target ? 0.044 : 0.19
     head.rotation.set(
@@ -562,20 +575,28 @@ export function createGorilla() {
         0.066 * roar * sin(t * 9) -
         0.284 * stagger +
         0.262 * crush +
-        0.119 * stand +
+        0.059 * stand +
         0.057 * headLag +
         0.213 * dive +
         0.14 * coil +
         0.085 * pressure +
-        Math.max(0, hunt) * 0.76,
+        (Math.max(0, hunt) * 0.76 + 0.136 * snarl + 0.048 * fury * sin(t * 14.5)) * (1 - 0.822 * stand),
       scan * cos(t * 1.86) + 0.072 * sin(t * 3.927) - body.rotation.y * 0.63 + 0.051 * thud,
       0.062 * sin(t * 4) * roar -
         0.157 * stagger * motion.hitSide -
         0.059 * run * sin(cycle - 0.54) +
-        0.051 * hit
+        0.051 * hit +
+        0.053 * snarl * sin(t * 8.12)
     )
-    head.position.z = 1.15 + 0.144 * roar + 0.123 * strike - 0.138 * recoil + 0.069 * sin(cycle) * run
-    head.position.y = 2.55 + 0.063 * breath - 0.065 * thud - 0.056 * pelvisWave
+    head.position.z =
+      1.15 +
+      0.341 * stand +
+      0.181 * snarl +
+      0.144 * roar +
+      0.123 * strike -
+      0.138 * recoil +
+      0.069 * sin(cycle) * run
+    head.position.y = 2.55 + 0.127 * stand + 0.063 * breath - 0.065 * thud - 0.056 * pelvisWave
     const open = Math.min(
       1.14,
       0.075 +
@@ -586,14 +607,15 @@ export function createGorilla() {
         0.481 * stagger +
         0.497 * strike +
         0.242 * run +
-        0.236 * aggression +
+        0.744 * snarl +
         0.083 * thud +
         0.025 * sin(t * 21)
     )
     jaw.rotation.x = 0.483 * open
     jaw.position.set(0.048 * stagger * motion.hitSide, 0.01 - 0.541 * open, 0.622 + 0.293 * open)
     throat.scale.y = 0.22 + 0.728 * sin(open)
-    light(t, aggression, threat, roar, flinch, dead)
+    light(t, fury, threat, roar, flinch, dead)
+    transformation(t, fury, threat * (1 - dead), open)
     for (const limb of limbs) {
       const { s, shoulder, elbow, fist, hip, knee, foot } = limb
       const step = sin(cycle) * run * s
@@ -608,7 +630,7 @@ export function createGorilla() {
       )
       const hand = limb.front.step(motion.step + (s < 0 ? 0.5 : 0), 0.418)
       const toes = limb.back.step(motion.step + (s > 0 ? 0.5 : 0) + 0.094, 0.386)
-      const lope = (run * stride) / 1.58
+      const lope = (run * stride) / (1.58 * size)
       const knuckleLift = hand.lift * run
       const free = max(stand, airborne, stagger, dead, Math.abs(swing), pitchEnd, attackArm ? follow : 0)
       shoulder.rotation.set(
