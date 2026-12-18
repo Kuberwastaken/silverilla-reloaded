@@ -240,3 +240,16 @@ test('player escort calls out and heals a wounded ally through the aid callback'
   assert.ok(battle.humans.some((h) => h.shoutUntil > 0 && h.shout.length))
   assert.ok(battle.humans.some((h) => h.escort && Math.hypot(h.x - player.x, h.z - player.z) < 14))
 })
+
+test('after his first boulder the silverback intercepts the predicted sailing line', () => {
+  const { battle, player } = fixture()
+  Object.assign(player, { boat: true, x: 0, y: 0, z: 86, vz: 8.5 })
+  battle.update(4.98)
+  const jump = battle.boss.telegraph
+  assert.equal(jump.type, 'jump')
+  assert.ok(jump.intercept)
+  assert.ok(jump.z > player.z + 15)
+  player.x += 19
+  battle.update(1.7)
+  assert.ok(battle.boss.z > 100)
+})

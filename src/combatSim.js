@@ -112,6 +112,7 @@ export function createBattle(world, player, seed, events) {
   boss.rage = 0
   boss.raging = false
   boss.rageLeft = 0
+  let chasingBoat = false
   let nextLeap = 5.7,
     frenzyLeap = false
   let lastAttack = '',
@@ -370,8 +371,10 @@ export function createBattle(world, player, seed, events) {
     const r = rand(),
       rage = boss.raging
     let type
-    if (boat) type = d > 36 ? 'boulder' : d > 6 ? 'jump' : 'slam'
-    else if (frenzyLeap) type = 'jump'
+    if (boat) {
+      type = d > 36 && !chasingBoat ? 'boulder' : d > 6 ? 'jump' : 'slam'
+      chasingBoat = type === 'boulder'
+    } else if (frenzyLeap) type = 'jump'
     else if (elapsed >= nextDrum) type = 'drum'
     else if (elapsed >= nextLeap) type = 'jump'
     else if (d > 29) type = lastAttack === 'boulder' ? 'jump' : 'boulder'
@@ -382,7 +385,7 @@ export function createBattle(world, player, seed, events) {
     else type = 'jump'
     lastAttack = type
     boss.yaw = face(boss, target)
-    const reach = type === 'charge' ? (rage ? 39 : 26) : type === 'jump' ? (rage ? 78 : 54) : 350
+    const reach = boat ? 310 : type === 'charge' ? (rage ? 39 : 26) : type === 'jump' ? (rage ? 78 : 54) : 350
     let x = target.x,
       z = target.z
     if (target !== player && (type === 'jump' || type === 'charge')) {
@@ -390,7 +393,7 @@ export function createBattle(world, player, seed, events) {
       z += (target.dz || 0) * target.pace * 0.59
     }
     if (target === player) {
-      const lead = boat ? roll(1.24, 1.82) : 0.42
+      const lead = boat ? (type === 'jump' ? 2.38 : roll(1.24, 1.82)) : 0.42
       x += clamp(player.vx || 0, -10, 10) * lead
       z += clamp(player.vz || 0, -10, 10) * lead
     }
@@ -403,8 +406,11 @@ export function createBattle(world, player, seed, events) {
       nextDrum = elapsed + 22
       fx('roar', boss)
     } else if (type === 'jump') {
-      const warning = warn(boss, type, x, z, rage ? 32 : 23, 1.94)
-      warning.apex = rage ? 43 : 29
+      // The pilot cannot jump, so give them a precise, dodgeable splash
+      // zone. He cuts across the launch heading and turns to face the boat.
+      const warning = warn(boss, type, x, z, boat ? 8.5 : rage ? 32 : 23, boat ? 1.7 : 1.94)
+      warning.apex = boat ? Math.min(72, 32 + d * 0.29) : rage ? 43 : 29
+      warning.intercept = boat
       nextLeap = elapsed + (rage ? 6.4 : 12.1)
       frenzyLeap = false
       boss.action = 'jump'
@@ -442,10 +448,11 @@ export function createBattle(world, player, seed, events) {
       boss.x = w.fromX + (w.x - w.fromX) * t
       boss.z = w.fromZ + (w.z - w.fromZ) * t
       boss.y = Math.max(floor(boss.x, boss.z), w.fromY + (w.y - w.fromY) * t + 4 * w.apex * t * (1 - t))
+      if (w.intercept && t > 0.66) boss.yaw = turn(boss.yaw, face(w, player), dt * 11)
       if (p >= 1) {
         flattenTrees(w.raging ? 7 : 5)
         fx('slam', boss)
-        wave(boss, w.radius, w.raging ? 63 : 46, 'Silverback leap')
+        wave(boss, w.radius, w.intercept ? 34 : w.raging ? 63 : 46, 'Silverback leap')
       }
     } else if (w.type === 'charge') {
       if (p < 0.52) {
