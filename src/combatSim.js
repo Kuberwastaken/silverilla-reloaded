@@ -557,7 +557,10 @@ export function createBattle(world, player, seed, events) {
       }
       if (p >= 1) {
         fx('slam', w)
-        if (height(w.x, w.z) <= 0) fx('splash', w)
+        if (height(w.x, w.z) <= 0) {
+          fx('splash', w)
+          events.splashdown?.(w)
+        }
         splash(w, w.radius, w.naval ? 35 : 55, 'Flying boulder', w.naval ? 2.4 : 9, w.naval ? 0 : 5)
       }
     } else if (w.type === 'swipe') {
@@ -575,7 +578,7 @@ export function createBattle(world, player, seed, events) {
       }
     }
     if (p < 1) return
-    if (w.reveal) {
+    if (w.reveal && !chasingBoat) {
       boss.action = 'roar'
       boss.phase = 0
       boss.cooldown = 2.25
@@ -787,7 +790,7 @@ export function createBattle(world, player, seed, events) {
       const ready = !player.boat || (elapsed >= nextBite && nextThrow - elapsed > 1.5)
       if (d < (player.boat ? 19 : 11) && s.cooldown <= 0 && ready) {
         const aim = predicted(player.boat ? 1.28 : 0.84)
-        if (height(aim.x, aim.z) < 0.1) {
+        if (height(aim.x, aim.z) < 0.1 && dist(s, aim) < 24) {
           const bite = warn(s, 'bite', aim.x, aim.z, player.boat ? 2.6 : 2.35, player.boat ? 1.35 : 1.16)
           s.yaw = bite.yaw
           if (player.boat) nextBite = elapsed + 7.6

@@ -74,6 +74,45 @@ export function createTrails(root, seed, world) {
       )
     }
   }
+  // A pair of concentric splashes gives the pilot a clear read on where a
+  // missed boulder landed. Both use the existing pool and one instanced draw.
+  function splashdown(w) {
+    for (let i = 0; i < 116; i++) {
+      const a = i * 2.39996
+      const dx = Math.sin(a),
+        dz = Math.cos(a)
+      const outer = i % 3 === 0
+      const radius = outer ? 2.6 : 1.2 + rand()
+      const velocity = outer ? 7 + rand() * 5 : 2.7 + rand() * 2
+      puff(
+        w.x + radius * dx,
+        0.17,
+        w.z + radius * dz,
+        velocity * dx,
+        outer ? 3 + rand() * 2 : 7 + rand() * 8,
+        velocity * dz,
+        0.16 + 0.57 * rand(),
+        outer ? 0.46 : 0.77,
+        rand() < 0.52 ? 0xbdfbff : 0x57caef,
+        27
+      )
+    }
+  }
+  function cinders(point, dt) {
+    for (let i = 0; i < Math.min(14, dt * 240); i++)
+      puff(
+        point.x + 4 * (rand() - 0.5),
+        point.y + 4 * (rand() - 0.5),
+        point.z + 4 * (rand() - 0.5),
+        rand() - 0.5,
+        1.2 + rand(),
+        rand() - 0.5,
+        0.13 + rand() * 0.41,
+        0.183 + rand() * 0.241,
+        rand() < 0.47 ? 0xff7e16 : 0xffcb39,
+        8
+      )
+  }
   function tick(dt, battle, player, demo) {
     for (const w of battle.waves) {
       const sprays = Math.min(38, Math.ceil(dt * (143 + w.r * 13)))
@@ -268,5 +307,5 @@ export function createTrails(root, seed, world) {
     debris.count = count
     if (count) debris.instanceMatrix.needsUpdate = debris.instanceColor.needsUpdate = true
   }
-  return { tick, timber }
+  return { tick, timber, splashdown, cinders }
 }

@@ -158,6 +158,7 @@ export function createCombat(scene, world, player, seed, events) {
   const battle = createBattle(world, player, seed, {
     ...events,
     timber: trails.timber,
+    splashdown: trails.splashdown,
     blood: impacts.blood,
     heal: impacts.heal,
   })
@@ -183,7 +184,7 @@ export function createCombat(scene, world, player, seed, events) {
   )
   boulder.scale.y = 0.87
   root.add(boulder)
-  function drawShots(t) {
+  function drawShots(t, dt) {
     let count = 0,
       arrowCount = 0
     for (const shot of battle.shots) {
@@ -217,6 +218,8 @@ export function createCombat(scene, world, player, seed, events) {
       boulder.position.copy(release).lerp(v.set(w.x, w.y, w.z), p)
       boulder.position.y += (w.apex ? 4 * w.apex : 44) * p * (1 - p)
       boulder.rotation.set(t * 7, t * 3, 0)
+      boulder.material.emissive.setHex(w.raging ? 0x51210a : 0)
+      if (w.raging && p > 0) trails.cinders(boulder.position, dt)
     }
   }
 
@@ -248,7 +251,7 @@ export function createCombat(scene, world, player, seed, events) {
       }
       mesh.userData.animate(t + (a.offset || 0), a.action, a.phase, a.speed, distance, a)
     }
-    drawShots(t)
+    drawShots(t, dt)
     paint(battle, t, player, events.demo)
     trails.tick(dt, battle, player, events.demo)
     impacts.tick(dt)
