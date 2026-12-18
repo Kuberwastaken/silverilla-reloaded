@@ -102,6 +102,7 @@ function setMode(next) {
 }
 function close() {
   overlay.hidden = true
+  overlay.classList.remove('watch')
   modal = ''
   panel.replaceChildren()
 }
@@ -209,7 +210,7 @@ function drop() {
   audio.track('')
   if (touch() && document.fullscreenElement) screen.orientation?.lock?.('landscape').catch(() => {})
   unlocks.reset()
-  game = runGame(engine, seed, settings, audio, { notice, award, touch, over,unlocks }, !!game)
+  game = runGame(engine, seed, settings, audio, { notice, award, touch, over,unlocks,death }, !!game)
   setMode('play')
   canvas.focus()
   last = performance.now()
@@ -233,7 +234,15 @@ function resume() {
   input.lock()
   last = performance.now()
 }
-function over({ win, cause, t, p, alive, boss }) {
+function death(cause){
+  input.reset()
+  $('#death').hidden=false
+  $('#cause').textContent=cause
+  $('#notices').replaceChildren()
+}
+function over({ win, cause, t, p, alive, boss, follow }) {
+  $('#death').hidden=true
+  overlay.classList.toggle('watch',follow)
   setMode('end')
   audio.track('end')
   const key = cause === 'Sea escape' ? 'escape' : 'fight'
@@ -395,7 +404,7 @@ function action(name, value) {
 const handlers = {
   map: toggleMap,
   guide,
-  skip: drop,
+  skip: drop,skipDeath:()=>game?.skip(),
   advance,
   craft: crafting,
   settings: settingsSheet,
@@ -440,6 +449,7 @@ document.addEventListener('click', (e) => {
   handlers[el.dataset.go]?.(el)
 })
 document.addEventListener('keydown', (e) => {
+  if(!$('#death').hidden&&['Space','Escape','Enter'].includes(e.code)){e.preventDefault();game.skip();return}
   if (mode === 'intro' && ['Enter', 'Space'].includes(e.code) && !e.repeat) {
     e.preventDefault()
     advance()
@@ -470,6 +480,7 @@ function frame(now) {
     if (mode === 'menu') engine.spectator(dt)
     else if (mode === 'intro') briefing(Math.min(0.22, Math.max(0, raw)))
     else if (mode === 'play') game.tick(dt, input.read())
+    else if(mode==='end')game?.followBattle(dt)
     if (mode === 'menu' || mode === 'play') engine.adjust(raw)
   }
   if (!$('#loading').classList.contains('done')) {

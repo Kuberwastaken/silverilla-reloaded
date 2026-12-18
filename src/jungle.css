@@ -69,3 +69,12 @@
  #frame header button{padding:7px;font-size:16px}
  #frame .panel:not([data-sheet=craft]) .action{min-height:40px;margin-top:6px;padding:.4em 1em .54em}
 }
+#death{pointer-events:none;background:radial-gradient(ellipse at center,transparent 43%,#2207189e);animation:hitFlash .62s}
+@keyframes hitFlash{0%{background:#e3372bc7}to{background:#de222200}}
+#death>div{position:absolute;width:100%;text-align:center;top:10%;text-shadow:0 3px #210f19,0 1px 9px #000}
+#death h2{font-size:clamp(42px,8vh,96px);color:#ffc459;text-shadow:0 4px #ac3622,0 7px #211527}
+#death #cause{display:inline-block;background:#240f22c9;border:2px solid #f6a1678c;padding:.1em .7em .18em;margin-top:.48em;clip-path:var(--steps)}
+#death button{position:absolute;bottom:var(--safeB);right:var(--safeR);pointer-events:auto;padding:.3em .85em;background:#281821dd;clip-path:var(--steps)}
+#overlay.watch{justify-items:start;padding-left:5vw;background:linear-gradient(90deg,#060e14cb,transparent 78%)}
+#overlay.watch #frame .panel{width:min(39vw,480px)}
+@media(max-height:575px){#overlay.watch #frame .panel{font-size:17px;width:min(48vw,395px)}}

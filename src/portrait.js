@@ -77,7 +77,7 @@ const iron = 0x8ba2b9,
   steel = 0x435474,
   dark = 0x20293f,
   brass = 0xe7a545
-function cuirass({ spine, sides }) {
+export function cuirass({ spine, sides }) {
   const b = new Sculpt()
   // Segment the abdomen and rivet the breastplate down its centerline.
   b.shape(

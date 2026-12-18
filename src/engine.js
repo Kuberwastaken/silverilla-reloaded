@@ -1,3 +1,4 @@
+import {createCutaway,makeHero} from './cutaway.js'
 import { createSpare } from './spare.js'
 import { fractures } from './fractures.js'
 import * as T from 'three'
@@ -111,6 +112,7 @@ export function createEngine(canvas, settings) {
   const cracks = fractures(scene)
   const fx = effects(scene),
     finale = createFinale(scene)
+  const hero=makeHero(scene),cutaway=createCutaway(scene,camera,fx,hero,settings)
   let world,
     battle,
     seed,
@@ -118,9 +120,11 @@ export function createEngine(canvas, settings) {
     player,
     orbit = 0
   const center = new T.Vector3()
+  let firstAngle=0
   function level(next, force = false) {
     battle?.dispose()
     fx.clear()
+    cutaway.clear()
     cracks.clear()
     finale.clear()
     boat.visible = false
@@ -142,6 +146,7 @@ export function createEngine(canvas, settings) {
     })
     const b = battle.boss
     center.set(b.x, b.y, b.z)
+    firstAngle=b.yaw
     elapsed = orbit = 0
   }
   function start(next, p, events, force) {
@@ -149,8 +154,8 @@ export function createEngine(canvas, settings) {
     player = p
     Object.assign(p, world.spawn)
     p.y = world.height(p.x, p.z)
-    battle = createCombat(scene, world, p, seed, events)
-    return { battle, world, fx, camera, hands, boat, cracks }
+    battle = createCombat(scene,world,p,seed,{...events,view:camera.position})
+    return { battle, world, fx, camera, hands, boat, cracks,cutaway,hero,scene }
   }
   function environment(dt, t, phase, hasTorch = false, demo = false) {
     const daylight = smooth(-0.48, 0.48, -cos(phase * 2 * PI))
@@ -240,7 +245,7 @@ export function createEngine(canvas, settings) {
       portrait = camera.aspect < 1
     const wide = smooth(3, 13, t) * (1 - smooth(31, 43, t))
     const aerial = smooth(13, 23, t) * (1 - smooth(24, 32, t))
-    const theta = 0.22 - elapsed * 0.151
+    const theta = firstAngle + 0.22 - elapsed * 0.151
     const size = b.size || 1
     const radius = (portrait ? 18 : 14.85) * size + wide * 7 + aerial * 59
     const x = sin(theta),

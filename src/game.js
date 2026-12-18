@@ -59,7 +59,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   let ending,
     meleeHits = 0,
     tip
-  const { world, battle, fx, camera, hands, boat, cracks } = engine.start(
+  const { world, battle, fx, camera, hands, boat, cracks,cutaway,hero,scene } = engine.start(
     seed,
     p,
     {
@@ -133,7 +133,12 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   }
   function finish(cause, win = false) {
     if (ending || done) return
-    ending = { cause, win, elapsed: t, delay: cause === 'Nuclear blast' ? 4 : win ? 1.22 : 0.84 }
+    const follow=!win&&cause!=='Nuclear blast'
+    ending={cause,win,elapsed:t,alive,boss:{hp:boss.hp,maxHp:boss.maxHp},follow,delay:cause==='Nuclear blast'?4:win?1.22:5.7}
+    if(follow){
+      cutaway.begin(p,world)
+      ui.death(cause)
+    }
     if (cause === 'Nuclear blast') {
       award('boom')
       audio.fx('boom')
@@ -472,12 +477,24 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     else if (nuked && deadline - t < 10) alert = 'NUCLEAR IMPACT'
     bossFight = dist(p, boss) < 16 + 3.8 * (boss.size || 1) && boss.engaged
   }
+  let after=0
+  function followBattle(dt){
+    if(!ending?.follow)return
+    after+=dt
+    const delta=dt*(after<1.45?.36:.9)
+    t+=delta
+    battle.update(delta,t)
+    engine.environment(delta,t,phase,false,true)
+    cutaway.frame(dt,p,boss,world)
+    engine.draw(false)
+  }
   function tick(dt, input) {
-    t += dt
-    if (done) return
+    if(done)return
+    if(!ending?.follow)t+=dt
     if (ending) {
       ending.delay -= dt
-      if (ending.cause === 'Nuclear blast') {
+      if(ending.follow)followBattle(dt)
+      else if (ending.cause === 'Nuclear blast') {
         engine.finale(camera, p, ending.delay - 4)
         engine.draw(false)
       } else {
@@ -488,7 +505,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       }
       if (ending.delay <= 0 && !done) {
         done = true
-        ui.over({ ...ending, p, t: ending.elapsed, alive, seed, boss })
+        ui.over({ ...ending, p, t: ending.elapsed, seed })
       }
       return
     }
@@ -589,7 +606,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     engine.draw()
   }
   return {
-    tick,
+    tick,followBattle,skip(){if(ending?.follow){ending.delay=0;after=6;cutaway.frame(6,p,boss,world)}},
     interact,
     p,
     make,
