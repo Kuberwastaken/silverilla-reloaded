@@ -22,6 +22,16 @@ function fixture(seed = 43, demo = false) {
   return { battle, player, kills, injuries, effects }
 }
 
+// Isolate the intended target of a ballistics test. In ordinary play a
+// nearer contestant can intercept any shot, even an enchanted arrow.
+function clearFiringLane(battle) {
+  for (const h of battle.humans) {
+    h.x = 27 + h.id % 10
+    h.z = Math.floor(h.id / 10)
+    h.hesitate = 3
+  }
+}
+
 test('the seed reproduces a full cast and combat choices', () => {
   const a = fixture(),
     b = fixture(),
@@ -47,7 +57,7 @@ test('the seed reproduces a full cast and combat choices', () => {
 
 test('spear flies from the eye, damages once and returns to the thrower', () => {
   const { battle } = fixture()
-  for (const h of battle.humans) h.hesitate = 3
+  clearFiringLane(battle)
   assert.equal(battle.throwSpear(0, 0.08, -0.996, 61), true)
   assert.equal(battle.throwSpear(0, 0.08, -0.996, 61), false)
   assert.equal(battle.spearOut, true)
@@ -132,9 +142,10 @@ test('only player strikes count as hit markers and overkill is capped', () => {
       },
     }
   )
+  clearFiringLane(battle)
   battle.hit(battle.boss, 3, 'Contestant')
   battle.hit(battle.boss, 20, 'player')
-  battle.throwSpear(0, 0, -1, 50)
+  battle.throwSpear(0, 0.08, -0.996, 50)
   battle.update(0.78)
   battle.hit(battle.sharks[0], 300, 'player')
   assert.deepEqual(markers, [
@@ -180,6 +191,7 @@ test('bow shots resolve independently from spear recalls, stop at terrain and co
         if (type === 'hit') launches.push([n, source])
       },
     })
+    clearFiringLane(battle)
     battle.shootArrow(0, 0.07, -0.9975, 61, true)
     assert.equal(battle.spearOut, false)
     assert.ok(battle.throwSpear(1, 0, 0, 25))
@@ -299,6 +311,7 @@ test('a finishing arrow keeps ranged credit while the player switches weapons', 
       fx() {},
     }
   )
+  clearFiringLane(battle)
   battle.shootArrow(0, 0, -1, 5000, true)
   battle.update(0.6)
   assert.deepEqual(kills, [['gorilla', 'player', 'arrow']])
@@ -386,6 +399,7 @@ test('rage scales the giant and its projectile hitbox together before returning 
   assert.equal(boss.size, 4)
   // Shot 11 m off center would sail past his ordinary 3.8 m hitbox.
   const health = boss.hp
+  clearFiringLane(battle)
   battle.shootArrow(0.399, 0, -0.917, 90)
   battle.update(0.55)
   assert.ok(boss.hp <= health - 90)
