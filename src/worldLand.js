@@ -1,6 +1,7 @@
 // The same triangles drive physics, the map and the painted terrain.
 import * as T from 'three'
 import { paintedTile, randomStream } from './worldTexture.js'
+import { makeLava, makeVents } from './worldLava.js'
 
 const { sin, cos, hypot, atan2, floor, abs, min, max, PI } = Math
 const clamp = t => max(0, min(1, t))
@@ -61,8 +62,9 @@ export function buildLand(root, seed) {
     const flank = dist + clamp((dist-4)/14) * (1.4*cos(6*theta+a)+1.3*sin(9*theta+b)+wiggle)
     let melt = dist < 4.9
     for (let i=0; i<arms.length && !melt; i++) {
-      const delta = theta - arms[i] + .11*sin(dist*.43+i) + .06*cos(dist*.73)
-      if (dist<channels[i] && cos(delta) > 0 && abs(sin(delta)*dist) < 1.22+.32*sin(dist*.7)) melt = true
+      const delta = theta - arms[i] + .081*sin(dist*.39+i) + .032*cos(dist*.66)
+      const width=(i===1?1.82:1.43)+.28*sin(dist*.7)
+      if (dist<channels[i] && cos(delta)>0 && abs(sin(delta)*dist)<width) melt=true
     }
     if (dist < 38) {
       const summit = volcano.y + .92*sin(4*theta+a) + .66*cos(7*theta+d)
@@ -73,7 +75,7 @@ export function buildLand(root, seed) {
     }
     if (melt) {
       region = 'lava'
-      h -= .19
+      h -= .045
     }
     if (h<0) region = 'water'
     return [h,region]
@@ -85,6 +87,13 @@ export function buildLand(root, seed) {
     const [y,type] = surface(x,z)
     heights[regions.length] = y
     regions.push(type)
+  }
+  // Burn a bare basalt margin, so tree roots never occupy a lava channel.
+  for(let i=0;i<regions.length;i++) if(regions[i]==='lava') {
+    for(let x=-2;x<=2;x++) for(let z=-2;z<=2;z++) {
+      const j=i+x+z*S
+      if(regions[j]!=='water' && regions[j]!=='lava') regions[j]='basalt'
+    }
   }
   function height(x,z) {
     if (abs(x)>=R || abs(z)>=R) return -3
@@ -105,7 +114,7 @@ export function buildLand(root, seed) {
   }
 
   const indices=[], lava=[], pos=[], rgb=[], uv=[], color=new T.Color()
-  const lavaIndices = new Map()
+  const lavaIndices = new Map(), sources=[]
   for (let i=0; i<heights.length; i++) {
     const x=i%S-R, z=floor(i/S)-R, y=heights[i]
     const type = regions[i]
@@ -126,11 +135,13 @@ export function buildLand(root, seed) {
   function magma(i) {
     if (!lavaIndices.has(i)) {
       const v = pos.length/3
-      const hot = palettes.lava
-      color.copy(hot[0]).lerp(hot[rand()>.45 ? 1 : 2], rand())
-      pos.push(...pos.slice(i*3,i*3+3))
-      rgb.push(color.r,color.g,color.b)
-      uv.push(...uv.slice(i*2,i*2+2))
+      let core=0
+      for(const offset of [-1,1,-S,S]) if(regions[i+offset]==='lava') core+=.25
+      const x=i%S-R,z=floor(i/S)-R
+      if(core>.49 && rand()<.34) sources.push(x,heights[i],z)
+      pos.push(x,heights[i],z)
+      rgb.push(1,1,1)
+      uv.push(max(0,core*2-1),0)
       lavaIndices.set(i,v)
     }
     return lavaIndices.get(i)
@@ -154,7 +165,8 @@ export function buildLand(root, seed) {
   geometry.addGroup(indices.length,lava.length,1)
   geometry.computeVertexNormals()
   const rock = new T.MeshLambertMaterial({vertexColors:true,map:paintedTile('ground'),flatShading:true,color:new T.Color(1.11,1.13,1.2)})
-  const hot = new T.MeshBasicMaterial({vertexColors:true,map:paintedTile('lava')})
+  const {material:hot,updateMagma}=makeLava(volcano)
+  const rise=makeVents(root,sources)
   const terrain = new T.Mesh(geometry,[rock,hot])
   terrain.receiveShadow = true
   root.add(terrain)
@@ -173,8 +185,7 @@ export function buildLand(root, seed) {
     att.needsUpdate=true
   }
   return {height,biome,volcano,lake,desert,shade,spawn:{x:0,z:47}, updateMagma(t) {
-    hot.map.offset.y=t*.14
-    hot.map.offset.x=Math.sin(t)*.18
-    hot.color.setScalar(1.35+.28*sin(3*t))
+    updateMagma(t)
+    rise(t)
   }}
 }
