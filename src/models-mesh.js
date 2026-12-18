@@ -156,3 +156,27 @@ export class Sculpt extends Blocks {
     return this
   }
 }
+
+// Keep the previous local pose briefly when the simulation changes action
+// mid-stride. Blending in rig space never lags the actor's gameplay position.
+export function blendActions(animate,joints,duration) {
+  const previous=joints.map(()=>new T.Quaternion())
+  const position=new T.Vector3()
+  let since=-Infinity, then=-Infinity, last
+  return function(t,action,...args) {
+    if(t<=then || t-then>=duration) since=-Infinity
+    else if(last!==action){
+      since=then
+      position.copy(joints[0].position)
+      for(let i=0;i<joints.length;i++) previous[i].copy(joints[i].quaternion)
+    }
+    animate(t,action,...args)
+    if(t-since<duration){
+      const weight=ease(t-since,duration,0)
+      joints[0].position.lerp(position,weight)
+      for(let i=0;i<joints.length;i++) joints[i].quaternion.slerp(previous[i],weight)
+    }
+    then=t
+    last=action
+  }
+}

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Sculpt, group, sin, cos, PI, ease, tint } from './models-mesh.js'
+import { Sculpt, group, sin, cos, PI, ease, tint, blendActions } from './models-mesh.js'
 import { createWeapon } from './models-weapons.js'
 
 const skins=[0xae5c35,0xf2b486,0x743e29,0xbb734a,0xd58c5b,0x60332b,0xf6bc98,0x934825]
@@ -172,5 +172,6 @@ export function createHuman(index=0) {
     }
   }
   root.userData.animate(0)
+  root.userData.animate=blendActions(root.userData.animate,[...bones,grip],.093)
   return root
 }

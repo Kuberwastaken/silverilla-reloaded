@@ -1,5 +1,5 @@
 import { Vector3, Quaternion } from 'three'
-import { group, Sculpt, PI, sin, cos, ease, max, tint } from './models-mesh.js'
+import { group, Sculpt, PI, sin, cos, ease, max, tint, blendActions } from './models-mesh.js'
 
 const ink=0x100e17, fur=0x222333, shadow=0x171823, tuft=0x373a48
 const skin=0x4e4750, dark=0x312e38, lit=0x655860, silver=0x9494a0
@@ -255,5 +255,8 @@ export function createGorilla() {
     }
   }
   root.userData.animate(0)
+  const joints=[body,head,jaw]
+  for(const limb of limbs) joints.push(limb.shoulder,limb.elbow,limb.fist,limb.hip,limb.knee,limb.foot)
+  root.userData.animate=blendActions(root.userData.animate,joints,.119)
   return root
 }
