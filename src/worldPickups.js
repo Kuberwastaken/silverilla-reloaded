@@ -1,6 +1,25 @@
 // Original low-resolution reliefs. Equal-colour horizontal runs share a face,
 // and only the exposed contour is extruded into sides.
 const icons = {
+  apple:{
+    unit:.043,depth:.175,colors:{k:0x492020,b:0x793c24,m:0x975531,l:0x369440,h:0x9cd846,r:0x9c1930,s:0xdb202e,t:0xff4b38,p:0xffb375,w:0xfff4ce},
+    rows:[
+      '....kk.......',
+      '....kmk..kkk.',
+      '.....kbkkhlk.',
+      '.....kbkllk..',
+      '..kkk.k.kkk..',
+      '.kpttkbkttsk.',
+      'ktwpttttttssk',
+      'kpwttttttsssk',
+      'kptttssssssrk',
+      'ktssssssssrrk',
+      '.ksssssssrrk.',
+      '.kssssssrrrk.',
+      '..krsrrsrrk..',
+      '...kk..kkk...'
+    ]
+  },
   stick: {
     unit: 0.05,
     depth: 0.13,

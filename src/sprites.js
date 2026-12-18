@@ -127,26 +127,25 @@ hggghhhhgghhhiiiiji
 ....hiiiiiijjjjj
 .......jjjjjj`,
   wood: `
-............nmnmn
-..........nommmmccb
-.........nnmnccmbcb
-.......nnoncmccbcbb
-......nnnmcmmcbbaab
-....pnomcmmcbbaabaa
-...pnmnmmccbbccbaa
-..mnmcccmmbbbaab
-.nmccbbmccbbbba..mn
-mnooonmbbbbaaa.nnmcb
-noppponbbbaa.nnmmcbb
-opmccpnbba.nmmcccbba
-opmomona.nomcccbcba
-nomccpma.mccbbcbba
-mnpopncb.ononbbba
-.cmnncb.mppponba
-..bbbb..opcmpnba
-........opmopma
-........mnppnc
-.........bmmc`,
+................pq
+...............poqm
+..............pnmcb
+.............nnmcb
+...........Gnnccb
+........AAGmnccb
+.......GGGnnccb
+........Lnmccb
+........pnmcb
+.......pnncb
+......onmcb
+.....onncb
+....onmcb
+...onmcb
+..onmcb
+.onmcb
+ppncb
+qocb
+.bb`,
   berry: `
 ..........bb...GGGGA
 ..AGGG...bb..GGAAGG
@@ -380,12 +379,19 @@ occccccccccbbb
 ..ommmnnmm
 ..baaaaabb`),
   stone: paint(`
-.....eeeff
-...edfeegfg
-..effghfffgg
-.dffgghiigghh
-.ghhiigggiii
-..hiiiiiiii`),
+....deeeefeeeee
+...defeeedddefe
+..ddffffeefegfg
+.deeefffgfgffgg
+eeffeeefffeehhg
+ffefggffggeghih
+fggffggghhfhgih
+ffgggghhgffhihj
+eegghhgfghghiii
+fgggfghhgfgiijj
+gghhffhhgghiij
+ggfghhhihgii
+hhgghghihhi`),
 })
 function recolor(key, map) {
   return paint(art[key].replace(/[a-zA-Z]/g, (k) => map[k] || k))

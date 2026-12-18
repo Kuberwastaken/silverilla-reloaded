@@ -131,6 +131,10 @@ function shape() {
   return { tri, quad, block, pole, gem, leaf, crown, geometry }
 }
 
+export function fruitGeometry(){
+ return carvePickup('apple',shape())
+}
+
 function palm() {
   const { pole, gem, leaf, geometry } = shape()
   const path = (t) => [1.4 * t * t * (2.35 - 1.35 * t), t * 6, 0]
