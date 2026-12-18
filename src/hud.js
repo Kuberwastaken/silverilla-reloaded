@@ -1,4 +1,4 @@
-import { bill, completeness } from './voyage.js'
+import { bill, boostCooldown, completeness } from './voyage.js'
 import { dashCost } from './traversal.js'
 import { belt } from './inventory.js'
 import { Vector3 } from 'three'
@@ -165,9 +165,19 @@ export function createHud(p) {
     .map((k) => '<span>' + sprite(k) + '<strong id="supply-' + k + '"></strong></span>')
     .join('')
 
+  let lastGate = 0
   function sail() {
     $('hud').classList.remove('atDock')
     $('hud').classList.add('sailing')
+    $('hullIcon').innerHTML = sprite('boat')
+    const course = p.voyage.course
+    $('gateTicks').replaceChildren(
+      ...course.gates.map((g) => {
+        const tick = document.createElement('i')
+        tick.style.left = (100 * g.s) / course.length + '%'
+        return tick
+      })
+    )
     $('notices').replaceChildren()
     $('numbers').replaceChildren()
     $('radar').classList.remove('zoomed')
@@ -176,6 +186,18 @@ export function createHud(p) {
     if (p.boat) {
       const v = p.voyage
       set('hullHP', p.hull)
+      set('knots', v.knots + ' kn')
+      $('hullMeter').style.width = p.hull + '%'
+      $('boostMeter').style.transform = 'scaleX(' + (1 - p.dashCool / boostCooldown) + ')'
+      set('boostStatus', p.dashCool > 0 ? p.dashCool.toFixed(1) + 's' : 'Ready')
+      $('boostStatus').classList.toggle('ready', !p.dashCool)
+      if (lastGate !== v.progress && v.progress > 0) {
+        for (const [i, g] of v.course.gates.entries()) {
+          if (g.state && g.s > lastGate)
+            $('gateTicks').children[i].className = g.state === 1 ? 'made' : 'miss'
+        }
+        lastGate = v.progress
+      }
       set('raceLeft', Math.ceil(v.course.length - v.progress) + ' m')
       set('repairs', v.passed + ' / 6 gates')
       $('raceBar').style.width = (100 * v.progress) / v.course.length + '%'
@@ -184,8 +206,8 @@ export function createHud(p) {
       set(
         'courseHint',
         touch
-          ? 'Steer with stick  •  » Boost  •  Green flags repair'
-          : 'A D   Steer    W S   Speed    Space   Boost    Green flags repair'
+          ? 'Stick to steer  •  Green gates repair + recharge'
+          : 'A D   Steer    W S   Speed    Space   Boost    Gates repair + recharge'
       )
       return
     }
@@ -314,7 +336,10 @@ export function createHud(p) {
     set('distance', Math.round(Math.hypot(dx, dz)) + 'm')
     $('direction').style.transform = 'rotate(' + (Math.atan2(dx, -dz) + p.yaw) + 'rad)'
     $('dashFill').style.transform = 'scaleX(' + Math.max(0, 1 - (p.dashCool || 0) / 1.45) + ')'
-    $('dash').classList.toggle('charging', p.dashCool > 0 || p.exhausted || p.stamina < dashCost)
+    $('dash').classList.toggle(
+      'charging',
+      p.dashCool > 0 || (!p.boat && (p.exhausted || p.stamina < dashCost))
+    )
     $('dashGauge').classList.toggle('waiting', p.exhausted || p.stamina < dashCost)
     const touch = document.body.classList.contains('mobile')
     if (t >= until) $('radio').hidden = true

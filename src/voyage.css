@@ -124,6 +124,82 @@
 #hud.sailing #sailPanel {
   display: block;
 }
+#helm,
+#hud.sailing .topLeft > .hp {
+  display: none;
+}
+#hud.sailing #helm {
+  display: grid;
+  gap: 0.16em;
+  min-width: clamp(124px, 16vw, 254px);
+  padding: 0.28em 0.55em 0.45em;
+  --glass-tone: 7 34 51;
+}
+#helm .instrument {
+  display: flex;
+  gap: 0.35em;
+  align-items: center;
+}
+#helm strong {
+  margin-left: auto;
+}
+#helm .bar {
+  height: 0.48em;
+}
+#helm .bar + .instrument {
+  margin-top: 0.12em;
+}
+#hullMeter {
+  background: linear-gradient(#ceff9a 30%, #35c989 30% 74%, #068074 74%);
+}
+#helm:has(.low) #hullMeter {
+  background: #ff6139;
+}
+#boostStatus.ready,
+#knots {
+  color: #8ffaff;
+}
+#boostMeter {
+  transform-origin: left;
+  background: linear-gradient(#c7ffff 30%, #44ccff 30% 74%, #2383e6 74%);
+}
+#channel {
+  position: relative;
+  margin-block: 0.34em 0.28em;
+}
+#channel .bar:after {
+  display: none;
+}
+#gateTicks i {
+  position: absolute;
+  top: 50%;
+  width: 0.56em;
+  height: 0.56em;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: #eaf9fe;
+  border: 2px solid #261625;
+}
+#gateTicks .made {
+  background: #5aff91;
+}
+#gateTicks .miss {
+  background: #ff6c4b;
+}
+#hud.sailing #courseHint {
+  white-space: normal;
+}
+@media (max-height: 490px) {
+  #hud.sailing #sailPanel {
+    padding-block: 0.2em 0.26em;
+    max-width: 50vw;
+  }
+  #hud.sailing #courseHint {
+    font-size: 0.76em;
+  }
+  #hud.sailing #helm {
+    font-size: 0.92em;
+  }
+}
 #hud.sailing
   :is(
     #stamina,
@@ -213,9 +289,6 @@
 #hud.sailing #radio img {
   width: 3.35em;
   height: 3.35em;
-}
-#hud.sailing #hullHP {
-  font-size: 1.2em;
 }
 #hud.sailing #hullHP {
   color: #bcf19a;

@@ -3,6 +3,7 @@ const { sin, cos, atan2, hypot, min, max, PI } = Math
 const { clamp, lerp, damp } = MathUtils
 
 // Only finished planks fit the hull. Extra provisions stay in the bag.
+export const boostCooldown = 3.8
 export const bill = { planks: 36, iron: 3, berries: 3 }
 export function provision(p) {
   const fitted = p.fitted
@@ -94,7 +95,7 @@ export function sailing(p, wreck, route) {
     p.dashCool = max(0, p.dashCool - dt)
     if (boost && !p.dashCool) {
       turbo = 0.68
-      p.dashCool = 3.8
+      p.dashCool = boostCooldown
     }
     boost = false
     turbo = max(0, turbo - dt)
@@ -118,6 +119,7 @@ export function sailing(p, wreck, route) {
     p.speed = speed / 11
     mode.steer = lateral / 10.25
     mode.turbo = turbo
+    mode.knots = Math.round(speed * 1.94384)
     mode.heading = sub.a
     mode.offset = offset
     let reward = 0,
@@ -128,6 +130,7 @@ export function sailing(p, wreck, route) {
         if (g.state === 1) {
           crossed = true
           mode.passed++
+          p.dashCool = 0
           reward = min(18, 100 - p.hull)
           p.hull += reward
         } else reward = -1

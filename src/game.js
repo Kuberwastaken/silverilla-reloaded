@@ -109,7 +109,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (type === 'rage') {
       near = max(0.45, near)
       shake = max(shake, 0.55 * near)
-      notice('Silverback gorilla enraged!')
+      if (!p.boat) notice('Silverback gorilla enraged!')
     }
     if (type === 'tremor') shake = max(shake, 0.37)
     if (type === 'roar') near = max(0.13, near)
@@ -340,6 +340,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (atWreck(p, world.wreck)) {
       if (completeness(p) >= 1) {
         attack = null
+        tip = null
         sea.launch()
         audio.track('chase')
         ui.unlocks.clearHints()
@@ -640,7 +641,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
         audio.fx('loot')
       } else if (outcome.reward === 0 && outcome.crossed) {
         audio.fx('loot', 0.46)
-        hud.gain('Clean pass')
+        hud.gain('Clean pass • Boost ready')
       }
       if (Math.floor(p.voyage.age * 1.38) > Math.floor((p.voyage.age - dt) * 1.38)) audio.fx('splash', 0.36)
       if (outcome.finished) finish('Sea escape', true)

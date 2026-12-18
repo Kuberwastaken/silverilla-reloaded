@@ -125,6 +125,12 @@
       <div id="voices"></div>
       <div id="hurt"></div>
       <div class="topLeft">
+        <div id="helm" class="pill">
+          <div class="instrument"><b id="hullIcon"></b> Hull <strong id="hullHP">100</strong></div>
+          <div class="bar"><div id="hullMeter"></div></div>
+          <div class="instrument">Boost <strong id="boostStatus">Ready</strong></div>
+          <div class="bar"><div id="boostMeter"></div></div>
+        </div>
         <div class="pill hp">
           <b data-icon="heart"></b><strong id="health">100</strong>
           <div class="bar"><div id="hpFill"></div></div>
@@ -184,14 +190,16 @@
           ><span id="wreckRange"></span>
         </div>
         <div id="parts"></div>
-        <div id="dockHint">2 planks per wood</div>
+        <div id="dockHint">Craft 2 wood → 4 planks</div>
       </div>
       <div id="sailPanel">
         <div class="raceTop">
-          <span>HULL <strong id="hullHP">100</strong></span
-          ><span id="repairs"></span><span id="raceLeft"></span>
+          <span id="knots"></span><span id="repairs"></span><span id="raceLeft"></span>
         </div>
-        <div class="bar"><div id="raceBar"></div></div>
+        <div id="channel">
+          <div class="bar"><div id="raceBar"></div></div>
+          <div id="gateTicks"></div>
+        </div>
         <div id="courseHint"></div>
       </div>
       <div id="cross"></div>
