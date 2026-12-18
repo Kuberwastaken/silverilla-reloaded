@@ -467,7 +467,7 @@ export function createBattle(world, player, seed, events) {
         flattenTrees(w.raging ? 7 : 5)
         fx('slam', boss)
         if (w.intercept) fx('splash', boss)
-        wave(boss, w.radius, !w.intercept && w.raging ? 63 : 46, 'Silverback leap')
+        wave(boss, w.radius, !w.intercept && w.raging ? 63 : 46, 'Gorilla leap')
       }
     } else if (w.type === 'charge') {
       if (p < 0.52) {
@@ -484,7 +484,7 @@ export function createBattle(world, player, seed, events) {
       for (const a of combatants) {
         if (!a.hp || w.seen.has(a) || dist(a, boss) > w.radius || Math.abs(a.y - boss.y) > 3.5) continue
         w.seen.add(a)
-        strike(a, 70, 'Silverback charge', Math.sin(w.yaw), Math.cos(w.yaw), 16, 6)
+        strike(a, 70, 'Gorilla charge', Math.sin(w.yaw), Math.cos(w.yaw), 16, 6)
         fx('swing', a)
       }
     } else if (w.type === 'boulder') {
@@ -501,14 +501,14 @@ export function createBattle(world, player, seed, events) {
       boss.phase = 0.5 * p
       if (p >= 1) {
         fx('swing', boss)
-        splash(boss, w.radius, w.raging ? 72 : 58, 'Silverback swipe', 12, 4, 1.84)
+        splash(boss, w.radius, w.raging ? 72 : 58, 'Gorilla swipe', 12, 4, 1.84)
       }
     } else {
       boss.phase = 0.64 * p
       if (p >= 1) {
         flattenTrees(4.4)
         fx('slam', boss)
-        wave(boss, w.radius, w.raging ? 58 : 45, 'Silverback slam')
+        wave(boss, w.radius, w.raging ? 58 : 45, 'Gorilla slam')
       }
     }
     if (p < 1) return

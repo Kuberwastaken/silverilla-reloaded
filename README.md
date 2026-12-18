@@ -1,6 +1,6 @@
 # Silverilla Reloaded
 
-You, 99 computer-controlled contestants and a silverback on a volcanic island. You have a rock, 100 HP and at most three minutes. **Escape by boat or bring down the silverback.** The last man standing can still lose.
+You, 99 computer-controlled contestants and a gorilla on a volcanic island. You have a rock, 100 HP and at most three minutes. **Escape by boat or bring down the gorilla.** The last man standing can still lose.
 
 The title screen orbits a live battle. Click the seed to revisit an island, shuffle for a different one or open `/?seed=89`. Play opens a three-shot challenge briefing. Drop in or skip it to start the clock with 100 HP on the far side of the island. Starting a round resets the fight. The seed determines terrain, plant life, chest locations, loot rolls and the cast. The starting hour, eruptions and apple drops vary even on a retry.
 
@@ -30,7 +30,8 @@ For a production build, run `npm run build`. Serve `dist/` from the root of a st
 | Inventory and crafting | E or I | Hammer |
 | Heal | Q | Fruit |
 | Light or extinguish torch | T | Tap torch in belt |
-| Equip weapon | 1 to 6 or mouse wheel | Tap weapon in belt |
+| Select slot or cycle tools | 1 to 9 or mouse wheel | Tap the hotbar |
+| Swap hands or toggle torch | X | Tap the off-hand shortcut |
 | Pause | P or Escape | Pause or rotate to portrait |
 
 On phones, rotate into landscape before starting. The stick, aim and action controls work simultaneously. Auto graphics adjusts the render scale. Dynamic shadows start off on touch devices and can be enabled independently in settings.
@@ -40,12 +41,13 @@ On phones, rotate into landscape before starting. The stick, aim and action cont
 - Walk over sticks, rocks and food. Hold attack while facing a trunk. A stone axe fells a tree in two hits. A tree yields four wood and can drop an apple.
 - Berries grow in meadows and jungle. Mushrooms favor swamp and sheltered forest. Each food heals 30 HP. Craft an off-hand torch with one wood to see farther at night.
 - Press F to open a chest, or hold attack to smash it. The split on the lid or trunk grows with each hit. Fists take eight hits on a chest. The axe is faster.
-- The backpack shows every resource stack and tool. Pick a recipe to see what you have and what you need, then craft it. Tap a stored weapon to bring it back to the hotbar. The first two slots always hold fists and your starting rock.
+- Drag stacks between the 27 backpack spaces and the bottom row of nine quick slots. Tap a weapon to equip it. Select an ingredient and tap the 2×2 grid, or choose a recipe from the book and take the result. Crafting only consumes the materials once you take the result.
+- The upper slot beside your portrait holds an iron chestplate. It costs five iron and absorbs 25% of incoming damage. The lower slot holds your off-hand item. Drag a spare tool or torch there, or tap the empty slot and then an item. Use X or tap the off-hand shortcut to swap weapons or toggle the torch.
 - Craft a pickaxe and strike copper-colored ore three times for iron and stone. Try all three sword tiers, a returning spear or a bow with unlimited arrows.
 - Common chests hold supplies. Rare and legendary chests can grant charms for the current run. The five mythic chests on remote ledges are the only source of the enchanted Emberblade, Thunder Axe and Spirit Bow. Look for the pink beacons.
-- The other 99 men form eleven squads. Watch for their calls as they forage, arm themselves, flank and retreat. A nearby medic may patch you up. The silverback’s rage meter fills with time and damage. During a frenzy, expect 43-metre leaps and wide shockwaves.
-- Red on the map marks the silverback. White dots mark contestants, orange marks sharks, and chest markers match their rarity. Watch for warning circles. Jump over the outer edge of a shockwave and run out of its center.
-- A boat costs 20 wood and 5 stone. Launch at a shallow stretch of ocean with a clear route out. Keep moving and change course after the silverback aims. Dash sideways to avoid the landing, then sail past 181 metres from the center. Once you launch, the silverback prioritizes you.
+- The other 99 men form eleven squads. Watch for their calls as they forage, arm themselves, flank and retreat. A nearby medic may patch you up. The gorilla’s rage meter fills with time and damage. During a frenzy, expect 43-metre leaps and wide shockwaves.
+- Red on the map marks the gorilla. White dots mark contestants, orange marks sharks, and chest markers match their rarity. Watch for warning circles. Jump over the outer edge of a shockwave and run out of its center.
+- A boat costs 20 wood and 5 stone. Launch at a shallow stretch of ocean with a clear route out. Keep moving and change course after the gorilla aims. Dash sideways to avoid the landing, then sail past 181 metres from the center. Once you launch, the gorilla prioritizes you.
 - When 20 contestants remain or two minutes elapse, the host pulls out and the nuke countdown begins. Survive the final minute by finishing one of the two objectives before impact.
 
 ## Development
@@ -60,7 +62,7 @@ The Node tests exercise procedural generation, collision and lava surfaces, tree
 
 - `src/engine.js` manages Three.js, lighting, the orbit camera and a separate first-person render pass.
 - `src/world*.js` generates terrain, biomes, shader-driven water, lava and stars, instanced props and grass.
-- `src/models*.js` builds and animates the silverback, hunters, sharks, boat, arms and tools from local geometry.
+- `src/models*.js` builds and animates the gorilla, hunters, sharks, boat, arms and tools from local geometry.
 - `src/combatSim.js` is the headless simulation. `src/combat.js` draws the cast and attack warnings.
 - `src/game.js` and `src/rules.js` manage the player, interactions, crafting, time and win conditions. `src/traversal.js` handles momentum, climbing, dashing and sailing. `src/finale.js` handles the missile sequence.
 - `src/main.js`, `src/input.js`, `src/hud.js`, the pixel artwork and styles handle menus, controls and HUD.

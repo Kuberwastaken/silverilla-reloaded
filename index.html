@@ -12,14 +12,19 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23ffcb31' d='M3 1h11v4H6v2h8v7H2v-3h8V9H2V2h1z'/%3E%3C/svg%3E"
     />
+    <style>
+      html{background:#101324}
+      #rotate,body:not(.mobile) #rotate{display:none}
+    </style>
     <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/hud.css" />
   </head>
   <body data-mode="menu">
     <canvas id="view"></canvas>
     <section id="home">
       <div id="menu">
         <h1 aria-label="Silverilla Reloaded">
-          <span class="mark"></span>
+          <span class="mark"><img src="/mark.png" alt="" width="208" height="66" /></span>
         </h1>
         <div id="tag">100 MEN <i>VS</i> 1 SILVERBACK GORILLA</div>
         <nav>
@@ -77,7 +82,7 @@
       </div>
       <div id="boss">
         <b id="bossFace"></b>
-        <div><span id="bossTitle">SILVERBACK</span> <span id="bossHp"></span></div>
+        <div><span id="bossTitle">GORILLA</span> <span id="bossHp"></span></div>
         <div class="bar"><div id="bossFill"></div></div>
         <div id="rageFill"></div>
       </div>
@@ -130,10 +135,21 @@
       <div class="panel" role="dialog" aria-modal="true" aria-labelledby="title"></div>
     </section>
     <section id="loading">
-      <div class="mark" aria-label="Silverilla Reloaded"></div>
-      <div id="bunch"><i class="banana"></i><i class="banana"></i><i class="banana"></i></div>
-      <small>Raising the island…</small>
+      <div class="mark"><img src="/mark.png" alt="Silverilla Reloaded" width="208" height="66" fetchpriority="high" /></div>
+      <div id="bunch"><i class="banana"><img src="/banana.png" alt="" width="20" height="17"></i><i class="banana"><img src="/banana.png" alt="" width="20" height="17"></i><i class="banana"><img src="/banana.png" alt="" width="20" height="17"></i></div>
+      <small id="loadMessage" role="status">Gathering supplies…</small>
+      <button class="action" id="retry" hidden onclick="location.reload()">Retry</button>
     </section>
+    <script>
+      window.setTimeout(() => {
+        const panel = document.getElementById('loading')
+        if (!panel.hidden && !panel.classList.contains('done')) {
+          const message = document.getElementById('loadMessage')
+          if (!message.dataset.failed) message.textContent = 'Still loading the island…'
+          document.getElementById('retry').hidden = false
+        }
+      }, 12000)
+    </script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

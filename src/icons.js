@@ -1,5 +1,4 @@
 import { sprite } from './sprites.js'
-import { lettering } from './lettering.js'
 // Pixel silhouettes on a shared 16-unit grid.
 const paths = {
   dash: 'M1 2h3v2h2v2h2v4H6v2H4v2H1v-3h2V9h2V7H3V5H1Zm7 0h3v2h2v2h2v4h-2v2h-2v2H8v-3h2V9h2V7h-2V5H8Z',
@@ -35,5 +34,4 @@ export function decorate() {
   document
     .querySelectorAll('[data-icon]')
     .forEach((b) => (b.innerHTML = sprite(b.dataset.icon) || icon(b.dataset.icon)))
-  lettering()
 }

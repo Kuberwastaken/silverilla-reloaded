@@ -222,7 +222,7 @@ function over({ win, cause, t, p, alive, boss }) {
     <p>${win ? '<strong>$1,000,000 won!</strong> ' : ''}${win ? (cause === 'Sea escape' ? 'You made it past the sharks. The camera crew didn’t.' : 'The other 99 men will never hear the end of this.') : 'Eliminated by <strong>' + cause.toLowerCase() + '</strong>'}</p>
     <div class="stats">
       <div class="row">Time survived <strong>${clock(t)}</strong></div>
-      <div class="row">Silverback HP <strong>${Math.ceil((boss.hp / boss.maxHp) * 100)}%</strong></div>
+      <div class="row">Gorilla HP <strong>${Math.ceil((boss.hp / boss.maxHp) * 100)}%</strong></div>
       <div class="row">Your damage <strong>${p.damage}</strong></div>
       <div class="row">Men left <strong>${cause === 'Nuclear blast' ? 0 : alive - (p.hp <= 0 ? 1 : 0)}</strong></div>
     </div>
@@ -281,11 +281,11 @@ function guide() {
   sheet(
     'guide',
     'How to play',
-    `<p>You’re one of 100 men. <strong>Kill the silverback</strong> together or <strong>escape by boat</strong> before the nuke lands.</p>
+    `<p>You’re one of 100 men. <strong>Kill the gorilla</strong> together or <strong>escape by boat</strong> before the nuke lands.</p>
     <div class="guide">${list.map(([a, b]) => '<div class="row"><strong>' + a + '</strong><span>' + b + '</span></div>').join('')}</div>
     <p>Open chests or smash them. Swing a pickaxe at orange ore for iron. Use Recipes and take the result. Drag slots to rearrange them. Tap the lower slot by your portrait, then tap a spare weapon. Craft a boat with <strong>20 wood + 5 stone</strong>, launch at the ocean’s edge, then sail out. Zigzag to dodge sharks and boulders.</p>
     <p>Jump over the outer shockwaves. Watch for stray spears and falling lava. Eat wild food to heal 30 HP. A torch lights the night.</p>
-    <p>On the map, red marks the silverback, white dots are men and orange dots are sharks. Chest colors indicate <strong>common</strong>, <span style="color:cyan">rare</span> <span style="color:#ff97fb">legendary</span> and <span style="color:#ff6974">mythic</span> loot. Follow the pink beacons for enchanted weapons.</p>
+    <p>On the map, red marks the gorilla, white dots are men and orange dots are sharks. Chest colors indicate <strong>common</strong>, <span style="color:cyan">rare</span> <span style="color:#ff97fb">legendary</span> and <span style="color:#ff6974">mythic</span> loot. Follow the pink beacons for enchanted weapons.</p>
     ${button('back', 'Got it', true)}`
   )
 }
@@ -298,7 +298,7 @@ function book() {
     'Achievements',
     `<small>${trophies.length} / ${Object.keys(awards).length} unlocked</small>` +
       best('Fastest escape', 'escape') +
-      best('Fastest silverback defeat', 'fight') +
+      best('Fastest gorilla defeat', 'fight') +
       Object.entries(awards)
         .map(([key, [name, desc]]) => {
           const earned = trophies.includes(key)
@@ -436,16 +436,23 @@ function frame(now) {
   }
   requestAnimationFrame(frame)
 }
-try {
-  engine = createEngine(canvas, settings)
-  showMenu(seed)
-  last = performance.now()
-  if (!portrait()) engine.spectator(0)
-  setTimeout(() => {
-    last = performance.now()
-    requestAnimationFrame(frame)
-  }, 520)
-} catch (e) {
-  $('#loading small').textContent = 'Could not start 3D • Enable WebGL 2 and reload'
-  console.error(e)
+function boot(){
+  try {
+    engine=createEngine(canvas,settings)
+    showMenu(seed)
+    if(!portrait())engine.spectator(0)
+    $('#loadMessage').textContent='Island '+seed+' ready'
+    $('#loading').classList.add('live')
+    setTimeout(()=>{
+      last=performance.now()
+      requestAnimationFrame(frame)
+    },480)
+  }catch(error){
+    $('#loadMessage').dataset.failed='true'
+    $('#loadMessage').textContent='Could not start 3D • Check WebGL 2'
+    $('#retry').hidden=false
+    console.error(error)
+  }
 }
+$('#loadMessage').textContent='Growing island '+seed+'…'
+requestAnimationFrame(()=>requestAnimationFrame(boot))

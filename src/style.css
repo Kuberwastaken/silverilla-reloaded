@@ -534,13 +534,13 @@ b svg {
   );
 }
 .mark,
-.mark canvas,
-.banana canvas {
+.mark img,
+.banana img {
   display: block;
   width: 100%;
   image-rendering: pixelated;
 }
-.mark canvas {
+.mark img {
   filter: drop-shadow(0 4px #0c0f2090);
 }
 #loading {
@@ -772,3 +772,19 @@ header button,
 #touch [data-press='heal'] b {
   font-size: calc(var(--tap) * 0.65);
 }
+
+.mark img,.banana img{height:auto}
+#loading{background:#0c11289c;isolation:isolate}
+#loading::before,#loading::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;transition:opacity .3s}
+#loading::before{
+ background:linear-gradient(transparent 0 74%,#314469 74% 75%,#19284a 85%,#10182e),radial-gradient(circle at 76% 72%,#fff5b3 0 5.8%,#ffb65666 5.9%,transparent 20%),
+ linear-gradient(#172348,#584073 36%,#db6975 64%,#ffae67 74%,#314469 74% 76%,#19284a 85%,#10182e)
+}
+#loading::after{
+ background:linear-gradient(#392951 45%,#17152c 90%);
+ clip-path:polygon(0 53%,7% 60%,9% 60%,18% 75%,28% 73%,35% 82%,50% 88%,64% 84%,79% 83%,85% 72%,91% 73%,100% 51%,100% 100%,0 100%)
+}
+#loading.live::before,#loading.live::after{opacity:0}
+#retry{font-size:24px;width:8em}
+#loading .mark{position:relative}
+#loading small{color:white;background:#161428b8;padding:.6em 1.1em;clip-path:var(--steps)}

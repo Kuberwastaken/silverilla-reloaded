@@ -118,7 +118,7 @@ export const awards = {
   night: ['Scared of the dark', 'Light your torch at night.'],
   bite: ['Snack break', 'Eat wild food to recover health.'],
   drum: ['On the beat', 'Jump over a shockwave.'],
-  spear: ['Return to sender', 'Hit a silverback with a thrown spear.'],
+  spear: ['Return to sender', 'Hit a gorilla with a thrown spear.'],
   shark: ['Bigger boat', 'Defeat a shark.'],
   last: ['Final cut', 'Make the last 20 contestants.'],
   boom: ['Wrong kind of viral', 'Stay for the nuclear finale.'],
@@ -129,11 +129,11 @@ export const awards = {
   eco: ['Save the rainforest', 'Escape without cutting down a tree.'],
   flint: ['Rock beats gorilla', 'Land the killing blow with your starting rock.'],
   clutch: ['Photo finish', 'Escape with five seconds or less.'],
-  solo: ['Built different', 'Deal 1,000 damage to the silverback.'],
+  solo: ['Built different', 'Deal 1,000 damage to the gorilla.'],
   smash: ['No key required', 'Punch a chest apart with your bare hands.'],
   miner: ['Iron age', 'Mine your first vein of iron.'],
   relic: ['Worth the climb', 'Find a mythic weapon.'],
-  king: ['One man was enough', 'Defeat the silverback.'],
+  king: ['One man was enough', 'Defeat the gorilla.'],
 }
 export function craft(p, kind) {
   const cost = recipes[kind]

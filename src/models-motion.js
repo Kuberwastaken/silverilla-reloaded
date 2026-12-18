@@ -86,7 +86,7 @@ const down = new Vector3(0, -1, 0),
   upper = new Quaternion(),
   lower = new Quaternion()
 // Two-bone contact solve in the body's moving frame. Poles bend the
-// elbows outward/back and the knees forward as the silverback changes stance.
+// elbows outward/back and the knees forward as the gorilla changes stance.
 const target = new Vector3(),
   pole = new Vector3(),
   axis = new Vector3(),

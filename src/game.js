@@ -137,7 +137,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       if (p.hp <= 15) award('lucky')
       if (!p.trees) award('eco')
     }
-    if (cause === 'Silverback defeated') award('king')
+    if (cause === 'Gorilla defeated') award('king')
     hud.finish(cause)
   }
   function equip(weapon) {
@@ -440,12 +440,12 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     else if (p.boat) objective = 'Dodge & sail • ' + Math.ceil(escapeRadius - radius) + ' m'
     else if (sea && canLaunch()) objective = 'Clear water • Launch now'
     else if (sea) objective = 'Launch your boat at the coast'
-    else if (bossFight) objective = 'Bring down the silverback'
+    else if (bossFight) objective = 'Bring down the gorilla'
     else if (daylight < 0.32 && !p.lit)
       objective = has('torch') ? 'Light your torch' : 'Craft a torch • 1 wood'
     else if (swimming && radius > 96) objective = 'You need a boat to escape'
     else if (p.wood >= 20 && p.stone >= 5) objective = 'Craft your escape boat'
-    else if (t < 8) objective = 'Gather supplies or fight the silverback'
+    else if (t < 8) objective = 'Gather supplies or fight the gorilla'
     else objective = 'Boat  •  ' + p.wood + '/20 wood   ' + p.stone + '/5 stone'
     const w = boss.telegraph
     alert = warning(p, w, battle.waves)
@@ -522,7 +522,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     )
       award('drum')
     battle.update(dt, t)
-    if (boss.hp <= 0 && p.hp > 0) finish('Silverback defeated', true)
+    if (boss.hp <= 0 && p.hp > 0) finish('Gorilla defeated', true)
     if (!nuked && (alive <= 20 || t >= 120)) {
       nuked = true
       deadline = min(deadline, t + 60)

@@ -2,7 +2,6 @@ import { belt } from './inventory.js'
 import { Vector3 } from 'three'
 import { sprite } from './sprites.js'
 import { escapeRadius, clock, dayTime, weapons } from './rules.js'
-import './hud.css'
 
 const $ = (id) => document.getElementById(id)
 const set = (id, value) => {
@@ -199,7 +198,7 @@ export function createHud(p) {
     const boss = battle.boss
     $('boss').classList.toggle('enraged', !!boss.raging)
     $('rageFill').style.width = 100 * boss.rage + '%'
-    set('bossTitle', boss.raging ? 'RAGE  ' + Math.ceil(boss.rageLeft) + 's' : 'SILVERBACK')
+    set('bossTitle', boss.raging ? 'RAGE  ' + Math.ceil(boss.rageLeft) + 's' : 'GORILLA')
     $('dashFill').style.transform = 'scaleX(' + Math.max(0, 1 - (p.dashCool || 0) / 1.45) + ')'
     $('dash').classList.toggle('charging', p.dashCool > 0)
     const touch = document.body.classList.contains('mobile')
