@@ -151,7 +151,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (!craft(p, kind)) return false
     attack = null
     hands.userData.equip(p.weapon)
-    audio.fx('craft')
+    audio.fx('craft',1,0,kind)
     award('diy')
     if (kind === 'boat') tip = 'Boat ready! Head for the outer coast.'
     if (kind === 'spear')

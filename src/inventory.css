@@ -102,17 +102,16 @@
 .craftGrid{display:grid;grid-template-columns:repeat(2,1fr)}
 .buildLine>svg{color:#858e92;width:calc(.88*var(--u));height:auto}
 .buildLine>.socket{width:calc(1.22*var(--u));height:calc(1.22*var(--u))}
-.inventoryShell .recipeTab,.inventoryShell .make,.inventoryShell .option{
+.inventoryShell .make,.inventoryShell .option{
  font-size:.94em;padding:.12em .34em;border:2px solid #49505b;background:#a6aeb3;
  box-shadow:inset 2px 2px #eaf1f3,inset -2px -2px var(--shade)
 }
-.inventoryShell .recipeTab{font-size:.87em;width:100%;height:calc(.72*var(--u))}
-.recipeTab svg{width:1.3em;height:1.3em}
-.packClose,.drawerTitle button{font-size:1.3em;position:absolute;top:.17em;right:.2em;width:1em;height:1em}
-.inventoryShell .recipeTab:hover,.inventoryShell .option.chosen,.inventoryShell .option:hover{background:#f0d383;filter:none}
+.benchHelp{font-size:.9em;color:#3a4047;margin-top:.2em}
+.packClose{font-size:1.3em;position:absolute;top:.17em;right:.2em;width:1em;height:1em}
+.inventoryShell .option.chosen,.inventoryShell .option:hover{background:#f0d383;filter:none}
 .recipeDrawer{width:calc(var(--u)*5.55);display:flex;flex-direction:column;gap:.26em}
 .drawerTitle{font-size:1.13em;margin:.12em 0 .15em}
-.drawerTitle button{font-size:1.15em}
+
 .choiceList{display:grid;grid-template-columns:repeat(2,1fr);gap:.12em}
 .inventoryShell .option{position:relative;display:flex;flex-direction:column;padding:.09em;gap:0;font-size:.74em;height:calc(1.15*var(--u))}
 .option svg{width:1.89em;height:1.89em}
@@ -129,4 +128,4 @@
 .packHint{top:calc(100% + .29em);left:50%;transform:translateX(-50%);text-shadow:1px 1px #151525}
 .dragItem{position:absolute;pointer-events:none;transform:translate(-50%,-50%);z-index:8}
 .dragItem svg{width:var(--u);height:var(--u)}
-@media(max-height:480px){.panel[data-sheet=craft]{--u:min(9.5dvh,5.95vw);--edge:2px}.inventoryShell .recipeTab{font-size:1em}.packHint{font-size:.9em}.inventoryWindow{margin-top:-.3em}.inventoryShell .option{font-size:.84em}.option svg{width:1.48em;height:1.48em}.notes p{max-width:70%}}
+@media(max-height:480px){.panel[data-sheet=craft]{--u:min(9.5dvh,5.95vw);--edge:2px}.packHint{font-size:.9em}.inventoryWindow{margin-top:-.3em}.inventoryShell .option{font-size:.84em}.option svg{width:1.48em;height:1.48em}.notes p{max-width:70%}}

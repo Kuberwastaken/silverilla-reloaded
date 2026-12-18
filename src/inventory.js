@@ -39,7 +39,7 @@ export function belt(p){
 
 export function inventory(panel,game,resume,audio){
  const p=game.p
- let recipe,book=false,guided=false,grid=layout(),material,assign=false,drag,feedback=''
+ let recipe,guided=false,grid=layout(),material,assign=false,drag,feedback=''
  const wrap=document.createElement('div')
  wrap.className='inventoryShell'
  panel.append(wrap)
@@ -68,14 +68,14 @@ export function inventory(panel,game,resume,audio){
       <div class="buildLine"><div class="craftGrid">${gridView}</div>
        <svg viewBox="0 0 16 16" fill="currentColor" shape-rendering="crispEdges"><path d="M1 6h7V2h1v1h1v1h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1v1H9v1H8v-4H1z"/></svg>
        ${output}</div>
-      <button data-book class="recipeTab" aria-expanded="${book}">${sprite('book')} Recipes ${book?'◂':'▸'}</button>
+      <div class="benchHelp">${recipe?labels[recipe]:'Pick a recipe →'}</div>
      </div>
     </div>
     <div class="packGrid">${cells.slice(9).join('')}</div>
     <div class="packGrid quickRow">${cells.slice(0,9).join('')}</div>
     </div>
-    <div class="recipeDrawer" ${book?'':'hidden'}>
-     <div class="drawerTitle">Recipes <button data-book aria-label="Hide recipes">×</button></div>
+    <div class="recipeDrawer">
+     <div class="drawerTitle">Recipes</div>
      <div class="choiceList">${choices}</div>
      <div class="notes">${recipe?`<div>${labels[recipe]}</div><div class="price">${price}</div>
         <p>${needed[2]}</p><button class="make" data-go="make" ${enough?'':'disabled'}>${made?'Made':enough?'Craft':'Need supplies'}</button>`:'Choose a recipe to fill the grid.'}</div>
@@ -111,7 +111,7 @@ export function inventory(panel,game,resume,audio){
    }
    recipe=match(grid);material=null
  }
- function refresh(){audio.fx('click',.4);render()}
+ function refresh(cue='slot'){if(cue)audio.fx(cue,.6);render()}
  wrap.addEventListener('click',e=>{
    if(e.target.closest('[data-go=resume]'))return
    e.stopPropagation()
@@ -119,15 +119,12 @@ export function inventory(panel,game,resume,audio){
    if(!button)return
    const d=button.dataset
    feedback=''
-   if(d.book!==undefined){
-     book=!book
-     if(book&&!recipe)select(Object.keys(recipes).find(k=>canMake(p,k))||'axe')
-   }else if(d.item)select(d.item)
+   if(d.item)select(d.item)
    else if(d.go==='make'){
       if(recipe&&game.make(recipe))feedback='Crafted '+labels[recipe]
    }else if(d.gear==='chestplate'){
      if(p.owned.includes('chestplate'))equip('chestplate')
-     else{book=true;select('chestplate')}
+     else select('chestplate')
    }else if(d.gear==='offhand'){
      if(p.offhand){game.interact('secondary',null);feedback='Off hand cleared'}
      else{assign=!assign;material=null}
@@ -137,7 +134,7 @@ export function inventory(panel,game,resume,audio){
      if(assign||e.shiftKey)assignOff(k)
      else if(k)equip(k)
    }
-   if(wrap.isConnected)refresh()
+   if(wrap.isConnected)refresh(d.go==='make'?null:d.item?'recipe':'slot')
  })
  wrap.addEventListener('contextmenu',e=>{
    e.preventDefault()

@@ -23,7 +23,7 @@ export function soundSystem(options) {
     sound(pick('effort'),vary(volume,.22),vary(.96))
   }
   const layers = {}
-  function sound(name, volume, rate = 1, loop = false) {
+  function sound(name, volume, rate = 1, loop = false, delay=0) {
     if (!clips) return
     const [offset, length] = samples[name]
     const s = ctx.createBufferSource(),
@@ -38,7 +38,7 @@ export function soundSystem(options) {
       s.loopEnd = offset + length
       layers[name] = gain.gain
       s.start(0, offset)
-    } else s.start(0, offset, length)
+    } else s.start(ctx.currentTime+delay, offset, length)
   }
   function ambience(light = 0, coast = 0, active = false) {
     for (const [name, gain] of Object.entries(layers)) {
@@ -148,10 +148,23 @@ export function soundSystem(options) {
       case 'award':
         notes([392, 493, 587, 784, 1174], 0.09)
         break
-      case 'craft':
-        tone('noise', 6200, 300, 0.2, 0.45 * v)
-        notes([330, 659, 988])
+      case 'slot':
+        sound('chopF',v*.3,vary(1.73))
         break
+      case 'recipe':
+        sound('chest',v*.15,vary(1.83))
+        sound('chopB',v*.25,vary(1.65))
+        break
+      case 'craft': {
+        const metal=terrain==='ironSword'||terrain==='chestplate'
+        const stone=['pickaxe','axe','stoneSword','spear'].includes(terrain)
+        sound(pick('cloth'),.21*v,1.42)
+        sound('chopF',.51*v,vary(1.24),false,.024)
+        sound(stone?'mine':'chopB',.47*v,vary(1.41),false,.104)
+        sound(metal?pick('metal'):stone?'chopF':'chopD',.54*v,vary(metal?1.18:1.65),false,.23)
+        tone('triangle',620,870,.125,v*.109,.29)
+        break
+      }
       case 'voice':
         tone('triangle', 280 + Math.random() * 100, 180, 0.075, 0.37 * v)
         break
@@ -247,8 +260,6 @@ export function soundSystem(options) {
         break
     }
   }
-  document.addEventListener('pointerdown', unlock, { once: true })
-  document.addEventListener('keydown', unlock, { once: true })
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       music?.pause()

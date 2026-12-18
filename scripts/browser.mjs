@@ -40,6 +40,18 @@ async function offline(mobile = false) {
 try {
   const desktop = await offline()
   const button = (k) => '[data-go="' + k + '"]'
+  assert.equal(await desktop.getAttribute(button('sound'),'aria-pressed'),'false')
+  await desktop.click(button('sound'))
+  assert.equal(await desktop.getAttribute(button('sound'),'aria-pressed'),'true')
+  await desktop.click(button('sound'))
+  assert.equal(await desktop.getAttribute(button('sound'),'aria-pressed'),'false')
+  await desktop.click(button('sound'))
+  assert.equal(await desktop.textContent('#tag'),'The 100 men vs 1 Gorilla Game')
+  assert.equal(await desktop.getAttribute('.byline span a','href'),'https://x.com/kuberwastaken')
+  assert.equal(await desktop.locator('[data-network]').count(),3)
+  await desktop.click(button('credits'))
+  assert.equal(await desktop.locator('.roll li').count(),39)
+  await desktop.click('.roll button')
   await desktop.click(button('settings'))
   await desktop.locator('[name=shadows]').uncheck()
   await desktop.selectOption('[name=quality]', 'Low')
@@ -55,22 +67,22 @@ try {
   await desktop.waitForFunction(() =>
     document.querySelector('#speech').textContent.includes('THIS SILVERBACK GORILLA')
   )
-  await desktop.click(button('advance'))
   await desktop.waitForFunction(()=>document.querySelector('#speech').textContent.includes('1 MILLION DOLLARS... or a brand new Tesla'))
-  await desktop.click(button('advance'))
   await desktop.waitForFunction(
     () =>
       document.querySelector('#portrait').dataset.expression === 'tongue' &&
       document.querySelector('#portrait').naturalWidth === 512 &&
       document.querySelector('#speech').textContent.endsWith('ON?!')
   )
-  await desktop.click(button('advance'))
   await desktop.waitForSelector('#belt .socket')
+
   assert.equal(await desktop.textContent('#health'), '100')
   await desktop.keyboard.press('f')
   await desktop.waitForFunction(() =>
     ['#wood', '#stone'].some((k) => Number(document.querySelector(k).textContent) > 0)
   )
+  await desktop.keyboard.press('c')
+  await desktop.waitForFunction(()=>Number(document.querySelector('#energy').textContent)<100)
   await desktop.keyboard.press('e')
   await desktop.waitForSelector('[data-sheet=craft]')
   assert.equal(await desktop.locator('.option').count(), 10)
@@ -85,7 +97,7 @@ try {
   await desktop.click('[data-cell="13"]')
   assert.equal(await desktop.getAttribute('[data-gear=offhand]','aria-label'),'Rock')
   await desktop.click('[data-gear=offhand]')
-  await desktop.click('.recipeTab')
+  assert.ok(await desktop.isVisible('.recipeDrawer'))
   await desktop.click('[data-item=ironSword]')
   assert.match(await desktop.textContent('.price'), /0\/3/)
   assert.ok(await desktop.isDisabled('.buildLine [data-go=make]'))
@@ -122,6 +134,8 @@ try {
   await mobile.tap('.buildLine [data-go=make]')
   await mobile.tap(button('resume'))
   await mobile.waitForSelector('#belt .lit')
+  await mobile.waitForSelector('#unlock:not([hidden])')
+  assert.match(await mobile.textContent('#unlock'),/Some assembly required/)
   await mobile.setViewportSize({ width: 390, height: 844 })
   await mobile.waitForSelector('#rotate')
   await mobile.waitForSelector('body[data-mode=paused]')

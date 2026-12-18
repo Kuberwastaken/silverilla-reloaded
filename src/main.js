@@ -54,10 +54,23 @@ const audio = soundSystem(settings)
 const input = controls(canvas, settings, action, active)
 decorate()
 const unlocks=awardFeed(trophies,audio)
+let soundStarted=false
+function showSound(){
+  const muted=!soundStarted||settings.mute
+  const btn=$('[data-go=sound]')
+  btn.title=muted?'Unmute sound':'Mute sound'
+  btn.setAttribute('aria-label',btn.title)
+  btn.setAttribute('aria-pressed',String(!muted))
+  btn.querySelector('b').innerHTML=icon(muted?'mute':'sound')
+}
+function enableSound(){
+  audio.unlock()
+  if(!soundStarted){soundStarted=true;showSound()}
+}
 function save() {
   storage.save('settings', settings)
   audio.levels()
-  $('[data-go=sound] b').innerHTML = icon(settings.mute ? 'mute' : 'sound')
+  showSound()
 }
 save()
 function notice(message) {
@@ -172,7 +185,7 @@ function briefing(dt) {
   }
   const rest = shotTime - text.length / readRate
   if (rest > 0) portraitFrame(shot === 2 ? 'tongue' : 'closed')
-  if (rest > 1.65 && shot !== 2) advance()
+  if (rest > (shot===2?1.55:1.65)) advance()
 }
 $('#intro').addEventListener('click', (e) => {
   if (e.target.closest('button')) return
@@ -378,8 +391,9 @@ const handlers = {
   quit: () =>
     sheet('quit', 'Leave the run?', button('resume', 'Keep playing', true) + button('home', 'Leave island')),
   sound: () => {
-    settings.mute = !settings.mute
+    settings.mute = soundStarted?!settings.mute:false
     save()
+    enableSound()
   },
   full: async () => {
     try {
@@ -396,12 +410,12 @@ const handlers = {
 }
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-go]')
+  if(el?.dataset.go!=='sound'&&!soundStarted)enableSound()
   if (!el) {
     if (e.target === overlay) action('back')
     return
   }
-  audio.unlock()
-  audio.fx('click', 0.46)
+  if(el.dataset.go!=='sound')audio.fx('click', 0.46)
   handlers[el.dataset.go]?.(el)
 })
 document.addEventListener('keydown', (e) => {
@@ -415,7 +429,7 @@ document.addEventListener('keydown', (e) => {
     resume()
   }
   if (e.code === 'Enter' && mode === 'menu' && !modal && e.target === document.body) {
-    audio.unlock()
+    enableSound()
     start(false)
   }
 })
@@ -433,7 +447,7 @@ function frame(now) {
   if (!document.hidden && !portrait()) {
     unlocks.tick(dt,mode)
     if (mode === 'menu') engine.spectator(dt)
-    else if (mode === 'intro') briefing(dt)
+    else if (mode === 'intro') briefing(Math.min(.22,Math.max(0,raw)))
     else if (mode === 'play') game.tick(dt, input.read())
     if (mode === 'menu' || mode === 'play') engine.adjust(raw)
   }
