@@ -179,6 +179,13 @@ function trail(root) {
 }
 
 const empty = {}
+const heldAngles = {
+  wood: [0.387, -0.429, 0.323],
+  planks: [-0.453, -0.571, 0.287],
+  stone: [0.352, -0.843, 0.009],
+  iron: [0.354, -0.637, 0.082],
+  berries: [-0.243, -0.128, 0.061],
+}
 export function armMotion(root, arm, grip, freeHand) {
   const sweep = trail(root)
   const q = new Float32Array(10)
@@ -208,6 +215,7 @@ export function armMotion(root, arm, grip, freeHand) {
     baseX = archer ? 0.124 : spear ? -0.809 : kind === 'rock' ? -0.502 : -0.774
     baseY = archer ? 0.284 : axe ? 0.67 : spear ? -0.83 : blade ? 0.54 : kind === 'rock' ? 0.097 : 0
     baseZ = archer ? -0.442 : blade ? 0.22 : spear ? -0.018 : 0.079
+    if (heldAngles[kind]) [baseX, baseY, baseZ] = heldAngles[kind]
     equipTime = last > 0 ? 1 : 0
     variant = 0
     comboUntil = 0

@@ -63,9 +63,160 @@ function stone(b) {
   return b.geometry()
 }
 
+// Props keep the grip origin used by the weapon rig, so the same one-draw
+// bundle also works in the off hand and on the equipment portrait.
+function supplies(b, kind) {
+  if (kind === 'wood') {
+    for (const [x, z, h, r, c] of [
+      [-0.084, -0.045, 0.373, 0.087, 0x89411e],
+      [0.077, -0.046, 0.439, 0.085, 0x65301e],
+      [-0.004, 0.082, 0.325, 0.081, 0x924121],
+    ]) {
+      b.shape(
+        c,
+        [
+          [-0.054, r, r, z, x],
+          [h - 0.023, r * 0.96, r * 0.97, z, x],
+          [h, r * 0.88, r * 0.92, z, x],
+        ],
+        8
+      )
+      for (let i = 0; i < 6; i++) {
+        const a = i * 1.0472,
+          dx = Math.sin(a) * r * 0.91,
+          dz = Math.cos(a) * r * 0.91
+        b.box(
+          tint(c, i % 2 ? 1.48 : 0.66),
+          x + dx,
+          0.136 + b.rand() * 0.064,
+          z + dz,
+          0.022,
+          0.241 + b.rand() * 0.08,
+          0.013,
+          0,
+          0,
+          a
+        )
+      }
+      for (let j = 0; j < 4; j++) {
+        const radius = r * (0.823 - 0.203 * j),
+          y = h + 0.004 * j
+        b.shape(
+          [0xffd88c, 0xb4622a, 0xffb357, 0x8b3b1c][j],
+          [
+            [y, radius, radius, z, x],
+            [y + 0.005, radius, radius, z, x],
+          ],
+          8
+        )
+      }
+    }
+    for (let i = 0; i < 3; i++) {
+      const y = 0.124 + i * 0.024
+      b.shape(
+        i === 1 ? 0xaf753d : twine,
+        [
+          [y, 0.182, 0.162],
+          [y + 0.024, 0.182, 0.162],
+        ],
+        9
+      )
+    }
+    b.box(leather, -0.048, 0.159, 0.156, 0.073, 0.058, 0.042, 0.28, 0, -0.18, 0.211)
+  } else if (kind === 'planks') {
+    for (let i = 0; i < 3; i++) {
+      const z = (i - 1) * 0.076,
+        x = i === 1 ? 0.018 : 0,
+        y = i === 1 ? 0.248 : 0.183 - i * 0.01
+      b.box([0xc6712b, 0xd59350, 0xb9672a][i], x, y, z, 0.226, 0.492, 0.071)
+        .box(0xf4b85c, x, y + 0.247, z, 0.226, 0.004, 0.07)
+        .box(0xffc770, x - 0.109, y, z + 0.033, 0.012, 0.492, 0.008)
+      for (let j = 0; j < 6; j++) {
+        b.box(
+          j % 2 ? 0x8d441c : 0xe39e55,
+          x + b.rand() * 0.168 - 0.084,
+          y + b.rand() * 0.28 - 0.14,
+          z + 0.036,
+          0.006 + 0.008 * b.rand(),
+          0.079 + 0.117 * b.rand(),
+          0.004
+        )
+      }
+    }
+    for (let i = 0; i < 2; i++) {
+      const y = 0.086 + i * 0.107
+      b.box(leather, 0.011, y, 0, 0.258, 0.043, 0.239)
+        .box(0xffbb53, -0.044, y, 0.124, 0.044, 0.043, 0.007)
+        .box(flint, -0.044, y, 0.131, 0.019, 0.014, 0.008)
+    }
+  } else if (kind === 'stone') {
+    // Interlock the courses like a drystone wall to distinguish the resource
+    // from the rounded, split flint the player swings at the start.
+    for (let row = 0; row < 3; row++)
+      for (let side = 0; side < 2; side++) {
+        const w = (row + side) % 2 ? 0.133 : 0.171
+        const x = side ? 0.153 - w / 2 : -0.153 + w / 2
+        const y = 0.038 + row * 0.094
+        const z = b.rand() * 0.022 - 0.011
+        const shade = [0x737284, 0x94919e, 0xaaa9b1][row]
+        b.box(tint(shade, 0.877 + b.rand() * 0.272), x, y, z, w - 0.002, 0.095, 0.248, 0.263)
+        for (let i = 0; i < 4; i++) {
+          const u = (b.rand() - 0.5) * w * 0.599,
+            v = (b.rand() - 0.5) * 0.061
+          b.box(tint(shade, i % 2 ? 0.634 : 1.339), x + u, y + v, z + 0.124, 0.029, 0.021, 0.003)
+        }
+      }
+  } else if (kind === 'iron') {
+    for (const [x, y, z] of [
+      [0, 0, -0.066],
+      [0, 0, 0.066],
+      [0.023, 0.094, 0],
+    ]) {
+      b.box(0x8b3f28, x, y + 0.014, z, 0.338, 0.033, 0.129, 0.31)
+        .box(0xd97936, x, y + 0.044, z, 0.329, 0.046, 0.121, 0.27)
+        .box(0xf3a756, x, y + 0.069, z, 0.31, 0.031, 0.108, 0.281)
+        .box(0xffcf86, x, y + 0.086, z, 0.274, 0.014, 0.095, 0.25)
+        .box(0xffecb4, x - 0.044, y + 0.095, z - 0.006, 0.138, 0.006, 0.059, 0.19)
+        .box(0xffebbd, x - 0.088, y + 0.072, z + 0.057, 0.021, 0.024, 0.007)
+    }
+  } else if (kind === 'berries') {
+    b.oval(0xc42034, 0.042, 0.144, -0.016, 0.143, 0.147, 0.142, 0.107, -0.077, 0, 10)
+      .oval(0xef3631, -0.019, 0.211, -0.048, 0.096, 0.098, 0.086)
+      .oval(0xff5446, 0.084, 0.202, 0.011, 0.096, 0.088, 0.106)
+      .oval(0xffccb4, 0.017, 0.233, 0.105, 0.025, 0.031, 0.011)
+      .shard(leather, [0.05, 0.229, -0.021], [0.069, 0.361, -0.016], 0.019, 0.018, 5, 0.748)
+      .shard(0x639a21, [0.054, 0.304, -0.02], [-0.105, 0.383, -0.031], 0.056, 0.019)
+      .shard(0x9fdc33, [0.069, 0.331, -0.02], [0.21, 0.386, 0.046], 0.056, 0.031)
+    for (const [x, y, z] of [
+      [-0.084, 0.074, 0.069],
+      [-0.139, 0.154, 0.052],
+      [-0.079, 0.184, 0.088],
+      [-0.018, 0.117, 0.133],
+      [-0.029, 0.046, 0.099],
+    ]) {
+      b.oval(0x632f9b, x, y, z, 0.054, 0.054, 0.054, 0, 0, 0, 6).oval(
+        0xcc8bfd,
+        x - 0.009,
+        y + 0.021,
+        z + 0.041,
+        0.016,
+        0.014,
+        0.011,
+        0,
+        0,
+        0,
+        5
+      )
+    }
+  } else return null
+  return b.geometry()
+}
+
 // All weapons have their grip at the origin and point up.
 function forge(kind, compact) {
   const b = new Sculpt()
+  const resource = supplies(b, kind)
+  if (resource) return resource
   if (kind === 'arrow') return arrow()
   if (kind === 'bow' || kind === 'enchantedBow') return bow(kind === 'enchantedBow')
   if (kind === 'pickaxe') return pick()
@@ -251,7 +402,7 @@ export function createHands() {
     if (!gear.has(kind)) {
       const weapon = createWeapon(kind)
       weapon.traverse((o) => (o.castShadow = false))
-      weapon.position.set(-0.035, 0.055, -0.074)
+      weapon.position.set(-0.035, kind === 'berries' ? 0.034 : 0.055, -0.074)
       weapon.scale.setScalar(kind === 'rock' ? 0.84 : 1)
       gear.set(kind, weapon)
     }
