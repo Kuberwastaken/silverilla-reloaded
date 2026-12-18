@@ -102,8 +102,8 @@ export function assignStrategy(h, index, slot, demo) {
     strikes: 0,
     hideUntil: 0,
     turnAt: 0,
-    retreatUntil: 0,
-    rally: { x: h.x, z: h.z },
+    reconUntil: 0,
+    reconAt: 11 + (h.id % 12),
   })
   if (!demo && strategy === 'loner') {
     h.courage = 0.99
@@ -162,8 +162,10 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
     s.readyAt = 0
     s.relocateAt = 14 + (i % 5) * 3
     s.sideAngle = s.phase
-    s.raidAt = 18 + (i % 4) * 5
+    s.raidAt = 14 + (i % 4) * 6
+    s.withdrawUntil = 0
     s.pushUntil = 0
+    s.reliefAt = 55 + i * 2.8
     s.size = s.members.length
   }
 
@@ -179,6 +181,31 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
         if (distance(h, commander) > 27) alone++
         if (h.hp < 50) injured++
       }
+    // Depleted squads fall back to one another. Send a caravan toward the
+    // closest exposed ally instead of abandoning a solitary casualty forever.
+    if (t > s.reliefAt && s.size > 1) {
+      let casualty,
+        urgency = 0
+      for (const mate of humans) {
+        if (!mate.hp || mate.squad === commander.squad || mate.hp > 63) continue
+        const danger = distance(mate, enemy)
+        if (danger > 66 || distance(mate, s.camp) < 28) continue
+        const score = 100 - mate.hp + Math.min(0, danger - 18)
+        if (score > urgency) {
+          urgency = score
+          casualty = mate
+        }
+      }
+      if (casualty) {
+        const route = bearing(enemy, casualty)
+        s.camp = waypoint(enemy, route, boss.raging ? 44 : 32)
+        s.readyAt = t + 12
+        s.relocateAt = t + 23
+        s.orders = 'relocate'
+        call(commander, 'Get to ' + casualty.name + '!')
+      }
+      s.reliefAt = t + 21 + (s.phase % 7)
+    }
     // Move the base as a group if its patrol is compromised. The leader
     // takes sentries with him and the collectors return to the new position.
     if (distance(enemy, s.camp) < threat() + 5 && t > s.readyAt) {
@@ -193,7 +220,13 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
       s.orders = 'relocate'
     }
     if (s.rear) {
-      if (distance(commander, s.camp) < 5 && t > s.readyAt) s.orders = 'hold'
+      const ready = s.depot.wood + s.depot.stone >= 4 || t > s.raidAt + 9
+      if (t > s.raidAt && ready && s.size >= 3 && !boss.raging) {
+        s.pushUntil = t + 28
+        s.raidAt = s.pushUntil + 14
+      }
+      if (t < s.pushUntil) s.orders = 'raid'
+      else if ((distance(commander, s.camp) < 5 && t > s.readyAt) || s.orders === 'raid') s.orders = 'hold'
       if (distance(enemy, s.camp) < 26 && !boss.raging) s.orders = 'defend'
     } else {
       const scattered = alone > Math.max(3, s.size * 0.59)
@@ -201,7 +234,7 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
         s.withdrawUntil = t + 4.6
         s.rally = waypoint(commander, bearing(enemy, commander), 12)
       }
-      if (t >= s.withdrawUntil) {
+      if (s.withdrawUntil && t >= s.withdrawUntil) {
         s.withdrawUntil = 0
         s.readyAt = t + 18
       }
@@ -209,6 +242,7 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
     }
     if (s.orders !== old) {
       const order = {
+        raid: 'Raiders, with me!',
         rally: 'Regroup on me!',
         defend: 'Hold this spot!',
         relocate: 'Move camp!',
@@ -223,11 +257,12 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
   function shelter(h, s, t, forced) {
     const enemy = dangerous()
     if (h.cover && !h.cover.removed && t < h.coverUntil && distance(h.cover, enemy) > threat()) return
+    const old = h.cover
     if (h.cover) covers.delete(h.cover)
     let best = -Infinity,
       tree
     for (const o of world.trees) {
-      if (o.removed || o.cut || claims.has(o) || covers.has(o)) continue
+      if (o === old || o.removed || o.cut || claims.has(o) || covers.has(o)) continue
       const d = distance(h, o)
       if (d > 42 || distance(enemy, o) < threat() + 3) continue
       const score = min(distance(o, enemy), 78) * 0.39 + o.r * 4 - d * 0.74 - distance(o, s.camp) * 0.18
@@ -283,7 +318,7 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
         best = score
       }
     }
-    if (raider && t > 2 && t > h.nextChest && quota.chest) {
+    if (raider && t > h.nextChest && quota.chest) {
       for (const o of chests) consider(o, o.rarity === 'rare' ? 12 : 9)
     }
     if (!target) {
@@ -375,7 +410,7 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
     }
     return task(h, goal, state, h.patrol, 0.78, 2.4)
   }
-  function flank(h, s, d, t) {
+  function flank(h, d, t) {
     const danger = threat()
     if (!h.rearPoint || nowMoved(h.rearPoint) || h.circleUntil < t) {
       const angle = boss.yaw + PI + h.flank * 0.75
@@ -399,12 +434,31 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
       near = distance(h, enemy),
       r = h.strategy
     resupply(h, s, upgrade)
-    const scared = r === 'survivalist' || (h.hp < 29 && h.courage < 0.81 && !h.food)
-    const support = scared || h.specialist || r === 'field medic'
+    const shaken = h.hp < 29 && h.courage < 0.61 && !h.food
+    const scared = r === 'survivalist' || (shaken && t < h.frightUntil)
+    if (shaken && !scared && !h.specialist && distance(h, s.camp) > 8 && t < h.frightUntil + 9)
+      return task(h, 'Reach the medics', 'withdrawing', s.camp, 1.13)
+    const support = scared || h.specialist || (r === 'field medic' && h.food > 0)
+    // Lookouts stay out of melee, but can fire from safety while the party
+    // evacuates. An empty-handed medic also becomes a ranged fighter.
+    if (
+      !scared &&
+      (r === 'lookout' || r === 'field medic') &&
+      h.weapon === 'spear' &&
+      !boss.telegraph &&
+      d > 10 &&
+      d < h.range + 0.5 &&
+      h.cooldown <= 0
+    )
+      return fight(h, 'Cover the retreat')
+    if (h.cover && !scared && t >= h.hideUntil) {
+      covers.delete(h.cover)
+      h.cover = null
+    }
     // Scouts warn their party of an incoming jump and guide them away from
     // the landing site. Fighters instead push when it is safe to close in.
     if ((support || r === 'lookout') && (near < danger || d < danger * 0.78)) {
-      release(h)
+      if (h.item) release(h)
       h.hideUntil = t + 3.7
       if (!h.shelter || distance(h.shelter, enemy) < danger + 6 || h.escapeUntil <= t) {
         const away = bearing(near < d ? enemy : boss, h)
@@ -452,12 +506,15 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
       h.job = null
       return null
     }
+    if (r === 'treasure hunter' && !quota.chest && !h.haul && h.weapon !== 'rock' && h.hp > 45)
+      return fight(h, 'Test the new gear')
     if (h.specialist) {
       if (r === 'treasure hunter') return patrol(h, s, t, 'Find untouched chests', 'searching', 28)
       if (h.haul) return task(h, 'Stock the camp', 'delivering', s.camp, 1.04)
       return patrol(h, s, t, 'Scout for supplies', 'foraging', 17)
     }
     if (r === 'field medic') {
+      if (!h.food && h.hp > 43 && !s.rear) return fight(h, 'Cover the retreat')
       const escort = s.leader?.hp && s.leader !== h ? s.leader : s.camp
       const ally = h.patient?.hp ? h.patient : escort
       const back = point(ally, bearing(enemy, ally), s.rear ? 4 : 10)
@@ -466,6 +523,10 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
     if (r === 'loner') return fight(h, 'Solo the gorilla')
     if (!s.rear && s.orders === 'rally' && d > 16)
       return task(h, 'Fall back together', 'regrouping', s.rally, 1.13, 3 + h.slot * 0.42)
+    // Rear groups keep their sentry, forager and medic in reserve while
+    // timed sorties draw the gorilla away from their supply route.
+    if (s.orders === 'raid' && h.hp > 36 && (r === 'leader' || r === 'guard' || r === 'duelist'))
+      return fight(h, 'Raid with the squad')
     if (r === 'leader' && s.rear) {
       if (s.orders === 'defend' && d < 24) return fight(h, 'Defend the camp')
       if (s.orders === 'relocate' || distance(h, s.camp) > 13)
@@ -474,27 +535,37 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
     }
     if (r === 'guard' || r === 'sentinel') {
       const anchor = r === 'guard' && s.leader?.hp && s.leader !== h ? s.leader : s.camp
-      if (distance(anchor, enemy) < 24 && d < 28) return fight(h, 'Protect the squad')
+      if ((distance(anchor, enemy) < 35 || distance(anchor, boss) < 28) && d < 36)
+        return fight(h, 'Protect the squad')
       const gate = point(anchor, bearing(anchor, enemy) + h.flank * 0.67, 6.8)
       return task(h, 'Guard the camp', 'guarding', land(gate) ? gate : anchor, 0.96, 2.2)
     }
+    if ((r === 'lookout' || r === 'scout') && boss.engaged && d < 49 && h.hp > 50)
+      return fight(h, 'Back you up')
     if (r === 'lookout' || r === 'scout') {
+      if (r === 'scout' && t > h.reconAt && !boss.raging) {
+        h.reconUntil = t + 22
+        h.reconAt = h.reconUntil + 16
+      }
+      if (r === 'scout' && t < h.reconUntil) return fight(h, 'Harass from range')
       if (r === 'lookout' && d < 23 && !boss.raging) return fight(h, 'Protect the perimeter')
       return patrol(h, s, t, 'Find high ground', 'scouting', r === 'lookout' ? 15 : 26)
     }
     if (r === 'bodyguard' && player.hp > 0 && !player.boat) {
-      if (distance(player, boss) < 27 && d < 34) return fight(h, 'Cover your retreat')
+      if ((distance(player, boss) < 27 && d < 34) || (boss.engaged && d < 50))
+        return fight(h, 'Cover your retreat')
       if (distance(player, h) < 25)
-        return task(h, 'Watch your flank', 'guarding', point(player, bearing(player, enemy), 6), 1.12, 2.6)
+        return task(
+          h,
+          'Watch your flank',
+          'guarding',
+          point(player, bearing(player, enemy) + 0.65 * sin(t * 0.87), 6 + sin(t)),
+          1.12,
+          2.6
+        )
     }
-    if (s.rear && r === 'duelist') {
-      if (t > s.raidAt) {
-        s.pushUntil = t + 17
-        s.raidAt = s.pushUntil + 19
-      }
-      if (t > s.pushUntil && d > 23) return patrol(h, s, t, 'Guard the supply run', 'patrolling', 13)
-    }
-    if (r === 'flanker' && d > 18 && d < 48) return flank(h, s, d, t)
+    if (s.rear && r === 'duelist' && d > 23) return patrol(h, s, t, 'Guard the supply run', 'patrolling', 13)
+    if (r === 'flanker' && d > 18 && d < 48) return flank(h, d, t)
     if (r === 'skirmisher' && h.cooldown > 1.25 && d < 19) {
       const flank = bearing(enemy, h) + h.flank * 0.5
       return task(h, 'Shoot and relocate', 'withdrawing', point(enemy, flank, 25), 1.2)

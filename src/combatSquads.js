@@ -191,7 +191,14 @@ export function createSquads({
   function comment(h) {
     if (demo || now < nextVoice || now < h.nextCall || now < 0.3) return
     if (h.state === 'guarding')
-      call(h, h.personality === 'medic' ? 'I can patch you up!' : 'I’ve got your back!')
+      call(
+        h,
+        h.strategy === 'field medic'
+          ? 'I can patch you up!'
+          : h.strategy === 'bodyguard'
+            ? 'I’ve got your back!'
+            : 'Holding the line!'
+      )
     else if (h.state === 'leading') call(h, 'New camp! Follow me!')
     else if (h.state === 'patrolling') call(h, 'All clear here.')
     else if (h.state === 'supporting') call(h, 'Need a medic?')
@@ -273,6 +280,7 @@ export function createSquads({
   function hurt(h, amount) {
     if (h.work) release(h)
     h.wounds++
+    if (h.hp < 29 && amount > 1) h.frightUntil = now + 8 + (h.id % 9)
     h.nextPlan = 0
     h.fear = clamp(h.fear + amount * 0.008)
     h.jump = 0
