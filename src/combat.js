@@ -165,8 +165,18 @@ export function createCombat(scene, world, player, seed, events) {
   const { boss, humans, sharks } = battle
   boss.mesh = createGorilla()
   const baseSize = boss.mesh.scale.x
+  // Share a second material for the brief red hit cue. Each skeleton
+  // switches independently so matching outfits never flash together.
+  const hurt = new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.84,
+    color: 0xff5555,
+    emissive: 0xd12629,
+  })
   for (const [i, h] of humans.entries()) {
     h.mesh = createHuman(i)
+    h.figure = h.mesh.children.find((o) => o.isSkinnedMesh)
+    h.normalMaterial = h.figure.material
     h.mesh.userData.equip(h.weapon)
     h.equipped = h.weapon
   }
@@ -245,6 +255,7 @@ export function createCombat(scene, world, player, seed, events) {
           if (o.isMesh) o.castShadow = shadow
         })
       }
+      if (a.kind === 'human') a.figure.material = a.hitFlash > 0 ? hurt : a.normalMaterial
       if (a.kind === 'human' && a.equipped !== a.weapon) {
         mesh.userData.equip(a.weapon)
         a.equipped = a.weapon
@@ -260,7 +271,7 @@ export function createCombat(scene, world, player, seed, events) {
 
   function dispose() {
     root.removeFromParent()
-    const seen = new Set()
+    const seen = new Set([hurt, ...humans.map((h) => h.normalMaterial)])
     root.traverse((o) => {
       if (o.geometry) seen.add(o.geometry)
       if (o.isInstancedMesh) seen.add(o)

@@ -93,7 +93,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
 
   const has = (k) => p.owned.includes(k)
   const enchanted = (k) => p.charms.includes(k)
-  function soundFx(type, x, y, z, hitPower, sourceKind) {
+  function soundFx(type, x, y, z, hitPower, sourceKind, targetKind) {
     if (ending?.follow) return
     let near = clamp(1 - hypot(x - p.x, z - p.z) / 68, 0, 1)
     if (type === 'sighting') {
@@ -109,8 +109,8 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (type === 'slam') shake = max(shake, 0.32 * near)
     if (type === 'hit' && hitPower > 0) {
       hud.hit(hitPower)
-      if (p.hp > 0 && enchanted('leech')) p.hp = min(100, p.hp + 4)
-      if (dist(boss, { x, z }) < 1) {
+      if (targetKind !== 'human' && p.hp > 0 && enchanted('leech')) p.hp = min(100, p.hp + 4)
+      if (targetKind === 'gorilla') {
         p.damage += hitPower
         if (p.damage >= 1000) award('solo')
         if (sourceKind === 'throw') award('spear')
@@ -388,18 +388,22 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       battle.throwSpear(direction.x, direction.y, direction.z, hitPower)
       return
     }
-    const a = [boss, ...sharks].find((a) => {
-      const r = a === boss ? 3.8 * (boss.size || 1) : 1.2,
-        d = dist(a, p)
-      const dot = ((p.x - a.x) * sin(yaw) + (p.z - a.z) * cos(yaw)) / (d || 1)
-      return (
-        a.hp > 0 &&
-        d <= item.range + r &&
-        dot > (d < r ? 0.03 : 0.51) &&
-        a.y - p.y < (a === boss ? 4 : 3) &&
-        p.y - a.y < (a === boss ? 8.6 * (boss.size || 1) : 2.5)
-      )
-    })
+    camera.getWorldDirection(direction)
+    const a =
+      battle.meleeTarget(camera.position, direction, item.range) ||
+      [boss, ...sharks].find((a) => {
+        const r = a === boss ? 3.8 * (boss.size || 1) : 1.2,
+          d = dist(a, p)
+        const dot = ((p.x - a.x) * sin(yaw) + (p.z - a.z) * cos(yaw)) / (d || 1)
+        return (
+          a.hp > 0 &&
+          d <= item.range + r &&
+          dot > (d < r ? 0.03 : 0.51) &&
+          battle.clearStrike(a) &&
+          a.y - p.y < (a === boss ? 4 : 3) &&
+          p.y - a.y < (a === boss ? 8.6 * (boss.size || 1) : 2.5)
+        )
+      })
     if (a) {
       const hitPower = Math.floor(power * item.damage * (++meleeHits % 4 === 0 ? 1.4 : 1))
       battle.hit(a, hitPower, 'player')

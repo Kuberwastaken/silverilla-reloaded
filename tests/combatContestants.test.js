@@ -125,3 +125,18 @@ test('same-frame contestants are sorted by first contact, including a shark in f
   assert.equal(far.hp, 100)
   assert.deepEqual(hits, [[30, 'arrow', 'shark']])
 })
+
+test('reticle selects the closest visible contestant within reach, skipping obstructions and bodies', () => {
+  for (const obstacle of [null, 'tree', 'ridge']) {
+    const { battle, near, far } = lane(obstacle)
+    const eye = { x: 0, y: 2.6, z: 0 }
+    const forward = { x: 0, y: 0, z: -1 }
+    assert.equal(battle.meleeTarget(eye, forward, 2), undefined)
+    assert.equal(battle.meleeTarget(eye, { x: 1, y: 0, z: 0 }, 4), undefined)
+    assert.equal(battle.meleeTarget(eye, forward, 4), obstacle ? undefined : near)
+    if (obstacle) continue
+    near.hp = 0
+    assert.equal(battle.meleeTarget(eye, forward, 4), undefined)
+    assert.equal(battle.meleeTarget(eye, forward, 6), far)
+  }
+})

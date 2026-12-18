@@ -40,6 +40,7 @@ export function createBattle(world, player, seed, events) {
     cooldown: 0,
     telegraph: null,
     death: 0,
+    hitFlash: 0,
   })
   const den = world.bossSpawn || { x: spawn.x, z: spawn.z - 27 }
   const footing = createFooting(world)
@@ -190,17 +191,44 @@ export function createBattle(world, player, seed, events) {
     sharks.push(s)
   }
 
+  function recoil(h, damage, shot) {
+    const velocityX = shot ? shot.vx : h.x - player.x
+    const velocityZ = shot ? shot.vz : h.z - player.z
+    const direction = Math.atan2(velocityX, velocityZ)
+    const power = Math.min(9, 3.6 + damage * 0.095)
+    h.vx = Math.sin(direction) * power
+    h.vz = Math.cos(direction) * power
+    h.vy = Math.min(5, 1.5 + damage * 0.07)
+    h.hitFlash = 0.22
+    h.attacking = 0
+    if (!h.hp) return
+    h.action = 'hurt'
+    h.phase = 0
+    h.state = 'staggered'
+    h.speed = 0
+    h.stun = 0.24
+    h.reactionTime = elapsed
+    h.evade = direction + h.flank * 0.37
+    h.dodge = 0.88
+    h.rethink = 0
+    h.shout = h.hp < 30 ? 'Help!' : 'Same team!'
+    h.shoutUntil = elapsed + 1.2
+  }
   let fall = null
-  function hit(a, damage, source, sourceKind = 'melee') {
+  function hit(a, damage, source, sourceKind = 'melee', shot = null) {
     if (a.hp <= 0 || a === player || !(damage > 0)) return false
+    if (a.kind === 'human' && source === PLAYER && sourceKind === 'melee' && !clearStrike(a)) return false
     damage = Math.min(damage, a.hp)
     a.hp -= damage
     if (a === boss && source === PLAYER) boss.engaged = true
     if (a === boss && !boss.raging) boss.rage = clamp(boss.rage + damage / 1850)
-    if (a.kind === 'human') squads.hurt(a, damage)
+    if (a.kind === 'human') {
+      squads.hurt(a, damage)
+      if (source === PLAYER) recoil(a, damage, shot)
+    }
     if (damage >= 2) events.blood?.(a, damage, source)
     if (source === PLAYER)
-      events.fx('hit', a.x, a.y + (a === boss ? 3.4 * boss.size : 1), a.z, damage, sourceKind)
+      events.fx('hit', a.x, a.y + (a === boss ? 3.4 * boss.size : 1), a.z, damage, sourceKind, a.kind)
     if (!a.hp) {
       if (a === boss && a.telegraph?.type === 'jump' && a.phase > 0.18) {
         fall = { x: a.x, z: a.z, y: a.y, end: a.telegraph, duration: Math.min(0.67, a.telegraph.left) }
@@ -330,6 +358,133 @@ export function createBattle(world, player, seed, events) {
       dz = p.z - a.z
     return dx * dx + dz * dz < r * r
   }
+  // Return the first point of contact along this frame's segment. Testing
+  // just the endpoint would let a 62 m/s arrow skip a moving contestant.
+  function entry(ray, a, radius, top) {
+    const x = ray.x - a.x,
+      z = ray.z - a.z
+    const { dx, dy, dz } = ray
+    if (Math.abs(x) > radius + Math.abs(dx) || Math.abs(z) > radius + Math.abs(dz)) return Infinity
+    const len2 = dx * dx + dz * dz
+    const c = x * x + z * z - radius * radius
+    let first = 0,
+      last = 1
+    if (len2 > 1e-10) {
+      const dot = x * dx + z * dz
+      const disc = dot * dot - len2 * c
+      if (disc < 0) return Infinity
+      const root = Math.sqrt(disc)
+      first = Math.max(0, (-dot - root) / len2)
+      last = Math.min(1, (-dot + root) / len2)
+    } else if (c > 0) return Infinity
+    const base = a.y ?? floor(a.x, a.z)
+    const low = base - 0.08 - ray.y,
+      high = base + top - ray.y
+    if (Math.abs(dy) > 1e-10) {
+      first = Math.max(first, (dy > 0 ? low : high) / dy)
+      last = Math.min(last, (dy > 0 ? high : low) / dy)
+    } else if (low > 0 || high < 0) return Infinity
+    return first <= last ? first : Infinity
+  }
+
+  function surface(ray, end) {
+    const { x, y, z, dx, dy, dz } = ray
+    let limit = Infinity
+    // The terrain is a grid of triangles split along x + z = integer.
+    // Check every crossed edge to catch sharp ridges even on grazing shots.
+    function crossedEdges(start, delta) {
+      if (!delta) return
+      const stop = start + delta * end
+      for (let edge = Math.ceil(Math.min(start, stop)); edge <= Math.max(start, stop); edge++) {
+        const u = (edge - start) / delta
+        if (u < limit && y + dy * u <= floor(x + dx * u, z + dz * u)) limit = u
+      }
+    }
+    crossedEdges(x, dx)
+    crossedEdges(z, dz)
+    crossedEdges(x + z, dx + dz)
+    // A player's projectile travels at most 1.04 m per physics step. Melee
+    // rays can span several grid cells, so check the trunk map along the ray.
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) * end * 10))
+    let previous
+    for (let i = 0; i <= steps; i++) {
+      const u = (end * i) / steps
+      if (u >= limit) break
+      const px = x + dx * u,
+        pz = z + dz * u
+      if (y + dy * u <= floor(px, pz)) return u
+      const cell = key(px, pz)
+      if (cell === previous) continue
+      previous = cell
+      const trees = treeMap.get(cell)
+      if (trees)
+        for (const tree of trees) {
+          if (tree.removed) continue
+          const at = entry(ray, tree, tree.r, 6)
+          if (at <= end) limit = Math.min(limit, at)
+        }
+    }
+    return limit
+  }
+
+  function clearStrike(a) {
+    const y = player.y + 1.52
+    const aim = a.kind === 'human' ? 1 : a.kind === 'shark' ? 0.46 : 3.4 * boss.size
+    const ray = { x: player.x, y, z: player.z, dx: a.x - player.x, dy: a.y + aim - y, dz: a.z - player.z }
+    return surface(ray, 1) === Infinity
+  }
+
+  // Use the projectile cylinders for the reticle too. A little extra width
+  // makes moving contestants hittable without sweeping up the whole crowd.
+  function meleeTarget(origin, direction, reach) {
+    const ray = {
+      x: origin.x,
+      y: origin.y,
+      z: origin.z,
+      dx: direction.x * reach,
+      dy: direction.y * reach,
+      dz: direction.z * reach,
+    }
+    let first = Infinity,
+      target
+    for (const a of targets) {
+      if (a.hp <= 0) continue
+      const radius = a === boss ? 3.8 * boss.size : a.kind === 'human' ? 0.54 : 1.48
+      const top = a === boss ? 8.1 * boss.size : a.kind === 'human' ? 1.87 : 1.55
+      const at = entry(ray, a, radius, top)
+      if (at < first) {
+        target = a
+        first = at
+      }
+    }
+    if (target && surface(ray, first) > first && clearStrike(target)) return target
+  }
+
+  const targets = [boss, ...humans, ...sharks]
+  function traceShot(p, dt) {
+    const ray = { x: p.x, y: p.y, z: p.z, dx: p.vx * dt, dy: p.vy * dt, dz: p.vz * dt }
+    let first = Infinity,
+      target
+    for (const a of targets) {
+      if (!a.hp) continue
+      const radius = a === boss ? 3.8 * boss.size : a.kind === 'human' ? 0.44 : 1.48
+      const top =
+        a === boss ? (boss.action === 'drum' ? 10.5 : 8.1) * boss.size : a.kind === 'human' ? 1.87 : 1.55
+      const at = entry(ray, a, radius, top)
+      if (at < first) {
+        target = a
+        first = at
+      }
+    }
+    const wall = surface(ray, Math.min(1, first))
+    const travel = Math.min(wall, first, 1)
+    p.x += ray.dx * travel
+    p.y += ray.dy * travel
+    p.z += ray.dz * travel
+    if (target && first < wall) hit(target, p.damage, PLAYER, p.arrow ? 'arrow' : 'throw', p)
+    return !!target || wall <= 1
+  }
+
   function advanceShots(dt) {
     for (let i = shots.length - 1; i >= 0; i--) {
       const p = shots[i],
@@ -347,30 +502,22 @@ export function createBattle(world, player, seed, events) {
         continue
       }
       p.vy -= (p.arrow ? 3.6 : 8) * dt
-      p.x += p.vx * dt
-      p.z += p.vz * dt
-      p.y += p.vy * dt
-      const sourceKind = p.arrow ? 'arrow' : 'throw'
-      let done = p.age > (p.arrow ? 2.4 : mine ? 0.8 : 1.6) || p.y < floor(p.x, p.z)
-      if (p.arrow && done) {
-        shots.splice(i, 1)
-        continue
-      }
-      const bodyHeight = (boss.action === 'drum' ? 10.5 : 8.1) * boss.size
-      if (collides(p, boss, 3.8 * boss.size, bodyHeight)) {
-        hit(boss, p.damage, mine ? PLAYER : 'Spear', sourceKind)
-        done = true
-      } else if (!events.demo && !mine && collides(p, player, 0.54, 1.95)) {
-        events.damage(12, 'Stray spear', p.vx * 0.1, p.vz * 0.1, 1)
-        fx('throw', p)
-        done = true
-      } else if (mine) {
-        for (const s of sharks)
-          if (collides(p, s, 1.48, 1.55)) {
-            hit(s, p.damage, PLAYER, sourceKind)
-            done = true
-            break
-          }
+      let done = p.age > (p.arrow ? 2.4 : mine ? 0.8 : 1.6)
+      if (!done && mine) done = traceShot(p, dt)
+      else if (!done) {
+        p.x += p.vx * dt
+        p.z += p.vz * dt
+        p.y += p.vy * dt
+        const bodyHeight = (boss.action === 'drum' ? 10.5 : 8.1) * boss.size
+        if (p.y < floor(p.x, p.z)) done = true
+        else if (collides(p, boss, 3.8 * boss.size, bodyHeight)) {
+          hit(boss, p.damage, 'Spear', 'throw')
+          done = true
+        } else if (!events.demo && collides(p, player, 0.54, 1.95)) {
+          events.damage(12, 'Stray spear', p.vx * 0.1, p.vz * 0.1, 1)
+          fx('throw', p)
+          done = true
+        }
       }
       if (!done) continue
       if (mine && !p.arrow) Object.assign(p, { returnAt: p.age, startX: p.x, startY: p.y, startZ: p.z })
@@ -859,6 +1006,7 @@ export function createBattle(world, player, seed, events) {
     }
     squads.beginFrame(elapsed)
     for (const h of humans) {
+      if (h.hitFlash > 0) h.hitFlash = Math.max(0, h.hitFlash - dt)
       if (h.hp > 0) squads.think(h, dt)
       else if (h.death < 3) {
         h.death += dt
@@ -896,6 +1044,8 @@ export function createBattle(world, player, seed, events) {
     shots,
     update,
     hit,
+    clearStrike,
+    meleeTarget,
     throwSpear,
     shootArrow,
     get spearOut() {
