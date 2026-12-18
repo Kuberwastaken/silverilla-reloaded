@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { createWorld } from './world.js'
+import { runner } from './traversal.js'
 
 test('seed controls terrain, vegetation, chest rarity and forage across restarts', () => {
   const scene = new T.Scene()
@@ -114,6 +115,24 @@ test('the overlook has starter supplies, a safe vista and a concealed distant bo
     const mythic = w.items.filter((o) => o.rarity === 'mythic')
     assert.equal(mythic.length, 5)
     assert.ok(mythic.every((o) => o.y >= 7 && distance(o) > 47 && Number.isFinite(o.rotation)))
+    for (const item of mythic) {
+      let clear = 0
+      for (let i = 0; i < 16; i++) {
+        const t = (i * Math.PI) / 8
+        const safe = [1, 1.6, 2.25].every((r) => {
+          const x = item.x + r * Math.sin(t),
+            z = item.z + r * Math.cos(t)
+          return (
+            Math.abs(height(x, z) - item.y) < 1.1 &&
+            w.biome(x, z) !== 'lava' &&
+            !w.trees.some((tree) => Math.hypot(tree.x - x, tree.z - z) < tree.r + 0.49)
+          )
+        })
+        if (i === 0) assert.ok(safe, 'clear staging point 2.25m due south')
+        if (safe) clear++
+      }
+      assert.ok(clear >= 12)
+    }
     const children = scene.children[0].children.length
     w.remove(mythic[0], true)
     w.update(1 / 60, 0, 1, p)
@@ -121,4 +140,92 @@ test('the overlook has starter supplies, a safe vista and a concealed distant bo
     assert.equal(scene.children[0].children.length, children)
     w.dispose()
   }
+})
+
+// Find a route independently of placement. Use the real controller to follow
+// its turns and climbs rather than assuming grid connectivity is sufficient.
+function dryRoutes(world) {
+  const r = 142,
+    s = 2 * r + 1
+  const id = (x, z) => x + r + (z + r) * s
+  const prior = new Int32Array(s * s).fill(-1)
+  const terrain = new Float32Array(s * s)
+  for (let z = -140; z <= 140; z++)
+    for (let x = -140; x <= 140; x++) {
+      const i = id(x, z)
+      terrain[i] = world.height(x, z)
+      if (terrain[i] > 0.08 && Math.hypot(x - world.bossSpawn.x, z - world.bossSpawn.z) > 5) prior[i] = 0
+    }
+  for (let z = -140; z <= 140; z++)
+    for (let x = -140; x <= 140; x++) {
+      if (world.biome(x, z) !== 'lava') continue
+      for (let dz = -2; dz <= 2; dz++) prior.fill(-1, id(x - 2, z + dz), id(x + 3, z + dz))
+    }
+  for (const tree of world.trees) {
+    for (let x = Math.floor(tree.x) - 2; x <= tree.x + 2.5; x++)
+      for (let z = Math.floor(tree.z) - 2; z <= tree.z + 2.5; z++)
+        if (Math.hypot(x - tree.x, z - tree.z) < tree.r + 0.9) prior[id(x, z)] = -1
+  }
+  const start = id(world.spawn.x, world.spawn.z)
+  prior[start] = start
+  const queue = [start]
+  for (const here of queue)
+    for (const next of [here + 1, here - 1, here + s, here - s]) {
+      if (prior[next] !== 0 || Math.abs(terrain[next] - terrain[here]) > 2.5) continue
+      prior[next] = here
+      queue.push(next)
+    }
+  return (item) => {
+    const path = []
+    for (let i = id(item.x, item.z); i !== start; i = prior[i]) {
+      assert.ok(i > 0, 'no dry route from camp')
+      path.push({ x: (i % s) - r, z: Math.floor(i / s) - r })
+    }
+    return path.reverse()
+  }
+}
+
+test('seed 89 permits sprinting and scrambling into interaction range of every mythic chest', () => {
+  const w = createWorld(new T.Scene(), 89)
+  const routeTo = dryRoutes(w)
+  const boss = { ...w.bossSpawn, hp: 1, y: w.height(w.bossSpawn.x, w.bossSpawn.z) }
+  const items = w.items.filter((o) => o.rarity === 'mythic')
+  assert.equal(items.length, 5)
+  for (const item of items) {
+    const route = routeTo(item)
+    const p = {
+      ...w.spawn,
+      y: w.height(w.spawn.x, w.spawn.z),
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      grounded: true,
+      boat: false,
+      charms: [],
+      speed: 0,
+    }
+    const controls = runner(
+      p,
+      w,
+      boss,
+      {},
+      new T.PerspectiveCamera(),
+      { motion: false, fov: 71 },
+      { fx() {} },
+      () => assert.fail('crossed lava'),
+      () => {}
+    )
+    let i = 0
+    const dist = (o) => Math.hypot(p.x - o.x, p.z - o.z)
+    const reached = () => dist(item) < 1.72 && Math.abs(p.y - item.y) < 1.4
+    // Look slightly upwards and hold forward to climb steep slopes.
+    for (let n = 0; n < 90 * 30 && !reached(); n++) {
+      while (i < route.length - 1 && dist(route[i]) < 0.75) i++
+      const desired = Math.atan2(p.x - route[i].x, p.z - route[i].z)
+      const input = { x: 0, z: n ? 1 : 0, dx: n ? p.yaw - desired : 0, dy: n ? 0 : -0.21 }
+      controls.move(1 / 30, n / 30, input, 0, 0)
+    }
+    assert.ok(reached(), `missed chest at ${item.x},${item.z}`)
+  }
+  w.dispose()
 })
