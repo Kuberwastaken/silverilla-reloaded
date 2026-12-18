@@ -691,6 +691,9 @@ export function populate(root, land, seed) {
     const radius = kind === 'chest' ? 8.8 : 10.65
     for (let i = 0; i < 96; i++) {
       const [x, z] = arc(range(5.15, radius), range(-PI, PI))
+      const across = Math.abs((x - spawn.x) * fz - (z - spawn.z) * fx)
+      const forward = (x - spawn.x) * fx + (z - spawn.z) * fz
+      if (i < 64 && forward > 0 && across < forward * 0.92) continue
       if (!clear(x, z, 2.3) || reserved(x, z) || height(x, z) < 0.33 || slope(x, z) > 0.25) continue
       drop(x, z, kind, kind === 'chest' ? 'common' : undefined)
       break
@@ -701,8 +704,8 @@ export function populate(root, land, seed) {
   // a pool or parking a chest across the escape path.
   function workSite(side, tree) {
     const eye = height(spawn.x, spawn.z) + 1.61
-    for (const distance of [11.6, 10.4, 12.8, 13.8, 9.5, 8.4, 15.1]) {
-      for (const spread of [0.37, 0.28, 0.48, 0.21, 0.56, 0.19, 0.63]) {
+    for (const distance of [8.8, 9.5, 10.4, 11.6, 12.8, 13.8, 8.4, 15.1]) {
+      for (const spread of [0.48, 0.37, 0.56, 0.28, 0.21, 0.19, 0.63]) {
         const [x, z] = arc(distance, spread * side)
         if (reserved(x, z) || !clear(x, z, tree ? 3.05 : 2.45)) continue
         const y = height(x, z)

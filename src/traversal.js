@@ -19,7 +19,7 @@ export function fallDamage(distance, depth = 0) {
 // fast dash can't skip a thin trunk or a ledge when rendering gets expensive.
 export function runner(p, world, boss, camera, settings, audio, damage) {
   let yaw = world.spawn?.yaw ?? 0
-  let pitch = 0.012,
+  let pitch = -0.075,
     roll = 0,
     run = 0,
     crouch = 0,

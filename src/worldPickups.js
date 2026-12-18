@@ -34,7 +34,7 @@ const icons = {
     ],
   },
   stick: {
-    unit: 0.05,
+    unit: 0.038,
     depth: 0.13,
     colors: {
       k: 0x48221a,
