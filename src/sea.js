@@ -88,7 +88,9 @@ export function fleet(scene,camera,hero){
      const progress=completeness(p)
      ship.userData.repair(progress)
      ship.userData.animate(t,0)
-     column.material.opacity=.29+.1*sin(t*2)
+     const d=Math.hypot(p.x-ship.position.x,p.z-ship.position.z)
+     column.material.opacity=(.16+.04*sin(t*2))*T.MathUtils.smoothstep(d,12,38)
+     gem.visible=d>11
      gem.position.y=5+progress*3.9+sin(t*2)*.32
      gem.rotation.y=t*2.25
      return
@@ -106,12 +108,12 @@ export function fleet(scene,camera,hero){
      flag.position.y=.06+.073*sin(3*t+i)
    })
    // Follow the path instead of snapping the camera on each rudder input.
-   const lateral=2.4+v.steer*.92
-   camera.position.set(p.x-11.65*sin(a)-cos(a)*lateral,7.25+sin(t*3)*.08,p.z-11.65*cos(a)+sin(a)*lateral)
+   const lateral=3.25+2.4*T.MathUtils.smoothstep(v.age,2,6)+v.steer*.66
+   camera.position.set(p.x-12.4*sin(a)-cos(a)*lateral,8.55+sin(t*3)*.08,p.z-12.4*cos(a)+sin(a)*lateral)
    const lead=v.course.sample(v.progress+12)
    target.set(lead.x-cos(a)*v.offset*.47,.94,lead.z+sin(a)*v.offset*.47)
    camera.lookAt(target)
-   camera.fov=61+v.turbo*10
+   camera.fov=65+v.turbo*10
    camera.updateProjectionMatrix()
  }
  return {clear,wrecked,launch,update,advance(dt,input){return courseRun.advance(dt,input)},boost(){courseRun?.boost()},ship}

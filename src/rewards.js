@@ -1,10 +1,11 @@
+import {armorSprite} from './portrait.js'
 import { sprite } from './sprites.js'
 import { awards,labels } from './rules.js'
 import sources from '../CREDITS.md?raw'
 import './rewards.css'
 
 const badges = {
-  diy: 'axe',
+  shipwright:'boat',navigator:'boat',diy: 'axe',
   timber: 'wood',
   loot: 'cup',
   night: 'torch',
@@ -73,7 +74,7 @@ export function awardFeed(earned, audio) {
     if(index===lastItem)return
     lastItem=index
     const key=active.items[index]
-    toast.querySelector('.badge').innerHTML=sprite(key)
+    toast.querySelector('.badge').innerHTML=sprite(key)||armorSprite(key)
     toast.querySelector('.toastText').textContent=active.kind==='recipe'?labels[key]+'  ·  '+(document.body.classList.contains('mobile')?'Tap the hammer':'Press E to craft'):active.text
   }
   return {

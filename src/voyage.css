@@ -43,3 +43,9 @@
  .mobile #wreckInfo:not(.active) #parts{font-size:.86em}
  #hud.sailing #sailPanel{width:42vw}
 }
+#hud.receiving #prompt,#hud.receiving.atDock #wreckInfo{visibility:hidden}
+.mobile #hud.receiving #radio{background:#541629f7}
+#hud.sailing #time{font-size:1em}
+#hud.sailing #radio{width:min(660px,56vw)}
+#hud.sailing #radio img{width:3.35em;height:3.35em}
+#hud.sailing #hullHP{font-size:1.2em}

@@ -56,14 +56,15 @@ export function chart(wreck,seed){
 }
 export function sailing(p,wreck,route){
  let lateral=0,offset=0,turbo=0,boost=false,speed=0
- const mode={progress:0,passed:0,steer:0,course:route,age:0}
+ const mode={progress:0,passed:0,steer:0,offset:0,heading:wreck.yaw,turbo:0,course:route,age:0}
  function launch(){
-   p.boat=true;p.hp=max(1,p.hp);p.lit=false;p.hull=100
+   p.boat=true;p.lit=false;p.hull=100
    p.x=wreck.x;p.z=wreck.z;p.y=1.4
    p.vx=p.vz=p.vy=0;p.grounded=true;p.yaw=wreck.yaw+PI;p.dashCool=0
    p.voyage=mode
  }
  function advance(dt,input){
+   dt=max(dt,.00001)
    mode.age+=dt
    p.dashCool=max(0,p.dashCool-dt)
    if(boost&&!p.dashCool){turbo=.68;p.dashCool=3.8}

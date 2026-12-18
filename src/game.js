@@ -29,7 +29,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   const hud = createHud(p)
   const discover=discovery()
   const scan=()=>ui.unlocks.recipes(discover(p),p)
-  let cliffTip=false
+  let cliffTip=false,shipTip=false
   const loot = randomStream(seed ^ 0xc088e5)
   const start = startPhase()
   let t = 0,
@@ -91,6 +91,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   const has = (k) => p.owned.includes(k)
   const enchanted = (k) => p.charms.includes(k)
   function soundFx(type, x, y, z, hitPower, sourceKind) {
+    if(ending?.follow)return
     let near = clamp(1 - hypot(x - p.x, z - p.z) / 68, 0, 1)
     if (type === 'sighting') {
       audio.fx('roar', 0.76)
@@ -556,7 +557,8 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       if(outcome.finished)finish('Sea escape',true)
       yaw=p.yaw
     }else{
-    pose = movement.move(dt, t, input, pain, shake)
+    pose = movement.move(dt,t,input,pain,shake)
+    if(ending)return
     shake *= Math.exp(-dt * 8)
     swimming = movement.wet
     yaw = p.yaw
@@ -596,6 +598,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     )
       award('drum')
     battle.update(dt, t)
+    if(ending)return
     if (boss.hp <= 0 && p.hp > 0) finish('Gorilla defeated', true)
     if (!nuked && (alive <= 20 || t >= 120)) {
       nuked = true
@@ -619,11 +622,14 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       nightTip=true
       ui.unlocks.tip('torch',"It's dark • Visibility is low",has('torch')?'Light your torch to see farther.':'Craft a torch with 1 wood to see farther.',()=>daylight<.4&&!p.lit&&!p.boat)
     }
+    if(!shipTip&&!p.boat&&t>6&&!nuked){
+      shipTip=true
+      ui.unlocks.tip('boat','Escape by sea','Follow the gold ship. Bring 18 wood, 3 iron and 3 food.',()=>!p.boat&&!nuked)
+    }
     if(!cliffTip&&p.climbing==='cliff'){
       cliffTip=true
       ui.unlocks.tip('pickaxe','Sheer rock face','Find a gentler slope. Look up and hold jump to climb.')
     }
-    if(p.boat&&ending&&!ending.win&&ending.cause!=='Nuclear blast')scene.add(hero.body)
     if (left <= 7) engine.finale(camera, p, left)
     objectives()
     hud.update({

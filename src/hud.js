@@ -156,8 +156,9 @@ export function createHud(p) {
   $('radio').hidden = true
   $('hud').classList.remove('sailing','atDock')
   $('parts').innerHTML=Object.keys(bill).map(k=>'<span>'+sprite(k)+'<strong id="supply-'+k+'"></strong></span>').join('')
-  let lastRepair=-1
+
   function sail(){
+    $('hud').classList.remove('atDock')
     $('hud').classList.add('sailing')
     $('radar').classList.remove('zoomed')
   }
@@ -283,6 +284,7 @@ export function createHud(p) {
     now = t
     route(dock)
     speech(camera, battle, world, t)
+    if(t<until&&!p.boat)$('hud').classList.add('receiving');else $('hud').classList.remove('receiving')
     const boss = battle.boss
     $('boss').classList.toggle('enraged', !!boss.raging)
     $('rageFill').style.width = 100 * boss.rage + '%'
