@@ -396,7 +396,7 @@ function firelight(body, { head, pupils, teeth, brows }, limbs) {
       brow.position.y = 1.169 - 0.036 * alert + 0.025 * roar + 0.038 * hit
     }
     teeth.scale.y = 1 + 0.13 * alert + 0.446 * fury
-    coat.emissive.setRGB(0.007 * heat + 0.064 * hit, 0.001 * heat + 0.014 * hit, 0.002 * heat + 0.004 * hit)
+    coat.emissive.setRGB(0.007 * heat + 0.022 * hit, 0.001 * heat + 0.004 * hit, 0.002 * heat + 0.002 * hit)
     coat.color.setRGB(1 + 0.36 * fury, 1 - 0.12 * fury, 1 - 0.15 * fury)
     ember.opacity = heat * 0.92
     for (const mesh of streaks) mesh.visible = fury > 0.015
