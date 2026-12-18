@@ -1,4 +1,6 @@
-import { Sculpt, group, mesh, PI, sin, cos, tint, ease } from './models-mesh.js'
+import { armMotion } from './models-first-person.js'
+import { sword, pick, cursedAxe, arrow, bow, stringBow, enchant } from './models-arsenal.js'
+import { Sculpt, group, mesh, tint } from './models-mesh.js'
 
 const leather = 0x793d26,
   hide = 0xad6033,
@@ -12,6 +14,11 @@ const cache = new Map()
 // All weapons have their grip at the origin and point up.
 function forge(kind, compact) {
   const b = new Sculpt()
+  if (kind === 'arrow') return arrow()
+  if (kind === 'bow' || kind === 'enchantedBow') return bow(kind === 'enchantedBow')
+  if (kind === 'pickaxe') return pick()
+  if (kind === 'enchantedAxe') return cursedAxe()
+  if (kind.endsWith('Sword')) return sword(kind)
   if (compact) {
     if (kind === 'rock') b.oval(0x797887, 0, 0.117, 0, 0.168, 0.166, 0.182, 0, 0.211, 0.527, 5)
     if (kind === 'spear') {
@@ -55,31 +62,8 @@ function forge(kind, compact) {
         y = 0.015 + b.rand() * 0.133
       b.oval(tint(0xa39d96, 0.346 + b.rand()), x, y, 0.163 - x * x * 1.618, 0.009, 0.006, 0.007, 0, 0, 0, 4)
     }
-  } else if (kind === 'sword') {
-    b.box(leather, 0, 0, 0, 0.075, 0.419, 0.088, 0.35)
-      .box(0x875330, 0, 0.171, 0, 0.123, 0.09, 0.439, 0.29)
-      .box(0xffc659, 0, 0.216, 0, 0.129, 0.053, 0.483, 0.34)
-      .box(0xf49039, 0, 0.21, 0, 0.153, 0.157, 0.169, 0.26)
-      .box(0x3dfff1, 0, 0.218, 0, 0.168, 0.091, 0.086, 0.26)
-      .box(0xffc659, 0, -0.224, 0, 0.116, 0.103, 0.108, 0.29)
-      .box(steel, 0, 0.718, 0, 0.068, 0.899, 0.164, 0.17)
-      .box(flint, 0, 0.593, 0, 0.073, 0.57, 0.039)
-    for (const s of [-1, 1]) {
-      b.box(edge, 0, 0.69, s * 0.089, 0.04, 0.845, 0.039).box(
-        edge,
-        0,
-        1.175,
-        s * 0.052,
-        0.046,
-        0.195,
-        0.037,
-        0,
-        -s * 0.351
-      )
-      for (let i = 0; i < 2; i++) b.box(twine, 0, (0.036 + i * 0.071) * s, 0, 0.081, 0.025, 0.094, 0.29)
-    }
-    b.box(edge, 0, 1.197, 0, 0.043, 0.155, 0.047)
-  } else {
+  } else if (kind === 'sword') return sword('ironSword')
+  else {
     const spear = kind === 'spear'
     b.box(wood, 0, 0.175, 0, 0.083, spear ? 1.911 : 0.939, 0.078, 0.31).box(
       hide,
@@ -137,9 +121,19 @@ function forge(kind, compact) {
 
 export function createWeapon(kind = 'rock', compact = false) {
   const g = group()
+  if (!kind || kind === 'hand') return g
   const key = compact ? 'npc-' + kind : kind
   if (!cache.has(key)) cache.set(key, forge(kind, compact))
   mesh(g, cache.get(key))
+  const magic = kind.startsWith('enchanted') ? enchant(g, kind) : null
+  const draw = kind === 'bow' || kind === 'enchantedBow' ? stringBow(g, createWeapon('arrow'), !!magic) : null
+  if (magic || draw) {
+    g.userData.animate = (t, drawn, release) => {
+      magic?.(t)
+      draw?.(t, drawn, release)
+    }
+    g.userData.animate(0)
+  }
   return g
 }
 
@@ -203,6 +197,7 @@ export function createForearm() {
     0.431,
     -0.308
   )
+  b.oval(0xb46a45, 0.151, -0.292, 0.742, 0.122, 0.117, 0.39, -0.156, 0.411, 0.235, 11)
   b.build(arm).castShadow = false
   return arm
 }
@@ -212,54 +207,27 @@ export function createHands() {
     arm = createForearm()
   root.add(arm)
   const grip = group(arm, 0, 0.004, -0.059)
-  let weapon, item
+  const freeHand = createForearm()
+  freeHand.scale.set(-0.787, 0.787, 0.824)
+  root.add(freeHand)
+  const set = armMotion(root, arm, grip, freeHand)
+  const gear = new Map()
+  let item
   root.userData.equip = (kind) => {
     if (item === kind) return
     item = kind
     grip.clear()
-    weapon = null
-    if (!kind) return
-    weapon = createWeapon(kind)
-    grip.add(weapon)
-    weapon.traverse((o) => (o.castShadow = false))
-    weapon.position.set(-0.035, 0.055, -0.074)
-    weapon.rotation.x = kind === 'spear' ? -0.809 : kind === 'rock' ? -0.718 : -0.774
-    weapon.rotation.z = kind === 'sword' ? 0.22 : kind === 'spear' ? -0.018 : 0.079
-    weapon.rotation.y = kind === 'axe' ? 0.47 : kind === 'spear' ? -0.83 : 0
-    weapon.scale.setScalar(kind === 'rock' ? 0.84 : 1)
-  }
-  root.userData.animate = (t, action = 'idle', phase = 0, speed = 0) => {
-    const arch = sin(phase * PI),
-      step = t * 10.4
-    const run = action === 'run' ? speed : 0
-    const attack = action === 'attack',
-      spear = item === 'spear' && attack
-    const wind = attack || action === 'throw' ? ease(phase, 0, 0.26) * ease(phase, 0.478, 0.26) : 0
-    const swing = attack && !spear ? ease(phase, 0.236, 0.51) * ease(phase, 1, 0.612) : 0
-    const stab = spear ? ease(phase, 0.176, 0.45) * ease(phase, 0.986, 0.498) : 0
-    const toss = action === 'throw' ? ease(phase, 0.266, 0.462) * ease(phase, 1, 0.566) : 0
-    const hurt = action === 'hurt' ? arch : 0
-    const drop = action === 'dead' ? phase : 0
-    const bob = sin(t * 2.3)
-    arm.position.set(
-      0.377 + 0.018 * run * cos(step) - 0.244 * swing - 0.155 * stab - 0.124 * toss + 0.079 * wind,
-      -0.317 +
-        0.031 * run * sin(step * 2) +
-        0.007 * bob +
-        0.112 * wind -
-        0.104 * swing +
-        0.099 * stab +
-        0.101 * toss -
-        0.148 * hurt -
-        0.744 * drop,
-      -0.646 + 0.042 * run * sin(step) + 0.095 * wind - 0.184 * swing - 0.399 * stab - 0.238 * toss
-    )
-    arm.rotation.set(
-      0.037 * bob + 0.118 * run * sin(step) + 0.617 * wind - 0.544 * swing - 0.267 * stab - 0.76 * toss,
-      0.079 + 0.203 * run * cos(step) + 0.179 * stab + 0.774 * swing,
-      -0.046 + 0.049 * bob - 0.156 * run - 0.33 * wind + 0.918 * swing - 0.223 * toss
-    )
-    if (weapon) weapon.visible = action !== 'throw' || phase < 0.434 || phase > 0.885
+    if (!kind || kind === 'hand') return set(kind, null)
+    if (!gear.has(kind)) {
+      const weapon = createWeapon(kind)
+      weapon.traverse((o) => (o.castShadow = false))
+      weapon.position.set(-0.035, 0.055, -0.074)
+      weapon.scale.setScalar(kind === 'rock' ? 0.84 : 1)
+      gear.set(kind, weapon)
+    }
+    const equipped = gear.get(kind)
+    grip.add(equipped)
+    set(kind, equipped)
   }
   root.userData.equip('rock')
   root.userData.animate(0)
