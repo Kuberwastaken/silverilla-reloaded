@@ -1,3 +1,4 @@
+import {runner} from './traversal.js'
 import * as T from 'three'
 import {hotbar,selectWeapon,relics,labels,weapons, charms, craft, startPhase, timeOfDay, makePlayer, clearChannel, warning } from './rules.js'
 import { createHud } from './hud.js'
@@ -20,11 +21,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     daylight = 1,
     shake = 0,
     pain = 0
-  let yaw = 0,
-    pitch = -0.026,
-    move = 0,
-    step = 0,
-    landed = 0,
+  let yaw=0,pose,
     regenDelay = 0,
     invulnerable = 0
   let contact,
@@ -62,9 +59,10 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     force
   )
   const { boss, sharks } = battle
+  const movement=runner(p,world,boss,boat,camera,settings,audio,damage,finish)
   hands.userData.reset()
   hands.userData.equip(p.weapon)
-  if(world.fall)yaw=.68*Math.atan2(p.x-world.fall.x,p.z-world.fall.z)
+
   hud.map(world)
   audio.fx('roar', 0.28)
 
@@ -247,12 +245,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   }
   function use() {
     if (canLaunch()) {
-      p.boat = true
-      p.y = 0.27
-      yaw = Math.atan2(-p.x, -p.z)
-      pitch = -0.265
-      p.vx = p.vz = p.vy = 0
-      audio.fx('splash')
+      movement.launch()
     } else if (contact && !contact.removed) {
       if (contact.kind === 'tree'||contact.kind==='ore') swing()
       else pickup(contact)
@@ -303,11 +296,8 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   function interact(name, value) {
     if (ending) return
     if (name === 'swing') swing()
-    if (name === 'jump' && p.grounded && !p.boat) {
-      p.vy = 8
-      p.grounded = false
-      audio.fx('swing', 0.45)
-    }
+    if(name==='jump')movement.jump()
+    if(name==='dash')movement.dash()
     if (name === 'use') use()
     if (name === 'heal') heal()
     if (name === 'throw') swing(true)
@@ -320,94 +310,6 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     const belt = hotbar(p)
     if (name === 'slot') equip(belt[value])
     if (name === 'scroll') equip(belt[(belt.indexOf(p.weapon) + value + belt.length) % belt.length])
-  }
-  function motion(dt, input) {
-    yaw -= input.dx
-    pitch = clamp(pitch - input.dy, -1.43, 1.43)
-    p.yaw = yaw
-    p.pitch = pitch
-    input.dx = input.dy = 0
-    const n = hypot(input.x, input.z)
-    const speed = (p.boat ? 8.5 : swimming ? 3.4 : input.walk ? 5.65 : 8.1) * (enchanted('wind') ? 1.25 : 1)
-    const rate = speed / max(1, n)
-    const response = 1 - Math.exp(-dt * (p.boat ? 4 : p.grounded ? 14 : 6))
-    p.vx += ((cos(yaw) * input.x - sin(yaw) * input.z) * rate - p.vx) * response
-    p.vz += ((-sin(yaw) * input.x - cos(yaw) * input.z) * rate - p.vz) * response
-    const prevX = p.x,
-      prevZ = p.z
-    p.x += p.vx * dt
-    p.z += p.vz * dt
-    if (!p.boat) {
-      if (dist(boss, p) < 3.43 && boss.y - p.y < 2.5 && boss.hp > 0) {
-        const bearing = Math.atan2(p.x - boss.x, p.z - boss.z)
-        p.x = boss.x + 3.43 * sin(bearing)
-        p.z = boss.z + 3.43 * cos(bearing)
-      }
-      if (hypot(p.x, p.z) > 146) {
-        const factor = 146 / hypot(p.x, p.z)
-        p.x *= factor
-        p.z *= factor
-      }
-      for (const a of world.trees) {
-        if (a.removed || abs(p.x - a.x) > 2.6 || abs(p.z - a.z) > 2.6) continue
-        const d = dist(a, p),
-          r = a.r + 0.38
-        if (d < r) {
-          p.x = a.x + ((p.x - a.x) * r) / (d || 0.01)
-          p.z = a.z + ((p.z - a.z) * r) / (d || 0.01)
-        }
-      }
-      const h = world.height(p.x, p.z)
-      if (h - p.y > 0.67) {
-        p.x = prevX
-        p.z = prevZ
-      }
-      swimming = h < -0.35
-      const floor = max(-0.85, world.height(p.x, p.z))
-      p.vy -= 23 * dt
-      p.y += p.vy * dt
-      if (p.y <= floor + 0.04 && p.vy <= 0) {
-        if (!p.grounded && p.vy < -5) {
-          landed = 0.19
-          audio.fx(swimming ? 'splash' : 'step')
-        }
-        p.grounded = true
-        p.y = floor
-        p.vy = 0
-      } else p.grounded = false
-      if (p.grounded && world.biome(p.x, p.z) === 'lava') damage(14, 'Lava')
-    } else {
-      if (world.height(p.x, p.z) > 0.34) {
-        p.x = prevX
-        p.z = prevZ
-      }
-      boat.visible = true
-      boat.position.set(p.x, 0, p.z)
-      boat.rotation.y = yaw + PI
-      boat.userData.animate(t)
-      p.y = 0.25 + sin(t * 4) * 0.048
-      if (hypot(p.x, p.z) >= 165) finish('Sea escape', true)
-    }
-    p.speed = min(n, 1)
-    move += dt * p.speed * speed * 1.7
-    step -= dt
-    if (step <= 0 && p.speed > 0.3 && p.grounded) {
-      audio.fx(swimming || p.boat ? 'splash' : 'step', 0.5)
-      step = p.boat ? 0.73 : 2.3 / speed
-    }
-    landed = max(0, landed - dt)
-    const bob = settings.motion ? sin(move * 2) * 0.03 * p.speed - landed * 0.72 : 0
-    const jiggle = settings.motion ? shake : 0
-    camera.position.set(p.x, p.y + 1.59 + bob + jiggle * (random() - 0.5) * 0.4, p.z)
-    camera.rotation.set(
-      pitch + jiggle * 0.093 * sin(55 * t),
-      yaw + jiggle * 0.054 * cos(51 * t),
-      jiggle * 0.06 * sin(t * 38),
-      'YXZ'
-    )
-    camera.fov = settings.fov + (settings.motion && !input.walk ? p.speed * 3 : 0)
-    camera.updateProjectionMatrix()
-    shake *= Math.exp(-dt * 8)
   }
   function collect() {
     contact = null
@@ -462,7 +364,9 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   function objectives() {
     const radius = hypot(p.x, p.z)
     const sea = has('boat')
-    if (p.boat) objective = 'Dodge & sail • ' + Math.ceil(165 - radius) + ' m'
+    if(p.climbing==='ready')objective='Look up and move to climb'
+    else if(p.climbing) objective='Climbing'
+    else if (p.boat) objective = 'Dodge & sail • ' + Math.ceil(165 - radius) + ' m'
     else if (sea) objective = 'Launch your boat at the coast'
     else if (bossFight) objective = 'Bring down the silverback'
     else if (daylight < 0.32 && !p.lit)
@@ -509,20 +413,27 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     cool -= dt
     regenDelay -= dt
     if (regenDelay <= 0 && p.hp > 0 && p.hp < 100) p.hp = min(100, p.hp + dt * 0.6)
-    motion(dt, input)
+    pose=movement.move(dt,t,input,pain,shake)
+    shake*=Math.exp(-dt*8)
+    swimming=movement.wet
+    yaw=p.yaw
     collect()
     if (input.swing) swing()
     if (attack) {
-      attack.age += dt
-      const u = attack.age / attack.time
-      if (u >= (attack.toss ? 0.14 : 0.44) && !attack.spent) {
-        strike(attack.toss)
-        attack.spent = true
+      const current=attack
+      current.age+=dt
+      const u=current.age/current.time
+      if(!current.spent&&u>=(current.toss?.14:.44)){
+        current.spent=true
+        strike(current.toss)
       }
-      const pose = attack.toss ? (u < 0.14 ? u * 3.2 : 0.45 + (u - 0.14) * 0.58) : u
-      hands.userData.animate(t, attack.toss ? 'throw' : weapons[p.weapon].bow?'shoot':'attack', min(1, pose), p.speed)
-      if (u >= 1) attack = null
-    } else hands.userData.animate(t, p.speed ? 'run' : 'idle', 0, p.speed)
+      // A mythic reward can replace the held item on this frame.
+      if(attack===current){
+        const phaseOfSwing=current.toss?(u<.14?u*3.2:.45+(u-.14)*.58):u
+        hands.userData.animate(t,current.toss?'throw':weapons[p.weapon].bow?'shoot':'attack',min(1,phaseOfSwing),p.speed,pose)
+        if(u>=1)attack=null
+      }
+    } else hands.userData.animate(t, p.speed ? 'run' : 'idle', 0, p.speed,pose)
     if (t >= eruption) erupt()
     if (
       !p.grounded &&

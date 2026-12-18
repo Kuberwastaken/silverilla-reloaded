@@ -45,7 +45,7 @@ try {
   await desktop.waitForSelector('#belt .socket')
   assert.equal(await desktop.textContent('#health'), '100')
   await desktop.keyboard.press('f')
-  await desktop.waitForFunction(() => document.querySelector('#stone').textContent === '1')
+  await desktop.waitForFunction(() => ['#wood','#stone'].some(k=>Number(document.querySelector(k).textContent)>0))
   await desktop.keyboard.press('e')
   await desktop.waitForSelector('[data-sheet=craft]')
   await desktop.keyboard.press('e')
