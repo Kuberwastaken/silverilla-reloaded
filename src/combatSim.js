@@ -1,3 +1,4 @@
+import { createSquads } from './combatSquads.js'
 // Headless battle simulation. All random choices belong to this island's seed.
 const TAU = 2 * Math.PI
 const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(v, hi))
@@ -5,14 +6,6 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const face = (a, b) => Math.atan2(b.x - a.x, b.z - a.z)
 const turn = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * Math.min(1, t)
 const PLAYER = 'player'
-
-const traits = {
-  bruiser: { weapon: 'axe', range: 4.6, evasion: 0.18, damage: 4, speed: 4.6 },
-  duelist: { weapon: 'sword', range: 4.9, evasion: 0.58, damage: 3, speed: 5.5 },
-  hunter: { weapon: 'spear', range: 14, evasion: 0.58, damage: 5, speed: 4.1 },
-  rookie: { weapon: 'rock', range: 4.4, evasion: 0.39, damage: 2, speed: 4.3 },
-  skittish: { weapon: 'spear', range: 19, evasion: 0.95, damage: 4, speed: 4.8 },
-}
 
 export function createBattle(world, player, seed, events) {
   let state = seed ^ 0x219b21f
@@ -47,7 +40,8 @@ export function createBattle(world, player, seed, events) {
     telegraph: null,
     death: 0,
   })
-  const boss = actor('gorilla', spawn.x, spawn.z - 27, 4400)
+  const den = world.bossSpawn || { x: spawn.x, z: spawn.z - 27 }
+  const boss = actor('gorilla', den.x, den.z, 4400)
   const combatants = events.demo ? [] : [player]
   const treeMap = new Map()
   const key = (x, z) => Math.floor(x / 5) + Math.floor(z / 5) * 128
@@ -111,44 +105,33 @@ export function createBattle(world, player, seed, events) {
     elapsed = 0,
     nextDrum = 9
 
-  const personalities = ['bruiser', 'duelist', 'hunter', 'bruiser', 'rookie', 'rookie', 'skittish', 'rookie']
-  for (let i = 0; i < 99; i++) {
-    const personality = personalities[Math.floor(rand() * personalities.length)]
-    const spec = traits[personality]
-    const h = actor('human', 0, 0, 100)
-    Object.assign(h, {
-      personality,
-      weapon: spec.weapon,
-      spec,
-      range: spec.range * roll(0.95, 1.24),
-      pace: spec.speed * roll(0.91, 1.12),
-      flank: rand() < 0.5 ? -1 : 1,
-      cooldown: roll(0.1, 3),
-      attacking: 0,
-      dodge: 0,
-      hesitate: roll(0, 16),
-      offset: rand() * TAU,
-      rethink: 0,
-      dx: 0,
-      dz: 0,
-      id: i + 1,
-    })
-    if (i < 12) {
-      h.x = spawn.x + (i % 2 ? -1 : 1) * roll(2, 11)
-      h.z = spawn.z - roll(3, 17)
-      findLand(h, 7)
-      h.hesitate *= 0.04
-    } else findLand(h, 75, 14)
-    h.yaw = face(h, boss)
-    humans.push(h)
-    combatants.push(h)
-  }
-  for (let i = 0; i < 12; i++) {
-    const angle = (TAU * (i + rand() * 0.4)) / 12
-    const s = actor('shark', Math.sin(angle) * 92, Math.cos(angle) * 92, 45)
+  const squads = createSquads({
+    world,
+    boss,
+    humans,
+    player,
+    waves,
+    events,
+    rand,
+    roll,
+    actor,
+    findLand,
+    avoidTrees,
+    treeMap,
+    key,
+    hit,
+    fromHunter,
+    floor,
+  })
+  combatants.push(...humans)
+  const sharkCount = world.bossSpawn ? 19 : 12
+  const reef = world.bossSpawn ? 145 : 92
+  for (let i = 0; i < sharkCount; i++) {
+    const angle = (TAU * (i + rand() * 0.4)) / sharkCount
+    const s = actor('shark', Math.sin(angle) * reef, Math.cos(angle) * reef, 45)
     s.angle = angle
     s.y = -0.3
-    s.radius = roll(88, 97)
+    s.radius = reef + roll(-4, 5)
     s.flank = i % 2 ? 1 : -1
     s.cooldown = rand()
     sharks.push(s)
@@ -158,6 +141,8 @@ export function createBattle(world, player, seed, events) {
     if (a.hp <= 0 || a === player || !(damage > 0)) return false
     damage = Math.min(damage, a.hp)
     a.hp -= damage
+    if (a.kind === 'human') squads.hurt(a, damage)
+    if (damage >= 2) events.blood?.(a, damage, source)
     if (source === PLAYER) events.fx('hit', a.x, a.y + (a === boss ? 3.4 : 1), a.z, damage, sourceKind)
     if (!a.hp) {
       a.action = 'dead'
@@ -231,21 +216,38 @@ export function createBattle(world, player, seed, events) {
       if (w.r > w.radius) waves.splice(i, 1)
     }
   }
-  function shoot(origin, vx, vy, vz, damage, owner) {
-    const p = { x: origin.x, y: origin.y + 1.52, z: origin.z, vx, vy, vz, owner, damage, age: 0 }
+  function shoot(origin, vx, vy, vz, damage, owner, arrow = false, enchanted = false) {
+    const p = {
+      x: origin.x,
+      y: origin.y + 1.52,
+      z: origin.z,
+      vx,
+      vy,
+      vz,
+      owner,
+      damage,
+      arrow,
+      enchanted,
+      age: 0,
+    }
     shots.push(p)
-    if (owner === PLAYER) fx('throw', p)
+    if (owner === PLAYER && !arrow) fx('throw', p)
+  }
+  function shootArrow(dx, dy, dz, damage, enchanted = false) {
+    shoot(player, 62 * dx, 62 * dy, 62 * dz, damage, PLAYER, true, enchanted)
+    return true
   }
   function throwSpear(dx, dy, dz, damage) {
-    if (shots.some((p) => p.owner === PLAYER)) return false
+    if (shots.some((p) => p.owner === PLAYER && !p.arrow)) return false
     shoot(player, 38 * dx, 38 * dy, 38 * dz, damage, PLAYER)
     return true
   }
   function fromHunter(h) {
-    const t = Math.max(0.18, dist(h, boss) / 24)
-    const dx = boss.x - h.x + boss.vx * t * 0.65 + roll(-1.4, 1.4)
-    const dz = boss.z - h.z + boss.vz * t * 0.65 + roll(-1.4, 1.4)
-    shoot(h, dx / t, (boss.y - h.y + 0.6) / t + 4 * t, dz / t, h.spec.damage, h)
+    const t = Math.max(0.18, dist(h, boss) / 29)
+    const offset = 1.1 + 6 * (1 - h.accuracy)
+    const dx = boss.x - h.x + boss.vx * t * 0.65 + roll(-offset, offset)
+    const dz = boss.z - h.z + boss.vz * t * 0.65 + roll(-offset, offset)
+    shoot(h, dx / t, (boss.y - h.y + 1.4) / t + 4 * t, dz / t, h.spec.damage, h)
   }
   function collides(p, a, r, h) {
     if (!a.hp || p.y < a.y - 0.25 || p.y > a.y + h) return false
@@ -269,13 +271,18 @@ export function createBattle(world, player, seed, events) {
         p.y = p.startY + (player.y + 1.25 - p.startY) * t + 3.5 * t * (1 - t)
         continue
       }
-      p.vy -= 8 * dt
+      p.vy -= (p.arrow ? 3.6 : 8) * dt
       p.x += p.vx * dt
       p.z += p.vz * dt
       p.y += p.vy * dt
-      let done = p.age > (mine ? 0.8 : 1.6) || p.y < floor(p.x, p.z)
+      const sourceKind = p.arrow ? 'arrow' : 'throw'
+      let done = p.age > (p.arrow ? 2.4 : mine ? 0.8 : 1.6) || p.y < floor(p.x, p.z)
+      if (p.arrow && done) {
+        shots.splice(i, 1)
+        continue
+      }
       if (collides(p, boss, 3.8, boss.action === 'drum' ? 10.5 : 8.1)) {
-        hit(boss, p.damage, mine ? PLAYER : 'Spear', 'throw')
+        hit(boss, p.damage, mine ? PLAYER : 'Spear', sourceKind)
         done = true
       } else if (!events.demo && !mine && collides(p, player, 0.54, 1.95)) {
         events.damage(12, 'Stray spear', p.vx * 0.1, p.vz * 0.1, 1)
@@ -284,13 +291,13 @@ export function createBattle(world, player, seed, events) {
       } else if (mine) {
         for (const s of sharks)
           if (collides(p, s, 1.48, 1.55)) {
-            hit(s, p.damage, PLAYER, 'throw')
+            hit(s, p.damage, PLAYER, sourceKind)
             done = true
             break
           }
       }
       if (!done) continue
-      if (mine) Object.assign(p, { returnAt: p.age, startX: p.x, startY: p.y, startZ: p.z })
+      if (mine && !p.arrow) Object.assign(p, { returnAt: p.age, startX: p.x, startY: p.y, startZ: p.z })
       else shots.splice(i, 1)
     }
   }
@@ -539,112 +546,6 @@ export function createBattle(world, player, seed, events) {
     }
   }
 
-  function rethink(h, d) {
-    let angle = face(h, boss),
-      pace = 1
-    if (h.dodge > 0) {
-      const w = h.danger
-      if (w.type === 'charge') angle = w.yaw + Math.PI * 0.5 * h.flank
-      else angle = face(w, h)
-      pace = 1.6
-    } else if (d < h.range * 0.86 || (h.cooldown > 0 && d < h.range && h.spec.evasion > 0.5)) {
-      angle += 2.3 * h.flank
-      pace = 0.8
-    } else if (d < h.range + 1) {
-      angle += (Math.PI / 2) * h.flank
-      pace = 0.54
-    } else if (d < h.range + 6) angle += 0.38 * h.flank
-    // Slide around trunks, shorelines, and the volcano's steepest faces.
-    let best = -Infinity
-    for (let i = 0; i < 7; i++) {
-      const yaw = angle + Math.ceil(i / 2) * 0.82 * (i % 2 ? -1 : 1) * h.flank
-      const dx = Math.sin(yaw),
-        dz = Math.cos(yaw)
-      const x = h.x + dx * 1.7,
-        z = h.z + dz * 1.7
-      const y = height(x, z)
-      let score = -i * 0.31 - Math.max(0, Math.abs(h.y - y) - 1.05) * 4
-      if (y < 0) score -= y < -0.6 ? 5 : 1
-      if (biome(x, z) === 'lava') score -= 8
-      const near = treeMap.get(key(x, z))
-      if (near)
-        for (const tr of near)
-          if (!tr.removed && (tr.x - x) ** 2 + (tr.z - z) ** 2 < (tr.r + 0.56) ** 2) score -= 3
-      if (score > best) {
-        h.dx = dx * pace
-        h.dz = dz * pace
-        best = score
-      }
-      if (score === 0) break
-    }
-    h.rethink = roll(0.12, 0.23)
-  }
-  function humanBrain(h, dt) {
-    h.cooldown -= dt
-    h.dodge -= dt
-    h.hesitate -= dt
-    h.rethink -= dt
-    if (h.stun > 0 || h.vy !== 0) {
-      h.x += h.vx * dt
-      h.z += h.vz * dt
-      h.y += h.vy * dt
-      h.vx *= 1 - dt * 2
-      h.vz *= 1 - dt * 2
-      h.vy -= 23 * dt
-      const g = floor(h.x, h.z)
-      if (h.y <= g) {
-        h.y = g
-        h.vy = 0
-      }
-      h.stun = Math.max(0, h.stun - dt)
-      h.action = 'hurt'
-      h.phase = clamp(1 - h.stun * 1.8)
-      h.speed = 0
-      return
-    }
-    if (!boss.hp || h.hesitate > 0) {
-      h.action = 'idle'
-      h.speed = 0
-      return
-    }
-    const w = boss.telegraph
-    if (w && h.danger !== w) {
-      h.danger = w
-      if ((dist(w, h) < w.radius + 1 || w.type === 'charge') && rand() < h.spec.evasion) {
-        h.dodge = w.left + roll(0.1, 0.48)
-        h.rethink = 0
-      }
-    }
-    const d = dist(h, boss),
-      ranged = h.weapon === 'spear'
-    if (h.cooldown <= 0 && d < h.range + 1 && h.dodge <= 0 && !h.attacking) {
-      h.attacking = 0.68
-      h.cooldown = ranged ? roll(3.2, 5.1) : roll(1.5, 2.6)
-    }
-    if (h.attacking > 0) {
-      h.yaw = turn(h.yaw, face(h, boss), dt * 15)
-      h.action = ranged ? 'throw' : 'attack'
-      h.speed = 0
-      h.phase = 1 - h.attacking / 0.68
-      if (h.attacking > 0.34 && h.attacking - dt <= 0.34) {
-        if (ranged) fromHunter(h)
-        else if (d < 6.25 && Math.abs(h.y - boss.y) < 3) hit(boss, h.spec.damage, 'Contestant')
-      }
-      h.attacking = Math.max(0, h.attacking - dt)
-      return
-    }
-    if (h.rethink <= 0) rethink(h, d)
-    h.action = 'run'
-    h.yaw = turn(h.yaw, Math.atan2(h.dx, h.dz), dt * 9)
-    h.speed = clamp(Math.hypot(h.dx, h.dz))
-    const speed = dt * h.pace * (h.y < 0 ? 0.55 : 1)
-    h.x += h.dx * speed
-    h.z += h.dz * speed
-    avoidTrees(h, 0.36)
-    ground(h)
-    if (biome(h.x, h.z) === 'lava') hit(h, dt * 45, 'Lava')
-  }
-
   function separate(dt) {
     for (let i = 0; i < humans.length; i++) {
       const h = humans[i]
@@ -679,8 +580,9 @@ export function createBattle(world, player, seed, events) {
       boss.phase = clamp(boss.death / 1.3)
       boss.y = Math.max(floor(boss.x, boss.z), boss.y - 17 * dt)
     }
+    squads.beginFrame(elapsed)
     for (const h of humans) {
-      if (h.hp > 0) humanBrain(h, dt)
+      if (h.hp > 0) squads.think(h, dt)
       else if (h.death < 3) {
         h.death += dt
         h.phase = clamp(h.death / 0.64)
@@ -718,8 +620,9 @@ export function createBattle(world, player, seed, events) {
     update,
     hit,
     throwSpear,
+    shootArrow,
     get spearOut() {
-      return shots.some((p) => p.owner === PLAYER)
+      return shots.some((p) => p.owner === PLAYER && !p.arrow)
     },
   }
 }

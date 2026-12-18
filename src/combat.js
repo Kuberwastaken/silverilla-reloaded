@@ -141,11 +141,13 @@ export function createCombat(scene, world, player, seed, events) {
   for (const [i, h] of humans.entries()) {
     h.mesh = createHuman(i)
     h.mesh.userData.equip(h.weapon)
+    h.equipped = h.weapon
   }
   for (const shark of sharks) shark.mesh = createShark()
   const actors = [boss, ...humans, ...sharks]
   for (const a of actors) root.add(a.mesh)
-  const spears = []
+  const spears = [],
+    arrows = []
   const v = new T.Vector3()
   const grip = boss.mesh.getObjectByName('throwGrip')
   const release = new T.Vector3()
@@ -156,14 +158,17 @@ export function createCombat(scene, world, player, seed, events) {
   boulder.scale.y = 0.87
   root.add(boulder)
   function drawShots(t) {
-    let count = 0
+    let count = 0,
+      arrowCount = 0
     for (const shot of battle.shots) {
-      if (!spears[count]) {
-        const spear = createWeapon('spear')
-        spears.push(spear)
-        root.add(spear)
+      const pool = shot.arrow ? arrows : spears
+      const index = shot.arrow ? arrowCount++ : count++
+      if (!pool[index]) {
+        const mesh = createWeapon(shot.arrow ? 'arrow' : 'spear')
+        pool.push(mesh)
+        root.add(mesh)
       }
-      const mesh = spears[count++]
+      const mesh = pool[index]
       mesh.visible = shot.returnAt === undefined || shot.age - shot.returnAt < 0.36
       mesh.position.set(shot.x, shot.y, shot.z)
       if (shot.returnAt === undefined) v.set(shot.vx, shot.vy, shot.vz)
@@ -171,6 +176,7 @@ export function createCombat(scene, world, player, seed, events) {
       mesh.quaternion.setFromUnitVectors(up, v.normalize())
     }
     for (; count < spears.length; count++) spears[count].visible = false
+    for (; arrowCount < arrows.length; arrowCount++) arrows[arrowCount].visible = false
     const w = boss.telegraph
     boulder.visible = w?.type === 'boulder'
     if (boulder.visible) {
@@ -195,7 +201,7 @@ export function createCombat(scene, world, player, seed, events) {
     for (const a of actors) {
       const mesh = a.mesh
       const far = (eye.x - a.x) ** 2 + (eye.z - a.z) ** 2
-      mesh.visible = a === boss || (a.death < 3 && (events.demo || far < 85 * 85))
+      mesh.visible = a === boss || (a.death < 3 && (events.demo || far < 112 * 112))
       if (!mesh.visible) continue
       mesh.position.set(a.x, a.y, a.z)
       mesh.rotation.y = a.yaw
@@ -207,7 +213,11 @@ export function createCombat(scene, world, player, seed, events) {
           if (o.isMesh) o.castShadow = shadow
         })
       }
-      mesh.userData.animate(t + (a.offset || 0), a.action, a.phase, a.speed, distance)
+      if (a.kind === 'human' && a.equipped !== a.weapon) {
+        mesh.userData.equip(a.weapon)
+        a.equipped = a.weapon
+      }
+      mesh.userData.animate(t + (a.offset || 0), a.action, a.phase, a.speed, distance, a)
     }
     drawShots(t)
     paint(battle, t, player, events.demo)

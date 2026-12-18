@@ -27,7 +27,9 @@ test('the seed reproduces a full cast and combat choices', () => {
     b = fixture(),
     other = fixture(72123)
   assert.equal(a.battle.humans.length, 99)
-  assert.equal(new Set(a.battle.humans.map((h) => h.personality)).size, 5)
+  assert.equal(new Set(a.battle.humans.map((h) => h.personality)).size, 8)
+  assert.equal(new Set(a.battle.humans.map((h) => h.name)).size, 99)
+  assert.equal(new Set(a.battle.humans.map((h) => h.squad)).size, 11)
   assert.notEqual(a.battle.humans[10].x, other.battle.humans[10].x)
   for (let i = 0; i < 600; i++) {
     a.battle.update(1 / 30)
