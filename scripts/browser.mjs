@@ -51,17 +51,18 @@ try {
   await desktop.click(button('back'))
   await desktop.click(button('play'))
   await desktop.waitForSelector('#intro')
-  await desktop.waitForFunction(() => window.sampleLength > 59)
+  await desktop.waitForFunction(() => window.sampleLength > 92)
   await desktop.waitForFunction(() =>
-    document.querySelector('#speech').textContent.includes('ONE SILVERBACK GORILLA')
+    document.querySelector('#speech').textContent.includes('THIS SILVERBACK GORILLA')
   )
   await desktop.click(button('advance'))
+  await desktop.waitForFunction(()=>document.querySelector('#speech').textContent.includes('$1 MILLION OR A BRAND NEW TESLA'))
   await desktop.click(button('advance'))
   await desktop.waitForFunction(
     () =>
       document.querySelector('#portrait').dataset.expression === 'tongue' &&
       document.querySelector('#portrait').naturalWidth === 512 &&
-      document.querySelector('#speech').textContent.endsWith('contestants!')
+      document.querySelector('#speech').textContent.endsWith('ON?!')
   )
   await desktop.click(button('advance'))
   await desktop.waitForSelector('#belt .socket')

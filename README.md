@@ -2,7 +2,7 @@
 
 You, 99 computer-controlled contestants and a gorilla on a volcanic island. You have a rock, 100 HP and at most three minutes. **Escape by boat or bring down the gorilla.** The last man standing can still lose.
 
-The title screen orbits a live battle. Click the seed to revisit an island, shuffle for a different one or open `/?seed=89`. Play opens a three-shot challenge briefing. Drop in or skip it to start the clock with 100 HP on the far side of the island. Starting a round resets the fight. The seed determines terrain, plant life, chest locations, loot rolls and the cast. The starting hour, eruptions and apple drops vary even on a retry.
+The title screen orbits a live battle. Click the seed to revisit an island, shuffle for a different one or open `/?seed=89`. Play opens MrBest’s challenge briefing. Win to choose a fictional $1 million or a new Tesla. Drop in or skip it to start the clock with 100 HP on the far side of the island. Starting a round resets the fight. The seed determines terrain, plant life, chest locations, loot rolls and the cast. The starting hour, eruptions and apple drops vary even on a retry.
 
 ## Run
 
@@ -69,4 +69,4 @@ The Node tests exercise procedural generation, collision and lava surfaces, tree
 
 ## Credits
 
-A ground-up reimagining of [Kuberwastaken/Silverilla](https://github.com/Kuberwastaken/Silverilla). The three MrBeast pixel portraits and the menu and ending music come from the original. The host dialogue is fictional. The game mixes [39 credited sound recordings](CREDITS.md) with original Web Audio cues. Three.js renders the world and nipplejs powers the touch stick. Bundled font licenses are under `public/fonts/`.
+A ground-up reimagining of [Kuberwastaken/Silverilla](https://github.com/Kuberwastaken/Silverilla). The three MrBest pixel portraits and the menu and ending music come from the original. The host dialogue is fictional. The game mixes [39 credited sound recordings](CREDITS.md) with original Web Audio cues. Three.js renders the world and nipplejs powers the touch stick. Bundled font licenses are under `public/fonts/`.

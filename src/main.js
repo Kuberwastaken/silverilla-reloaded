@@ -113,10 +113,12 @@ function showMenu(newSeed) {
   audio.track('menu')
 }
 const lines = [
-  'Welcome to SILVERILLA RELOADED! I trapped 100 men on a remote island with ONE SILVERBACK GORILLA.',
-  'Defeat the gorilla or escape by boat, and I’ll give each survivor ONE MILLION DOLLARS!',
-  'Oh, and that volcano? It’s active. Good luck, contestants!',
+ 'I TRAPPED OVER 100 MEN IN A REMOTE ISLAND WITH THIS SILVERBACK GORILLA TO SEE WHO WOULD WIN!',
+ 'EVERY SINGLE SURVIVOR GETS $1 MILLION OR A BRAND NEW TESLA!',
+ 'BEAT THE GORILLA OR ESCAPE BY BOAT. WAIT… WHO TURNED THE VOLCANO ON?!'
 ]
+const readRate=30
+const revealAt=lines[0].indexOf('THIS')/readRate
 let shot = 0,
   shotTime = 0,
   spoken = 0,
@@ -150,28 +152,31 @@ function setLine() {
 function advance() {
   if (mode !== 'intro') return
   if (shot === 2) return drop()
+  if(shot===0)audio.fx('award',.72)
   shot++
   shotTime = spoken = 0
   setLine()
 }
 function briefing(dt) {
   shotTime += dt
-  engine.briefing(dt, shot, shotTime)
+  const reveal=shot===0&&shotTime>=revealAt
+  if(reveal&&shotTime-dt<revealAt)audio.fx('roar',.59)
+  engine.briefing(dt,shot===2?2:reveal?1:0,reveal?shotTime-revealAt:shotTime+(shot===1?5:0))
   const text = lines[shot]
-  const count = Math.min(text.length, Math.floor(shotTime * 34))
+  const count = Math.min(text.length, Math.floor(shotTime * readRate))
   if (count !== spoken) {
     if (Math.floor(count / 3) !== Math.floor(spoken / 3)) audio.fx('voice', 0.4)
     spoken = count
     $('#speech').textContent = text.slice(0, count)
     portraitFrame(Math.floor(shotTime * 7) % 2 ? 'open' : 'closed')
   }
-  const rest = shotTime - text.length / 34
+  const rest = shotTime - text.length / readRate
   if (rest > 0) portraitFrame(shot === 2 ? 'tongue' : 'closed')
   if (rest > 1.65 && shot !== 2) advance()
 }
 $('#intro').addEventListener('click', (e) => {
   if (e.target.closest('button')) return
-  if (spoken < lines[shot].length) shotTime = lines[shot].length / 34 + 0.05
+  if (spoken < lines[shot].length) shotTime = lines[shot].length / readRate + 0.05
   else advance()
 })
 function drop() {
@@ -219,7 +224,7 @@ function over({ win, cause, t, p, alive, boss }) {
     win ? (cause === 'Sea escape' ? 'Escaped!' : 'Gorilla down!') : 'Game over',
     `
     <small>Island seed ${seed}${record ? '  ★  Personal best' : ''}</small>
-    <p>${win ? '<strong>$1,000,000 won!</strong> ' : ''}${win ? (cause === 'Sea escape' ? 'You made it past the sharks. The camera crew didn’t.' : 'The other 99 men will never hear the end of this.') : 'Eliminated by <strong>' + cause.toLowerCase() + '</strong>'}</p>
+    ${win?'<div id="prize"><p><strong>MRBEST</strong>  YOU MADE IT! PICK YOUR PRIZE.</p><div class="prizes"><button data-go="cash">'+sprite('cash')+'$1 MILLION</button><button data-go="car">'+sprite('car')+'NEW TESLA</button></div></div>':'<p>Eliminated by <strong>'+cause.toLowerCase()+'</strong></p>'}
     <div class="stats">
       <div class="row">Time survived <strong>${clock(t)}</strong></div>
       <div class="row">Gorilla HP <strong>${Math.ceil((boss.hp / boss.maxHp) * 100)}%</strong></div>
@@ -290,6 +295,8 @@ function guide() {
   )
 }
 function book() {
+  const prizes=storage.read('prizes',{cash:0,car:0})
+  const shelf=prizes.cash+prizes.car?'<div class="row winnings"><span>'+sprite('cash')+' $'+prizes.cash+'M</span><span>'+sprite('car')+' × '+prizes.car+'</span></div>':''
   const best = (label, key) =>
     records[key] ? '<div class="row">' + label + '<strong>' + clock(records[key]) + '</strong></div>' : ''
 
@@ -297,7 +304,7 @@ function book() {
     'awards',
     'Achievements',
     `<small>${trophies.length} / ${Object.keys(awards).length} unlocked</small>` +
-      best('Fastest escape', 'escape') +
+      shelf+best('Fastest escape', 'escape') +
       best('Fastest gorilla defeat', 'fight') +
       Object.entries(awards)
         .map(([key, [name, desc]]) => {
@@ -355,7 +362,18 @@ function action(name, value) {
   if (name === 'craft') return crafting()
   if (active()) game.interact(name, value)
 }
+function prize(k){
+ const el=$('#prize')
+ if(!el||!el.querySelector('.prizes'))return
+ const cash=k==='cash'
+ const previous=storage.read('prizes',{cash:0,car:0})
+ previous[k]++
+ storage.save('prizes',previous)
+ el.innerHTML='<div class="receipt">'+sprite(k)+'<div><strong>'+(cash?'$1 MILLION':'A BRAND NEW TESLA')+'</strong><br>'+(cash?'MrBest paid you in pennies. All 100 million of them.':'Battery at 1%. The nearest charger is on the mainland.')+'</div></div>'
+ audio.fx('award')
+}
 const handlers = {
+ cash:()=>prize('cash'),car:()=>prize('car'),
   guide,
   skip: drop,
   advance,

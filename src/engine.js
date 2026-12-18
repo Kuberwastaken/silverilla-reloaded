@@ -264,7 +264,7 @@ export function createEngine(canvas, settings) {
     scene.fog.density -= 0.0014 * aerial
     draw(false)
   }
-  let shotAngle = 0
+  let shotAngle = 0,previousShot=-1
   function briefing(dt, shot, t) {
     orbit += dt * 0.45
     battle.update(dt * 0.45, orbit)
@@ -277,7 +277,7 @@ export function createEngine(canvas, settings) {
       camera.position.set(sin(angle) * 185, 106 - t * 5, cos(angle) * 185)
       camera.lookAt(v.x, 18, 0)
     } else if (shot === 1) {
-      if (t <= dt) shotAngle = b.yaw
+      if (previousShot!==1) shotAngle = b.yaw
       const angle = shotAngle + 0.39 - t * 0.13
       camera.position.set(b.x + sin(angle) * 17, b.y + 3.7, b.z + cos(angle) * 17)
       camera.position.y = max(camera.position.y, world.height(camera.position.x, camera.position.z) + 2)
@@ -289,6 +289,7 @@ export function createEngine(canvas, settings) {
     }
     elapsed += dt
     environment(dt, elapsed, shot === 2 ? 0.714 : 0.37, false, true)
+    previousShot=shot
     scene.fog.density = shot === 1 ? 0.005 : 0.00245
     if (shot === 1) world.clearSight(camera.position, b)
     const clouds = scene.getObjectByName('Clouds')

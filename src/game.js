@@ -527,7 +527,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       nuked = true
       deadline = min(deadline, t + 60)
       audio.fx('alarm')
-      hud.radio('Way too violent for the video. We’re out! Also… we launched a nuke. GOOD LUCK!', 7)
+      hud.radio('WE CAN’T PUT THIS IN THE VIDEO! WE’RE LEAVING! ALSO… WE LAUNCHED A NUKE. GOOD LUCK!', 7)
     }
     if (alive <= 20 && p.hp > 0) award('last')
     const left = deadline - t
