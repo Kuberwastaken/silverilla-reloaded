@@ -5,6 +5,7 @@ import { populate } from './worldProps.js'
 import { makeSky } from './worldSky.js'
 import { meadow } from './worldGrass.js'
 import { makeFalls } from './worldFalls.js'
+import { growLedges,makePeaks } from './worldPeaks.js'
 export { createPalm } from './worldProps.js'
 
 const tau = Math.PI * 2
@@ -211,6 +212,8 @@ export function createWorld(scene, seed) {
   const sea = makeSea(root, land, sky)
   const cascade=makeFalls(root,land,random,sky)
   makeHorizon(root, random)
+  makePeaks(root,random)
+  growLedges(root,land,random)
   const animate = makeAtmosphere(root, random, land, props.items)
   scene.add(root)
   function update(dt, elapsed, daylight = 1, player, phase = daylight * 0.5) {

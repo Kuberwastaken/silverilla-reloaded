@@ -662,6 +662,7 @@ export function populate(root, land, seed) {
       y = height(x, z),
       area = biome(x, z)
     if (y < 0.06 || area === 'lava' || fromSpawn(x,z)<2) continue
+    if (slope(x,z)>1) continue
     const p = rand()
     let type = 'grass'
     if (area === 'basalt' || area === 'beach') {

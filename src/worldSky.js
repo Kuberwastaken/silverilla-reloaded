@@ -159,10 +159,10 @@ export function makeSky(root, scene, random) {
     cloudTint = new T.Color()
   for (let i = 0; i < 24; i++) {
     const angle = ((i + random()) * tau) / 24
-    const radius = 108 + random() * 120,
+    const radius = 228 + random() * 103,
       cx = radius * Math.sin(angle),
       cz = radius * Math.cos(angle)
-    const cy = 24 + random() ** 2 * 54
+    const cy = 48 + random() ** 2 * 93
     for (let j = 0; j < 7; j++) {
       const size = j === 0 ? 2.3 : 1
       const x = cx + (random() - 0.5) * 29,
