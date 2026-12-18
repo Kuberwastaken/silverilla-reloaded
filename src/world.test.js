@@ -86,3 +86,38 @@ test('spectator occlusion resets, then struck trees bend and fall only once', ()
   assert.ok(w.sunDirection.y < 0)
   w.dispose()
 })
+
+test('the overlook has starter supplies, a safe vista and a concealed distant boss',()=>{
+  for (const seed of [0,7,46819,0xffffffff]) {
+    const scene=new T.Scene()
+    const w=createWorld(scene,seed)
+    const {spawn:p,bossSpawn:b,height}=w
+    const distance=q=>Math.hypot(q.x-p.x,q.z-p.z)
+    assert.ok(distance(b)>105)
+    assert.ok(w.items.some(o=>o.kind==='rock'&&distance(o)<2.3))
+    assert.ok(w.items.some(o=>o.kind==='stick'&&distance(o)<2.3))
+    assert.ok(w.items.some(o=>o.kind==='chest'&&distance(o)<9))
+    assert.ok(w.items.some(o=>o.kind==='ore'&&distance(o)<11))
+    assert.ok(w.trees.some(o=>distance(o)<8))
+    const head=height(b.x,b.z)+11
+    const eye=height(p.x,p.z)+1.7
+    let cover=0
+    for(let i=0;i<=100;i++){
+      const u=i*.01
+      const x=p.x+u*(b.x-p.x),z=p.z+u*(b.z-p.z)
+      cover=Math.max(cover,height(x,z)-(eye+u*(head-eye)))
+    }
+    assert.ok(cover>3)
+    assert.ok(height(w.fall.x,w.fall.z)>35)
+    assert.equal(w.biome(w.lake.x,w.lake.z),'water')
+    const mythic=w.items.filter(o=>o.rarity==='mythic')
+    assert.equal(mythic.length,5)
+    assert.ok(mythic.every(o=>o.y>=7 && distance(o)>47 && Number.isFinite(o.rotation)))
+    const children=scene.children[0].children.length
+    w.remove(mythic[0],true)
+    w.update(1/60,0,1,p)
+    assert.ok(mythic[0].removed)
+    assert.equal(scene.children[0].children.length,children)
+    w.dispose()
+  }
+})
