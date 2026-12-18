@@ -77,3 +77,13 @@
 @media(prefers-reduced-transparency:reduce){
  #intro .dialogue,#radio,#boss,.pill,#keys,#alert,#prompt,#mission,#voices .callout,#notices div,#numbers .gain,#sunTime,.panel:not([data-sheet=craft]){background:rgb(var(--glass-tone) / .94);backdrop-filter:none}
 }
+
+#stamina{margin-top:-3px;min-height:1.22em;padding-block:.04em}
+#stamina b{height:.96em}
+#stamina .bar{height:.48em}
+#staminaFill{background:linear-gradient(#fff6a7 25%,#ffda40 25% 73%,#ee9e18 73%);transform-origin:left}
+#stamina.tired #staminaFill{background:#ff713f}
+#stamina.tired #energy{color:#ffafa2}
+#dashGauge.waiting{opacity:.38}
+#notices,.mobile #notices{top:calc(var(--safeT) + 5.83em)}
+@media(max-height:430px){.mobile #notices{top:calc(var(--safeT) + 5.2em)}}

@@ -4,6 +4,12 @@ import { MathUtils } from 'three'
 const { hypot, min, max, abs, sin, cos, atan2, PI } = Math
 const { clamp, damp } = MathUtils
 const dashLength = 0.235
+export const dashCost=18, jumpCost=8
+export function fallDamage(distance,depth=0){
+  const drop=max(0,distance-5)
+  const cushion=clamp(1-depth/1.45,0,1)
+  return Math.round(drop*6.8*cushion)
+}
 
 // Distances are in metres. Subdivide travel, not camera interpolation, so a
 // fast dash can't skip a thin trunk or a ledge when rendering gets expensive.
@@ -27,11 +33,21 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
     lag = 0
   const pose = {}
   p.dashCool = 0
+  p.stamina??=100
+  let rest=0,apex=p.y
+  function spend(cost){
+    p.stamina=max(0,p.stamina-cost)
+    rest=.62
+    if(!p.stamina&&!p.exhausted){
+      p.exhausted=true
+      audio.fx('winded',.56)
+    }
+  }
   function launch() {
     yaw = atan2(-p.x, -p.z)
     pitch = -0.265
     p.boat = true
-    p.y = 0.27
+    p.y = 0.27; p.grounded=true
     p.vx = p.vy = p.vz = 0
     dash = 0
     wet = false
@@ -43,7 +59,8 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
     p.yaw = yaw
     p.pitch = pitch
     const mag = hypot(input.x, input.z)
-    const sprint = !input.walk && mag > 0.68
+    if(p.stamina>=28)p.exhausted=false
+    const sprint = !input.walk && mag > 0.68&&!p.boat&&!wet&&!p.exhausted
     run = damp(run, sprint ? 1 : 0, 8, dt)
     const lateral = input.x / max(1, mag),
       forward = input.z / max(1, mag)
@@ -52,7 +69,8 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
     const wind = p.charms.includes('wind') ? 1.25 : 1
     const speed = (p.boat ? 9 : wet ? 4.8 : 6.8 + run * 4.7) * wind
     p.dashCool = max(0, p.dashCool - dt)
-    if (queued && !p.dashCool) {
+    if(queued&&!p.dashCool&&!p.exhausted&&p.stamina>=dashCost){
+      spend(dashCost)
       dash = dashLength
       p.dashCool = 1.45
       dashX = mag > 0.15 ? x / min(1, mag) : -sin(yaw)
@@ -113,7 +131,7 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
       // A jump into a steep face starts a scramble. Holding forward and
       // looking up keeps climbing. Release movement to drop back down.
       if (steep && travel > 0.002) {
-        const climbing = mag > 0.2 && (pitch > 0.09 || input.jump || vault > 0 || p.vy > 0 || boost)
+        const climbing = !p.exhausted && mag > 0.2 && (pitch > 0.09 || input.jump || vault > 0 || p.vy > 0 || boost)
         if (!climbing || rise > 3.2) {
           p.x = oldX
           p.z = oldZ
@@ -129,10 +147,13 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
           p.climbing = true
         }
       }
-      const floor = max(-0.83, world.height(p.x, p.z))
+      const base=world.height(p.x,p.z)
+      const floor=max(-.83,base)
       wet = floor < -0.35
       coyote = p.grounded ? 0.11 : max(0, coyote - h)
-      if (jumpBuffer > 0 && coyote > 0) {
+      if(p.grounded)apex=p.y
+      if (jumpBuffer > 0 && coyote > 0&&!p.exhausted&&p.stamina>=jumpCost) {
+        spend(jumpCost)
         p.vy = 9.3
         coyote = jumpBuffer = 0
         p.grounded = false
@@ -141,9 +162,15 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
       jumpBuffer = max(0, jumpBuffer - h)
       p.vy -= 25 * h
       p.y += p.vy * h
-      if (p.y <= floor + 0.014 && p.vy <= 0) {
+      apex=max(apex,p.y)
+      // Follow descending ramps. A genuine ledge breaks contact and starts
+      // a fall, measured from the highest point until the next landing.
+      const follow=p.grounded&&p.vy<=0&&p.y-floor<=3.55*travel
+      if ((p.y <= floor + 0.014 || follow) && p.vy <= 0) {
         if (!p.grounded && p.vy < -5) {
           kick = min(0.29, -p.vy * 0.015)
+          const impact=fallDamage(apex-max(0,floor),max(0,-base))
+          if(impact>0)damage(impact,'Fall damage')
           audio.fx(wet?'splash':'land',.86,0,world.biome(p.x,p.z),run)
         }
         if (floor > p.y) lag = max(-0.35, lag - (floor - p.y) * 0.7)
@@ -153,6 +180,12 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
       } else p.grounded = false
       moved += hypot(p.x - oldX, p.z - oldZ)
       if (p.grounded && world.biome(p.x, p.z) === 'lava') damage(14, 'Lava')
+    }
+    if(p.climbing===true)spend(dt*14)
+    else if(sprint&&moved>dt*2&&p.grounded)spend(dt*9.5)
+    else{
+      rest=max(0,rest-dt)
+      if(!rest&&p.grounded)p.stamina=min(100,p.stamina+dt*(mag>.2?18:26))
     }
     boat.visible = p.boat
     if (p.boat) {

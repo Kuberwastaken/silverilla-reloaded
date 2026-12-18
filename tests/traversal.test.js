@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Group } from 'three'
-import { runner } from '../src/traversal.js'
+import { runner,fallDamage } from '../src/traversal.js'
 import { makePlayer, hotbar,moveStack,syncPack,offhand, craft, selectWeapon, relics, escapeRadius } from '../src/rules.js'
 
 function fixture(height = () => 0) {
@@ -9,7 +9,7 @@ function fixture(height = () => 0) {
     camera = new PerspectiveCamera(),
     boat = new Group()
   boat.userData.animate = () => {}
-  const events = []
+  const events = [],injuries=[]
   const r = runner(
     p,
     { height, trees: [], biome: () => 'meadow' },
@@ -18,13 +18,13 @@ function fixture(height = () => 0) {
     camera,
     { motion: true, fov: 74 },
     { fx() {} },
-    () => {},
+    (amount,cause)=>injuries.push([amount,cause]),
     (result) => events.push(result)
   )
   const tick = (frames, z = 1, dt = 1 / 60) => {
     for (let i = 0; i < frames; i++) r.move(dt, i * dt, { x: 0, z, dx: 0, dy: 0 }, 0, 0)
   }
-  return { p, camera, r, tick, events }
+  return { p, camera, r, tick, events, injuries }
 }
 test('sprint travel is stable at 30 and 60 fps and dash respects its cooldown', () => {
   const a = fixture(),
@@ -106,4 +106,43 @@ test('stacks survive moves, crafting, equipping the chestplate and swapping the 
  assert.equal(p.slots.filter(k=>k==='rock').length,1)
  assert.ok(!p.slots.includes('axe'))
  assert.equal(offhand(p,'iron'),false)
+})
+
+test('sprinting exhausts the runner, and resting restores stamina before another dash',()=>{
+ const {p,r,tick}=fixture()
+ tick(640)
+ assert.equal(p.stamina,0)
+ assert.ok(p.exhausted)
+ r.dash()
+ tick(1,0)
+ assert.equal(p.dashCool,0)
+ tick(320,0)
+ assert.equal(p.stamina,100)
+ assert.ok(!p.exhausted)
+ r.dash()
+ tick(1,0)
+ assert.equal(p.stamina,82)
+})
+test('a regular jump costs stamina but does not cause fall damage',()=>{
+ const {p,r,tick,injuries}=fixture()
+ r.jump();tick(1,0)
+ assert.equal(p.stamina,92)
+ tick(60,0)
+ assert.ok(p.grounded)
+ assert.deepEqual(injuries,[])
+})
+test('real drops hurt once, with deep water absorbing the impact',()=>{
+ for(const fps of [30,60]){
+  for(const water of [0,.7,2]){
+    const {p,tick,injuries}=fixture((x,z)=>z>-3?16:-water)
+    p.y=16
+    tick(fps*2,1,1/fps)
+    const hit=fallDamage(16,water)
+    assert.deepEqual(injuries,hit?[[hit,'Fall damage']]:[])
+  }
+ }
+ assert.equal(fallDamage(5),0)
+ assert.ok(fallDamage(12)>fallDamage(8))
+ assert.ok(fallDamage(20)>=100)
+ assert.equal(fallDamage(80,2),0)
 })

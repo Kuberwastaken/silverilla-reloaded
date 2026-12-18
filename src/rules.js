@@ -169,6 +169,7 @@ export function makePlayer() {
     yaw: 0,
     pitch: 0,
     hp: 100,
+    stamina:100,exhausted:false,
     boat: false,
     weapon: 'rock',
     owned: ['rock', 'hand'],

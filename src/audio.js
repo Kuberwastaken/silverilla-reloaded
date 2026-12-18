@@ -214,6 +214,7 @@ export function soundSystem(options) {
       case 'embers':
         tone('noise', 1800, 80, 0.14, 0.085 * v)
         break
+      case 'winded':sound('pant',v*.49,vary(.96));break
       case 'heart':
         tone('sine', 94, 42, 0.23, 0.46 * v)
         tone('sine', 83, 39, 0.26, 0.38 * v, 0.18)

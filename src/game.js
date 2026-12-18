@@ -109,7 +109,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (near > 0) fx.burst(type, x, y, z)
   }
   function damage(amount, cause, kx = 0, kz = 0, ky = 0) {
-    if (invulnerable > 0 || ending || done) return
+    if ((invulnerable > 0&&cause!=='Fall damage') || ending || done) return
     const dmg = Math.ceil(amount * (p.armor?.75:1) * (enchanted('shell') ? 0.7 : 1))
     p.hp = max(0, p.hp - dmg)
     invulnerable = 0.24
@@ -284,7 +284,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     }
   }
   function canLaunch() {
-    return has('boat') && !p.boat && clearChannel(world.height, p.x, p.z)
+    return has('boat') && !p.boat && p.y<1.2 && clearChannel(world.height, p.x, p.z)
   }
   function use() {
     if (canLaunch()) {
@@ -435,7 +435,8 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   function objectives() {
     const radius = hypot(p.x, p.z)
     const sea = has('boat')
-    if (p.climbing === 'ready') objective = 'Look up and move to climb'
+    if (p.exhausted) objective='Catch your breath'
+    else if (p.climbing === 'ready') objective = 'Look up and move to climb'
     else if (p.climbing) objective = 'Climbing'
     else if (p.boat) objective = 'Dodge & sail • ' + Math.ceil(escapeRadius - radius) + ' m'
     else if (sea && canLaunch()) objective = 'Clear water • Launch now'

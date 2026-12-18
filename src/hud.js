@@ -1,3 +1,4 @@
+import {dashCost} from './traversal.js'
 import { belt } from './inventory.js'
 import { Vector3 } from 'three'
 import { sprite } from './sprites.js'
@@ -200,7 +201,8 @@ export function createHud(p) {
     $('rageFill').style.width = 100 * boss.rage + '%'
     set('bossTitle', boss.raging ? 'RAGE  ' + Math.ceil(boss.rageLeft) + 's' : 'GORILLA')
     $('dashFill').style.transform = 'scaleX(' + Math.max(0, 1 - (p.dashCool || 0) / 1.45) + ')'
-    $('dash').classList.toggle('charging', p.dashCool > 0)
+    $('dash').classList.toggle('charging',p.dashCool>0||p.exhausted||p.stamina<dashCost)
+    $('dashGauge').classList.toggle('waiting',p.exhausted||p.stamina<dashCost)
     const touch = document.body.classList.contains('mobile')
     if (t >= until) $('radio').hidden = true
     else if (talkFrame !== Math.floor(t * 7)) {
@@ -210,6 +212,10 @@ export function createHud(p) {
     $('hurt').style.opacity = pain
     $('vignette').style.opacity = 0.28 + 0.58 * (1 - daylight)
     set('health', Math.ceil(p.hp))
+    set('energy',Math.floor(p.stamina))
+    $('staminaFill').style.transform='scaleX('+p.stamina/100+')'
+    $('stamina').classList.toggle('tired',p.exhausted||p.stamina<dashCost)
+    $('stamina').setAttribute('aria-valuenow',Math.floor(p.stamina))
     $('hpFill').style.width = p.hp + '%'
     const ratio = battle.boss.hp / battle.boss.maxHp
     $('bossFill').style.width = 100 * ratio + '%'
