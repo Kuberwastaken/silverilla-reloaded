@@ -4,6 +4,22 @@ import {Sculpt} from './models-mesh.js'
 import {chart,completeness,sailing} from './voyage.js'
 const {sin,cos,PI,min,max}=Math
 
+function finishLine(){
+ const post=new Sculpt()
+ for(const dir of [-1,1]){
+   const x=dir*14
+   post.oval(0xf68221,x,.36,0,1.12,1.45,1.12)
+     .box(0x563222,x,5.9,0,.3,11.8,.3)
+     .oval(0xffc443,x,11.97,0,.52,.52,.52)
+ }
+ for(let i=0;i<28;i++)for(let j=0;j<2;j++){
+   const x=i-13.5,y=9.4+j+.006*x*x
+   post.box((i+j)%2?0xffe48c:0x231c2e,x,y,0,1.02,1.02,.12)
+ }
+ const gate=new T.Group()
+ post.build(gate)
+ return gate
+}
 function marker(){
  const b=new Sculpt()
  for(const s of [-1,1]){
@@ -26,6 +42,7 @@ function marker(){
 }
 export function fleet(scene,camera,hero){
  const ship=createShip(),course=new T.Group()
+ const finish=finishLine();course.add(finish)
  const flags=[]
  const markerRoot=marker()
  for(let j=0;j<6;j++){flags[j]=markerRoot.clone();course.add(flags[j])}
@@ -49,13 +66,16 @@ export function fleet(scene,camera,hero){
    clear()
    ship.visible=column.visible=gem.visible=true
    ship.position.set(w.x,w.y,w.z)
-   ship.rotation.y=w.yaw
+   ship.rotation.set(0,w.yaw,0)
    ship.userData.repair(0)
    ship.userData.reef(0)
    column.position.set(w.x,24,w.z)
    gem.position.set(w.x,5,w.z)
    const route=chart(w,seed)
    courseRun=sailing(p,w,route)
+   const end=route.sample(route.length)
+   finish.position.set(end.x,0,end.z)
+   finish.rotation.y=end.a
    route.gates.forEach((g,i)=>{
      const post=flags[i]
      post.position.set(g.x,0,g.z)

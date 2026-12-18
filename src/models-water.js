@@ -1,4 +1,4 @@
-import { Sculpt, group, PI, sin, cos, ease, tint } from './models-mesh.js'
+import { Sculpt, group, PI, sin, cos, ease } from './models-mesh.js'
 
 const back = 0x435772,
   belly = 0xc5d8d8,
@@ -44,64 +44,3 @@ export function createShark() {
   return root
 }
 
-export function createBoat() {
-  const root = group(),
-    b = new Sculpt()
-  const plank = 0xad6031,
-    rope = 0xe7bb71
-  for (let i = -3; i <= 3; i++) {
-    const x = i * 0.346,
-      z = 2.078 - 0.067 * i * i
-    b.box(tint(plank, 1 + b.rand() * 0.33), x, 0.071, 0, 0.339, 0.358, z * 2, 0.398)
-      .box(0xe7b172, x, 0.077, z, 0.257, 0.286, 0.033, 0.38)
-      .box(0x874625, x, 0.079, z + 0.014, 0.144, 0.143, 0.032, 0.42)
-    for (const s of [-1, 1]) {
-      b.box(rope, x, 0.091, 1.217 * s, 0.354, 0.376, 0.084, 0.162).box(
-        0x72422b,
-        x,
-        0.091,
-        1.129 * s,
-        0.354,
-        0.376,
-        0.075,
-        0.162
-      )
-    }
-    for (let j = 0; j < 6; j++)
-      b.box(
-        tint(plank, 0.618 + b.rand() * 0.41),
-        x + b.rand() * 0.214 - 0.107,
-        0.251,
-        (b.rand() - 0.5) * z * 1.52,
-        0.027,
-        0.011,
-        0.146 + b.rand() * 0.266
-      )
-  }
-  for (const s of [-1, 1]) {
-    b.box(0x793f28, s * 1.047, 0.299, 0, 0.213, 0.192, 2.99, 0.281)
-    for (const d of [-1, 1]) {
-      b.box(0x60372b, s * 1.078, 0.394, d * 1.225, 0.133, 0.616, 0.137, 0.341).box(
-        rope,
-        s * 1.078,
-        0.538,
-        d * 1.225,
-        0.157,
-        0.105,
-        0.161,
-        0.388
-      )
-    }
-    b.box(rope, s * 1.078, 0.532, 0, 0.047, 0.058, 2.47, 0.245)
-  }
-  b.box(0x73482e, -0.914, 0.92, -1.117, 0.114, 2.113, 0.102, 0.416)
-    .box(0xe84a2f, -0.914, 1.753, -1.411, 0.048, 0.344, 0.619, 0.124)
-    .shard(0xf96538, [-0.914, 1.761, -1.703], [-0.914, 1.675, -2.174], 0.029, 0.17)
-  const hull = b.build(root)
-  root.userData.animate = (t) => {
-    hull.rotation.x = 0.034 * sin(3.14 * t)
-    hull.rotation.z = 0.042 * cos(2.93 * t)
-    hull.position.y = 0.044 * sin(4.31 * t)
-  }
-  return root
-}

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { clearChannel, craft, recipes, timeOfDay, makePlayer, dayTime, warning } from '../src/rules.js'
+import { craft, recipes, timeOfDay, makePlayer, dayTime, warning } from '../src/rules.js'
 test('an empty backpack cannot craft, each purchase charges once', () => {
   const p = makePlayer()
   assert.equal(p.weapon, 'rock')
@@ -25,11 +25,6 @@ test('an empty backpack cannot craft, each purchase charges once', () => {
   }
   assert.equal(p.weapon, 'ironSword')
   assert.ok(p.lit)
-})
-test('boat launch rejects inland water and a beach blocked by a sandbar', () => {
-  assert.ok(!clearChannel(() => -1, -50.25, 36.5))
-  assert.ok(!clearChannel((x) => (x >= 124 && x <= 125 ? 0.38 : -1), 118, 0))
-  assert.ok(clearChannel(() => -0.3, 0, -112))
 })
 test('a full cycle crosses midnight without losing the starting hour', () => {
   assert.equal(dayTime(timeOfDay(0.75, 36)), '00:00')

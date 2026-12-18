@@ -74,7 +74,7 @@ export function sailing(p,wreck,route){
    speed=damp(speed,throttle*(p.charms.includes('wind')?1.12:1),3.6,dt)
    mode.progress=min(route.length,mode.progress+speed*dt)
    const sub=route.sample(mode.progress)
-   const width=11*MathUtils.smoothstep(mode.progress,route.coast-4,route.coast+18)
+   const width=1.9*MathUtils.smoothstep(mode.progress,0,6)+9.1*MathUtils.smoothstep(mode.progress,route.coast-4,route.coast+18)
    lateral=damp(lateral,turn*10.25,8,dt)
    offset=clamp(offset+lateral*dt,-width,width)
    if(Math.abs(offset)>=width)lateral=0

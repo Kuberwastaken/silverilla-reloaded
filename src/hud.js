@@ -163,6 +163,7 @@ export function createHud(p) {
   function sail(){
     $('hud').classList.remove('atDock')
     $('hud').classList.add('sailing')
+    $('notices').replaceChildren();$('numbers').replaceChildren()
     $('radar').classList.remove('zoomed')
   }
   function route(dock){

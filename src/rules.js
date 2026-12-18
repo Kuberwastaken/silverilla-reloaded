@@ -200,17 +200,6 @@ export function makePlayer() {
   }
 }
 
-// A good launch has open water ahead, even on seeds with an inland lagoon
-// or a sandbar between the shallows and the ocean.
-export function clearChannel(height, x, z) {
-  const r = Math.hypot(x, z)
-  if (r <= 99 || height(x, z) > 0.34) return false
-  for (let d = r + 0.3; d <= 151; d += 0.3) {
-    if (height((x * d) / r, (z * d) / r) > 0.32) return false
-  }
-  return true
-}
-
 export function warning(p, w, waves) {
   const distance = (o) => Math.hypot(o.x - p.x, o.z - p.z)
   for (const pulse of waves) {

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PerspectiveCamera, Group } from 'three'
+import { PerspectiveCamera } from 'three'
 import { runner, fallDamage } from '../src/traversal.js'
 import {
   makePlayer,
@@ -11,15 +11,12 @@ import {
   craft,
   selectWeapon,
   relics,
-  escapeRadius,
 } from '../src/rules.js'
 
 function fixture(height = () => 0) {
   const p = makePlayer(),
-    camera = new PerspectiveCamera(),
-    boat = new Group()
-  boat.userData.animate = () => {}
-  const events = [],
+    camera = new PerspectiveCamera()
+  const
     injuries = []
   const r = runner(
     p,
@@ -28,13 +25,12 @@ function fixture(height = () => 0) {
     camera,
     { motion: true, fov: 74 },
     { fx() {} },
-    (amount, cause) => injuries.push([amount, cause]),
-    (result) => events.push(result)
+    (amount,cause)=>injuries.push([amount,cause])
   )
   const tick = (frames, z = 1, dt = 1 / 60, jump=false) => {
     for (let i = 0; i < frames; i++) r.move(dt, i * dt, { x: 0, z, dx: 0, dy: 0,jump }, 0, 0)
   }
-  return { p, camera, r, tick, events, injuries }
+  return { p, camera, r, tick, injuries }
 }
 test('sprint travel is stable at 30 and 60 fps and dash respects its cooldown', () => {
   const a = fixture(),

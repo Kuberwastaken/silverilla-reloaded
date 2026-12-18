@@ -3,7 +3,6 @@ import {discovery} from './discovery.js'
 import { runner } from './traversal.js'
 import * as T from 'three'
 import {
-  escapeRadius,
   hotbar,
   offhand,
   selectWeapon,
@@ -474,10 +473,10 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     }
   }
   function objectives() {
-    const radius = hypot(p.x, p.z)
     if(p.boat){
       const v=p.voyage
-      objective=v.age<4?'Steer through green gates to repair':Math.ceil(v.course.length-v.progress)+' m to open sea'
+      const gate=v.course.gates.find(g=>!g.state)
+      objective=!gate?'Sail through the finish flags!':v.age<4?'Steer between green flags to repair':(gate.lane>v.offset+4.5?'Steer right ››':gate.lane<v.offset-4.5?'‹‹ Steer left':'On course')+' • Gate '+(v.course.gates.indexOf(gate)+1)
       const hazards=[boss,...sharks].map(a=>a.telegraph).filter(w=>w&&(w.type==='boulder'||w.type==='bite'))
       alert=''
       for(const w of hazards){
@@ -514,6 +513,10 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     const delta=dt*(after<1.45?.36:.9)
     t+=delta
     battle.update(delta,t)
+    if(p.boat){
+      sea.ship.position.y=-Math.min(5,after*1.45)
+      sea.ship.rotation.z=Math.min(1.12,after*.4)
+    }
     engine.environment(delta,t,phase,false,true)
     cutaway.frame(dt,p,boss,world)
     engine.draw(false)
@@ -529,8 +532,11 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
         engine.draw(false)
       } else {
         battle.update(dt * 0.4, t)
-        camera.rotation.z += ending.win ? 0 : dt * 0.92
-        camera.position.y -= ending.win ? 0 : dt * 0.92
+        if(p.boat){
+          camera.position.y+=dt*3
+          camera.lookAt(p.x,2,p.z)
+          sea.ship.userData.animate(t,.2)
+        }
         engine.draw(false)
       }
       if (ending.delay <= 0 && !done) {
@@ -553,7 +559,8 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       input.dx=input.dy=0
       const outcome=sea.advance(dt,input)
       if(outcome.reward>0){hud.gain('Hull +'+outcome.reward);audio.fx('loot')}
-      else if(outcome.reward===0&&p.voyage.passed>0&&outcome.crossed)audio.fx('click')
+      else if(outcome.reward===0&&outcome.crossed){audio.fx('loot',.46);hud.gain('Clean pass')}
+      if(Math.floor(p.voyage.age*1.38)>Math.floor((p.voyage.age-dt)*1.38))audio.fx('splash',.36)
       if(outcome.finished)finish('Sea escape',true)
       yaw=p.yaw
     }else{
