@@ -1,0 +1,79 @@
+/* The HUD sits on a thin, tinted surface; pixel icons stay sharp above it.
+   Restrict backdrop sampling to small panels, never the full screen. */
+:root{
+ --glass-tone:20 26 47;
+ --glint:linear-gradient(155deg,rgb(255 255 255 / .23),transparent 21%,transparent 72%,rgb(168 216 255 / .12));
+ --glass-depth:inset 0 1px 0 #fff6,inset 1px 0 0 #fffcfe24,inset 0 -1px 0 #b8d4ff55,0 2px 4px #07081838,0 6px 14px #13132c30;
+ --filter:blur(12px) saturate(155%);
+}
+#intro .dialogue,#radio,#boss,.pill,#keys,#alert,#prompt,#mission,#voices .callout,#notices div,#numbers .gain,#sunTime{
+ --tint:.54;
+ clip-path:none;
+ border:1px solid #f2f8ff5c;
+ border-top-color:#fff9;
+ border-bottom-color:#aeceff57;
+ border-radius:.48em;
+ box-shadow:var(--glass-depth);
+ background:var(--glint),linear-gradient(to bottom,rgb(var(--glass-tone) / var(--tint)),rgb(var(--glass-tone) / calc(var(--tint) + .15)));
+ -webkit-backdrop-filter:var(--filter);
+ backdrop-filter:var(--filter);
+ text-shadow:0 2px 2px #0c1020b3,0 0 .25em #0e101f77;
+}
+#intro .dialogue,#radio{
+ --tint:.42;
+ background:radial-gradient(ellipse at 12% 0%,#80c5ee38,transparent 57%),var(--glint),linear-gradient(130deg,#0c182fb8,#16112b75);
+ -webkit-backdrop-filter:blur(18px) saturate(150%);
+ backdrop-filter:blur(18px) saturate(150%);
+ border-radius:.8em;
+ padding-block:.48em;
+}
+#intro{background:linear-gradient(#09081870,transparent 22%,transparent 60%,#0907196b)}
+#intro .dialogue strong,#radio strong{color:#93f6ff}
+#intro .skip{background:#141a3196;clip-path:none;backdrop-filter:var(--filter);border:1px solid #fff6;border-radius:.5em;box-shadow:var(--glass-depth)}
+#mission{
+ top:calc(var(--safeT) + 2.6em);
+ font-size:.82em;
+ padding:.18em .65em .24em;
+ --tint:.42;
+ filter:none;
+ border-radius:1em;
+}
+#boss{padding-left:2.68em}
+#bossFace{left:-.09em;z-index:2}
+#boss .bar,.hp .bar{background:#1c133680;border-color:#130c22af}
+#rageFill{left:2%;border-radius:2px;max-width:96%}
+#boss.enraged,#time.danger,#alert{
+ --glass-tone:137 16 32;
+ --tint:.67;
+ color:#fff3c7;
+ border-color:#ffb09999;
+ border-top-color:#ffe1cccf;
+ box-shadow:var(--glass-depth),0 0 12px #ff432c40;
+}
+#alert{padding:.29em .94em .36em;letter-spacing:.035em}
+#prompt{padding:.25em .62em .29em}
+#notices .earned{--glass-tone:70 44 10;border-color:#ffde6fa8;color:#ffea91}
+#voices .callout{--tint:.51;padding:.26em .56em}
+.callout:after{border-top-color:#181a31a6}
+#radar{box-shadow:0 0 0 2px #ffffff55,inset 0 0 3px #ffffffbe,0 3px 8px #0b10289e;outline:none}
+#notices div,.pill{--tint:.50}
+#overlay:has(.panel:not([data-sheet=craft])){background:#0f0e215e}
+.panel:not([data-sheet=craft]){
+ background:var(--glint),linear-gradient(160deg,#13172ada,#111529b8);
+ -webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);
+ border:1px solid #d0e7ff6b;
+ clip-path:none;
+ border-radius:.73em;
+ box-shadow:var(--glass-depth);
+ text-shadow:0 2px 2px #12142891;
+}
+.panel:not([data-sheet=craft]) p,.panel:not([data-sheet=craft]) small,.panel .row span{color:#f2f4ff}
+@media(max-height:520px){
+ :root{--filter:blur(6px) saturate(135%)}
+ #intro .dialogue,#radio{backdrop-filter:blur(8px) saturate(140%);padding-block:.3em}
+ #mission{font-size:.79em;top:calc(var(--safeT) + 2.6em)}
+ #notices div{--tint:.61}
+}
+@media(prefers-reduced-transparency:reduce){
+ #intro .dialogue,#radio,#boss,.pill,#keys,#alert,#prompt,#mission,#voices .callout,#notices div,#numbers .gain,#sunTime,.panel:not([data-sheet=craft]){background:rgb(var(--glass-tone) / .94);backdrop-filter:none}
+}
