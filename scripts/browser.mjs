@@ -245,6 +245,66 @@ try {
   await mobile.tap(button('resume'))
   await mobile.waitForSelector('body[data-mode=play]')
   console.log('Landscape touch, wood gathering, torch, rotation and resume passed')
+  // Exercise the maximum mobile footprint without relying on a particular
+  // loot roll. Size the real HUD with every conditional slot visible.
+  for (const [width, height, inset] of [
+    [568, 320, 18],
+    [667, 375, 18],
+    [740, 360, 18],
+    [844, 390, 53],
+    [896, 414, 53],
+    [932, 430, 53],
+    [1024, 768, 18],
+  ]) {
+    await mobile.setViewportSize({ width, height })
+    const problems = await mobile.evaluate((safe) => {
+      const by = (s) => document.querySelector(s)
+      const rect = (s) => by(s).getBoundingClientRect()
+      document.body.style.setProperty('--safeL', safe + 'px')
+      document.body.style.setProperty('--safeR', safe + 'px')
+      document.body.style.setProperty('--safeB', safe > 18 ? '21px' : '9px')
+      const belt = by('#belt')
+      belt.classList.add('crowded')
+      belt.style.setProperty('--count', 10)
+      belt.querySelectorAll('.empty').forEach((el) => el.classList.remove('empty'))
+      while (belt.childElementCount < 10) belt.append(belt.firstElementChild.cloneNode(true))
+      for (const b of document.querySelectorAll('#touch button')) b.hidden = false
+      const issues = []
+      const selectors = [
+        '#stick',
+        '#belt',
+        '#boss',
+        '#radar',
+        '.statusDock',
+        '#hud .tools',
+        '#touch [data-go=craft]',
+        ...['jump', 'use', 'throw', 'dash', 'heal', 'attack'].map((key) => '#touch [data-press=' + key + ']'),
+      ]
+      const all = selectors.map((s) => [s, rect(s)])
+      for (const [i, [key, r]] of all.entries()) {
+        if (
+          r.width === 0 ||
+          r.left < safe - 0.5 ||
+          r.right > innerWidth - safe + 0.5 ||
+          r.top < 0 ||
+          r.bottom > innerHeight
+        )
+          issues.push(key + ' outside safe area')
+        if (key.startsWith('#touch') && Math.min(r.width, r.height) < 43.9) issues.push(key + ' too small')
+        for (const [other, q] of all.slice(i + 1))
+          if (q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top)
+            issues.push(key + ' overlaps ' + other)
+      }
+      const hp = rect('.topLeft'),
+        wreck = rect('#wreckInfo')
+      if (hp.left !== wreck.left || hp.right !== wreck.right || hp.bottom >= wreck.top)
+        issues.push('misaligned left panels')
+      if (rect('.hp .bar').left !== rect('#stamina .bar').left) issues.push('misaligned meters')
+      return issues
+    }, inset)
+    assert.deepEqual(problems, [], width + 'x' + height + ' ' + problems.join(', '))
+  }
+  console.log('Seven landscape HUD layouts passed with full inventory and all touch actions')
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

@@ -53,6 +53,13 @@ export function awardFeed(earned, audio) {
   }
   function tick(dt, mode) {
     if (mode === 'paused' || mode === 'craft') return
+    // Reserve the alert lane until the immediate danger has passed.
+    if (
+      mode === 'play' &&
+      document.body.classList.contains('mobile') &&
+      (document.getElementById('alert').textContent || !document.getElementById('radio').hidden)
+    )
+      return
     if (active) {
       age += dt
       if (age > active.duration) toast.classList.add('leaving')

@@ -138,18 +138,12 @@
   color: #fff1cb;
   font-size: 1em;
 }
-.mobile #hud .tools .square:after {
-  content: '';
-  position: absolute;
-  right: -10px;
-  inset-block: -10px;
-  width: 44px;
-}
 .mobile #hud #time {
   font-size: 1em;
   gap: 0.23em;
 }
 .mobile #hud #time.danger {
+  flex-direction: row;
   color: #ffac88;
 }
 .mobile #time:has(#nukeLabel:not([hidden])):before {
@@ -158,6 +152,7 @@
 .mobile #nukeLabel:not([hidden]) {
   font-size: 0.65em;
   max-width: 2.1em;
+  text-align: center;
 }
 .mobile #hud #radar:not(.zoomed) {
   width: var(--dial);
@@ -439,9 +434,49 @@
   overflow: visible;
 }
 .mobile #hud .tools .square::after {
+  content: '';
+  position: absolute;
   width: 44px;
   height: 44px;
   top: 50%;
   right: 50%;
   transform: translate(50%, -50%);
+}
+
+/* Replace the objective and boss readout during the countdown broadcast.
+   The aiming line, helm and all touch controls stay usable. */
+.mobile #hud:has(#radio:not([hidden])) :is(#boss, #mission, #voices) {
+  visibility: hidden;
+}
+.mobile #hud:is(.sailing, .receiving) #radio {
+  top: var(--safeT);
+  bottom: auto;
+  left: 50%;
+  width: min(48vw, calc(100vw - 2 * (max(var(--safeL), var(--safeR)) + var(--panel) + 10px)));
+  padding: 0.31em 0.44em 0.31em 0;
+  font-size: clamp(14px, min(2.15vw, 4.35dvh), 22px);
+  line-height: 1;
+  gap: 0.28em;
+  border-radius: 9px;
+  background: linear-gradient(120deg, #290f1cce, #611923d9);
+}
+.mobile #hud:is(.sailing, .receiving) #radio img {
+  width: 2.84em;
+  height: 2.84em;
+}
+.mobile #hud:is(.sailing, .receiving) #radio #impactTime {
+  font-size: 0.88em;
+}
+.mobile #hud:has(#radio:not([hidden])) #alert {
+  top: max(32%, calc(var(--safeT) + 93px));
+}
+.mobile #hud:has(#alert:not(:empty)) #numbers .gain {
+  visibility: hidden;
+}
+.mobile #hud:has(#alert:not(:empty)) #mission {
+  visibility: hidden;
+}
+.mobile:has(#hud #radio:not([hidden]))[data-mode='play'] #unlock,
+.mobile:has(#hud #alert:not(:empty))[data-mode='play'] #unlock {
+  visibility: hidden;
 }
