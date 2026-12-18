@@ -1,0 +1,329 @@
+import * as T from 'three'
+import { randomStream } from './worldLand.js'
+
+const {sin,cos,PI,hypot} = Math
+const tau=2*PI
+
+// Build one vertex-painted mesh per species. No geometry or materials per tree.
+function shape() {
+  const positions=[], colors=[], color=new T.Color()
+  function tri(a,b,c,tint,k=1) {
+    positions.push(...a,...b,...c)
+    color.set(tint).multiplyScalar(k)
+    for(let i=0;i<3;i++) colors.push(color.r,color.g,color.b)
+  }
+  function quad(a,b,c,d,tint,k=1) {
+    tri(a,b,c,tint,k)
+    tri(c,d,a,tint,k)
+  }
+  function block(x,y,z,w,h,d,col) {
+    const a=x-w/2,b=x+w/2,c=y-h/2,e=y+h/2,f=z-d/2,g=z+d/2
+    quad([a,e,g],[b,e,g],[b,e,f],[a,e,f],col,1.07)
+    quad([a,c,f],[b,c,f],[b,c,g],[a,c,g],col,.74)
+    quad([a,c,g],[b,c,g],[b,e,g],[a,e,g],col)
+    quad([b,c,f],[a,c,f],[a,e,f],[b,e,f],col,.93)
+    quad([b,c,g],[b,c,f],[b,e,f],[b,e,g],col)
+    quad([a,c,f],[a,c,g],[a,e,g],[a,e,f],col,.88)
+  }
+  // A tapered pole between two points. Used for branches, tusks and trunks.
+  function pole(start,end,r1,r2,sides,col,angle=0,caps=false) {
+    const a=new T.Vector3(...start), b=new T.Vector3(...end)
+    const n=b.clone().sub(a).normalize()
+    const u=new T.Vector3(1,0,0)
+    if (Math.abs(n.x)>.96) u.set(0,0,1)
+    const v=new T.Vector3().crossVectors(n,u).normalize()
+    u.crossVectors(v,n)
+    const ring=(p,r,t)=>p.clone().addScaledVector(u,r*cos(t)).addScaledVector(v,r*sin(t)).toArray()
+    for(let i=0;i<sides;i++){
+      const t=angle+i*tau/sides,s=angle+(i+1)*tau/sides
+      const pa=ring(a,r1,t),pb=ring(a,r1,s),pc=ring(b,r2,s),pd=ring(b,r2,t)
+      quad(pa,pb,pc,pd,col, i%2 ? .88 : 1)
+      if (caps) {
+        tri(pd,pc,end,col,1.23)
+        tri(pb,pa,start,col,.65)
+      }
+    }
+  }
+  function gem(x,y,z,rx,ry,rz,col,sides=6,angle=.3) {
+    const edge = t=>[x+rx*cos(t),y+ry*.13,z+rz*sin(t)]
+    for(let i=0;i<sides;i++){
+      const a=edge(angle+i*tau/sides),b=edge(angle+(i+1)*tau/sides)
+      tri(b,a,[x,y+ry,z],col,i%2?1.1:1)
+      tri(a,b,[x,y-ry,z],col,.72)
+    }
+  }
+  // Folded, toothed fronds. Broad rectangular tips let light through the crown.
+  function leaf(x,y,z,angle,length,width,lift,sag,tints,detail) {
+    function point(t,w,h=0) {
+      const r=length*t
+      return [x+cos(angle)*r+sin(angle)*w, y+lift*t-sag*t*t+h,z+sin(angle)*r-cos(angle)*w]
+    }
+    const steps=detail?6:3
+    for(let i=0;i<steps;i++) {
+      const u=i/steps, v=(i+1)/steps
+      const w=width*(.28+.72*sin((u*.94+.1)*PI))
+      const end=i===steps-1?.09*width:w*(detail && i%2 ? .74 : .96)
+      for(const side of [-1,1]) {
+        const a=point(u,0),b=point(v,0)
+        const c=point(v-(detail?.026:0),side*end,-.38*end)
+        const d=point(u+.048,side*w,-.38*w)
+        const tint=tints[side===1?0:1]
+        const light=.78 + u*.48
+        if(side===1) quad(b,a,d,c,tint,light)
+        else quad(a,b,c,d,tint,light)
+      }
+    }
+  }
+  function geometry() {
+    const g = new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+    g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    g.computeVertexNormals()
+    return g
+  }
+  return {tri,quad,block,pole,gem,leaf,geometry}
+}
+
+function palm() {
+  const {pole,gem,leaf,geometry}=shape()
+  const path=t=>[1.4*t*t*(2.35-1.35*t),t*6,0]
+  for(let i=0;i<11;i++){
+    const radius=.39-i*.015
+    pole(path(i===0?-.08:i/11),path((i+1)/11),radius+(i===0?.24:.026),radius-.02,7,i%2?0xb76d39:0xc88b50)
+  }
+  gem(1.4,5.94,0,.58,.69,.63,0x855024)
+  for(let i=0;i<10;i++){
+    const t=tau*i/10
+    const colors = i%2 ? [0x64c839,0x4da736] : [0x2caa4a,0x409735]
+    leaf(1.4,6,0,t,4.1+.23*sin(3.4*i),.69,2.45+.47*cos(4.3*i),4.1,colors,true)
+  }
+  for(let i=0;i<6;i++) {
+    const t=tau*i/6+.34
+    leaf(1.4,6.05,0,t,2.62+.32*sin(4*i),.57,3.37+.27*cos(i),2.02,[0x78cf2f,0xa9e13c],true)
+  }
+  for(let i=0;i<5;i++) {
+    const t=tau*i/5
+    gem(1.4+.49*cos(t),5.72+.12*sin(i*3),.49*sin(t),.29,.37,.29,i%2 ? 0xab6839:0x8f4d25,5)
+  }
+  return geometry()
+}
+
+function painted() {
+  return new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+}
+
+export function createPalm() {
+  const trunk=new T.Mesh(palm(),painted())
+  const group=new T.Group()
+  trunk.castShadow=trunk.receiveShadow=true
+  group.add(trunk)
+  return group
+}
+
+function hardwood(style) {
+  const {block,pole,gem,geometry}=shape()
+  const mangrove=style==='mangrove', dry=style==='acacia'
+  const bark=mangrove ? 0x5d4230 : dry ? 0x985134 : 0x784432
+  const y = dry?4: mangrove?4.6:6.8
+  const green = mangrove ? [0x27794f,0x54ad4b,0x6ab13a] :
+    dry ? [0x94ad35,0xc4c341,0xe2cc4a] : [0x158047,0x2ca144,0x63bd2f]
+  pole([0,-.42,0],[0,y,0],.52,.24,7,bark)
+  for(let i=0;i<6;i++) {
+    const t=i*tau/6, x=cos(t), z=sin(t)
+    if(mangrove){
+      pole([0,1.8,0],[x*.94,1,z*.94],.24,.21,5,bark)
+      pole([x*.94,1,z*.94],[x*1.36,-.3,z*1.36],.21,.1,5,bark)
+    } else pole([0,1.21,0],[x*1.17,-.3,z*1.17],.34,.14,5,bark)
+    const r=2.1+.46*sin(i*8),h=y+.8*sin(i*4.4)
+    pole([0,y*.48,0],[x*r,h,z*r],.25,.14,5,bark)
+    const size=2.76+.44*cos(i*2)
+    const layer=(dry?.87:1.82)
+    block(x*r,h,z*r,size,layer,size,green[i%2])
+    block(x*r,h+layer*.59,z*r,size*.74,layer*.54,size*.75,green[1+i%2])
+    if(mangrove) for(let j=0;j<3;j++) {
+      const len=1.5+sin(3*i+j*2)
+      block(x*(r+1)+j*.28-.28,h-len*.47-.73,z*(r+1)-j*.18,.16,len,.13,j===0?0x379c49:0x5ab133)
+    }
+    if(!mangrove && !dry && i%2) {
+      gem(x*r,h-layer*.54,z*r,.24,.31,.24,0xff9922,5)
+      gem(x*r+.4,h-layer*.52,z*r+.36,.22,.27,.23,0xffbd25,5)
+    }
+  }
+  if(!dry) {
+    block(0,y+1.27,0,3.86,2.1,3.51,green[1])
+    block(.25,y+2.47,-.2,2.46,.83,2.52,green[2])
+  }
+  return geometry()
+}
+
+function tuft(type) {
+  const {tri,pole,block,leaf,gem,geometry}=shape()
+  if(type==='fern') {
+    for(let i=0;i<8;i++) leaf(0,-.04,0,i*tau/8, .77+.32*cos(i*5.1),.22,1.92+.41*sin(i*4),1.34,
+      i%2?[0x48be57,0x269843]:[0x79cc35,0x5ea82e],false)
+  } else if(type==='cactus'){
+    pole([0,-.32,0],[0,1.88,0],.27,.22,6,0x35965a,0,true)
+    for(const j of [-1,1]) {
+      const h=.83+j*.2
+      block(j*.3,h,0,.61,.26,.27,0x2d9657)
+      pole([j*.52,h-.13,0],[j*.52,h+.56,0],.16,.138,6,0x52ab59,0,true)
+    }
+    gem(.03,1.97,0,.13,.18,.13,0xef3953,5)
+  } else if(type==='rocks') {
+    gem(0,.15,0,.91,.67,.81,0x807a85,7)
+    gem(.64,.05,.39,.46,.39,.54,0xa29992,6)
+    gem(-.6,0,.46,.29,.28,.3,0x635964,5)
+  } else {
+    const reed=type==='reed',dry=type==='dry'
+    for (let i=0;i<8;i++) {
+      const t=i*2.35,x=.26*cos(t),z=.26*sin(t)
+      const h=(reed?1.1:.4)*(.8+.34*sin(i*2.6))
+      const w=reed?.048:.095
+      const green = dry ? (i%2 ? 0xdc973a:0xf7cc57) : (i%2 ? 0x9bd730:0x61af35)
+      tri([x-w*sin(t),-.12,z+w*cos(t)],[x+w*sin(t),-.12,z-w*cos(t)],[x*1.74,h,z*1.74],green)
+      if (reed && i%2) block(x*1.74,h,z*1.74,.08,.27,.08,0x9c6132)
+      if (type==='flower' && i%3===0) gem(x*1.74,h,z*1.74,.126,.126,.117,i?0xff5644:0xffcb26,4)
+    }
+  }
+  return geometry()
+}
+
+function loot(type) {
+  const {block,pole,gem,geometry}=shape()
+  if(type==='rock') {
+    gem(0,.2,0,.39,.32,.32,0xb6b6bf,6)
+    gem(.19,.21,.08,.24,.19,.29,0x8d93a3,5)
+  } else if(type==='stick') {
+    pole([-.57,.09,0],[.65,.14,.23],.135,.11,6,0xa56632,.4,true)
+    pole([.04,.11,.14],[.23,.21,-.21],.09,.063,5,0xd2974c,.1,true)
+    pole([.64,.14,.23],[.67,.14,.23],.087,.088,6,0xffcf7c,.4,true)
+  } else if(type==='berry') {
+    for(let i=0;i<4;i++) {
+      const x=.18*cos(i*PI*.5),z=.18*sin(i*PI*.5)
+      gem(x,.21,z,.23,.26,.23,i%2?0xe32c4b:0xff4852,6)
+      gem(x,.43,z,.17,.11,.14,0x6bca3e,4)
+    }
+    gem(0,.36,0,.26,.27,.26,0xf83457,6)
+  } else {
+    const rare = type==='rare', epic = type==='legendary'
+    const wood = epic ? 0x7924b4 : rare ? 0x1c7ac4 : 0xb45926
+    const trim = epic ? 0xffbd1d : rare ? 0xb8eaff : 0xffb633
+    const accent = epic ? 0xff51ff : rare ? 0x21ecff : 0xffee83
+    block(0,.36,0,1.5,.86,.94,0x46212a)
+    for(let i=0;i<3;i++) block(0,.14+i*.25,0,1.52,.22,.96,wood)
+    block(0,.85,0,1.54,.2,.97,wood)
+    block(0,1,0,1.54,.18,.79,wood)
+    block(0,.73,0,1.56,.074,1,trim)
+    block(0,.05,0,1.56,.1,1,trim)
+    for(const j of [-1,1]){
+      block(j*.61,.45,0,.15,1.03,1.014,trim)
+      block(j*.61,1,0,.15,.23,.85,trim)
+      block(0,.7,.53*j,.34,.36,.095,trim)
+      block(0,.72,.59*j,.11,.15,.046,0x341d35)
+      for(const k of [-1,1]) for (const h of [.19,.58,.85]) block(j*.61,h,k*.52,.062,.065,.036,accent)
+    }
+    gem(0,1.18,0,.22,.29,.22,accent,4,0)
+  }
+  return geometry()
+}
+
+export function populate(root,land,seed) {
+  const {height,biome,spawn,volcano}=land
+  const rand=randomStream(seed ^ 0xb532ef), range=(a,b)=>a+(b-a)*rand()
+  const batches = new Map(), trees=[],items=[]
+  function place(type,x,y,z,scale,rotation=rand()*tau,object) {
+    if(!batches.has(type)) batches.set(type,[])
+    batches.get(type).push({x,y,z,scale,rotation,object})
+  }
+  function sightline(x,z) {
+    return z<50 && z>volcano.z && Math.abs(x-(z-spawn.z)*volcano.x/(volcano.z-spawn.z)) < 4.7
+  }
+  const clear=(x,z,r)=>trees.every(tree=> (tree.x-x)**2+(tree.z-z)**2>r*r)
+    && items.every(item=> (item.x-x)**2+(item.z-z)**2>r*r)
+  function addTree(x,z,type,scale,rotation) {
+    const y=height(x,z)
+    const obj={x,y,z,r:(type==='palm'?.44:.55)*scale,kind:'tree',species:type}
+    trees.push(obj)
+    place(type,x,y,z,scale,rotation,obj)
+  }
+  // A natural frame and reachable timber on every starting beach.
+  addTree(-5.2,40,'palm',1.05,-.28)
+  addTree(6.7,38,'palm',1.16,3.6)
+  addTree(-4.8,51,'palm',.83,1.8)
+  const point=()=>{
+    const r=Math.sqrt(rand())*88,t=rand()*tau
+    return [r*cos(t),r*sin(t)]
+  }
+  for(let i=0;i<1300 && trees.length<245;i++){
+    const [x,z]=point(), y=height(x,z), area=biome(x,z)
+    if(y<.44 || area==='basalt' || area==='lava' || sightline(x,z) ||
+        hypot(x,z-47)<8 || !clear(x,z,4.9)) continue
+    if(area==='desert' && rand()<.9 || area==='meadow' && rand()<.63) continue
+    const type=area==='desert'?'acacia':area==='swamp'?'mangrove':
+      area==='beach' || rand()<(area==='meadow'?.7:.26) ?'palm':'jungle'
+    addTree(x,z,type,range(.69,1.22),rand()*tau)
+  }
+  function drop(x,z,kind,rarity) {
+    const y=height(x,z), obj={x,y,z,kind}
+    if (rarity) obj.rarity=rarity
+    items.push(obj)
+    place(rarity||kind,x,y,z,1,rarity ? range(-.75,.75) : rand()*tau,obj)
+  }
+  drop(-1.8,43.8,'stick')
+  drop(2.5,44.7,'rock')
+  drop(3.7,39.8,'chest','common')
+  drop(-6.2,42.3,'berry')
+  for(const [kind,count] of [['chest',28],['stick',96],['berry',52],['rock',88]]){
+    let n=0
+    for(let i=0;i<800 && n<count;i++){
+      const [x,z]=point(), y=height(x,z)
+      if(y<.27 || y>10 || biome(x,z)==='lava' || hypot(x,z-47)<6 || !clear(x,z,kind==='chest'?3.8:1.6)) continue
+      const rarity=kind==='chest' ? (n<4?'legendary':n<13?'rare':'common') : undefined
+      drop(x,z,kind,rarity)
+      n++
+    }
+  }
+  for(let i=0;i<6100;i++) {
+    const [x,z]=point(), y=height(x,z), area=biome(x,z)
+    if(y<.06 || area==='lava' || hypot(x,z-47)<2) continue
+    const p=rand()
+    let type='grass'
+    if (area==='basalt'||area==='beach') {
+      if (p<.86) continue
+      type='rocks'
+    } else if (area==='swamp' && y<1.1) type='reed'
+    else if (area==='desert') type=p<.11?'cactus':p<.27?'rocks':'dry'
+    else if (p<.04) type='rocks'
+    else if (p<.13) type='fern'
+    else if (p<.27) type='flower'
+    if ((type==='cactus'||type==='rocks'||type==='fern') && !clear(x,z,1.7)) continue
+    place(type,x,y,z,range(.51, type==='rocks'?.86:1.22))
+  }
+  const material=painted()
+  const matrix=new T.Matrix4()
+  const hidden = new T.Matrix4().makeTranslation(0,-500,0)
+  const links=new Map()
+  for(const [type,entries] of batches) {
+    const tree=entries[0].object?.kind==='tree'
+    const geo=tree ? (type==='palm'?palm():hardwood(type)) : entries[0].object ? loot(type) : tuft(type)
+    const mesh=new T.InstancedMesh(geo,material,entries.length)
+    mesh.name=type
+    mesh.castShadow=Boolean(entries[0].object)
+    mesh.receiveShadow=true
+    entries.forEach(({x,y,z,rotation,scale,object},i)=>{
+      matrix.makeRotationY(rotation).scale(new T.Vector3(scale,scale,scale)).setPosition(x,y,z)
+      mesh.setMatrixAt(i,matrix)
+      if (object) links.set(object,{mesh,i})
+    })
+    root.add(mesh)
+  }
+  function remove(obj) {
+    const slot=links.get(obj)
+    if (!slot) return
+    obj.removed=true
+    slot.mesh.setMatrixAt(slot.i,hidden)
+    slot.mesh.instanceMatrix.needsUpdate=true
+    links.delete(obj)
+  }
+  return {trees,items,remove}
+}
