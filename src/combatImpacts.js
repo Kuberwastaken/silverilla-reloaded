@@ -156,11 +156,7 @@ export function createAura(root) {
   return function aura(boss, t) {
     flare.visible = boss.hp > 0 && boss.raging
     if (!flare.visible) return
-    flare.position.set(
-      boss.x,
-      boss.y - boss.immersion + boss.size * (boss.action === 'drum' ? 5.5 : 3.5),
-      boss.z
-    )
+    flare.position.set(boss.x, boss.y + boss.size * (boss.action === 'drum' ? 5.5 : 3.5), boss.z)
     flare.material.uniforms.size.value = boss.size
     flare.material.uniforms.pulse.value = 0.48 + 0.14 * Math.sin(t * 11)
   }

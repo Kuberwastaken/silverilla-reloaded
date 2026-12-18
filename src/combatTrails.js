@@ -171,7 +171,7 @@ export function createTrails(root, seed, world) {
         const a = rand() * Math.PI * 2,
           dx = Math.sin(a),
           dz = Math.cos(a)
-        const y = boss.y - boss.immersion + (0.43 + rand() * 4) * scale
+        const y = boss.y + (0.43 + rand() * 4) * scale
         puff(
           boss.x + dx * 3.15 * scale,
           y,

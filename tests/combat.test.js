@@ -241,17 +241,48 @@ test('player escort calls out and heals a wounded ally through the aid callback'
   assert.ok(battle.humans.some((h) => h.escort && Math.hypot(h.x - player.x, h.z - player.z) < 14))
 })
 
-test('after his first boulder the gorilla intercepts the predicted sailing line', () => {
-  const { battle, player } = fixture()
-  Object.assign(player, { boat: true, x: 0, y: 0, z: 86, vz: 8.5 })
-  battle.update(4.98)
-  const jump = battle.boss.telegraph
-  assert.equal(jump.type, 'jump')
-  assert.ok(jump.intercept)
-  assert.ok(jump.z > player.z + 15)
-  player.x += 19
-  battle.update(1.7)
-  assert.ok(battle.boss.z > 100)
+test('a full sailing chase keeps the giant enraged ashore and alternates sharks with aimed volleys', () => {
+  const { battle, player, injuries } = fixture()
+  const boss = battle.boss
+  for (const h of battle.humans) h.hp = 0
+  Object.assign(player, { boat: true, y: 1.4 })
+  const throws = new Set(),
+    landings = new Set()
+  let first = 0,
+    last = 0
+  for (let i = 0; i < 24 * 60; i++) {
+    const a = ((i / 60) * 10.7) / 86
+    Object.assign(player, {
+      x: Math.sin(a) * 86,
+      z: Math.cos(a) * 86,
+      vx: Math.cos(a) * 10.7,
+      vz: -Math.sin(a) * 10.7,
+    })
+    battle.update(1 / 60)
+    assert.equal(boss.size, 4)
+    assert.equal(boss.raging, true)
+    assert.equal(boss.target, player)
+    const w = boss.telegraph
+    if (w?.type === 'jump') {
+      assert.ok(Math.hypot(w.x, w.z) < 80)
+      landings.add(w)
+    } else if (w?.type === 'boulder') {
+      assert.ok(w.naval)
+      if (!throws.has(w)) {
+        if (throws.size) assert.ok(i - last > 60 * 4, 'allow time for the pilot to straighten out')
+        else first = i
+        last = i
+        throws.add(w)
+      }
+    }
+    if (boss.y <= 1) assert.ok(Math.hypot(boss.x, boss.z) < 80)
+  }
+  assert.ok(first < 3 * 60 && throws.size >= 5)
+  assert.ok(landings.size >= 3)
+  const rocks = injuries.filter(([_, cause]) => cause === 'Flying boulder')
+  assert.ok(rocks.length >= 4)
+  assert.ok(rocks.every(([amount]) => amount === 35))
+  assert.ok(injuries.some(([damage, cause]) => damage === 28 && cause === 'Shark bite'))
 })
 
 test('a finishing arrow keeps ranged credit while the player switches weapons', () => {
@@ -273,20 +304,26 @@ test('a finishing arrow keeps ranged credit while the player switches weapons', 
   assert.deepEqual(kills, [['gorilla', 'player', 'arrow']])
 })
 
-test('the hull floats above water but still takes splash damage unless steered clear', () => {
-  for (const evade of [false, true]) {
+test('a boulder aims ahead of the bow, then locks so the pilot can evade', () => {
+  for (const turn of [false, true]) {
     const { battle, player, injuries } = fixture()
-    Object.assign(player, { boat: true, x: 0, y: 0.25, z: 86, vz: 9 })
-    battle.update(4.98)
-    const leap = battle.boss.telegraph
-    assert.ok(leap.intercept)
-    assert.ok(Math.abs(leap.x) > 4, 'Interception leaves room to pass on one side')
-    player.x = leap.x + (evade ? 12 : 6)
-    player.z = leap.z
-    battle.update(2)
-    assert.ok(battle.boss.immersion > 3)
-    const damage = injuries.filter(([, cause]) => cause === 'Gorilla leap')
-    assert.deepEqual(damage, evade ? [] : [[46, 'Gorilla leap']])
+    Object.assign(player, { boat: true, x: 0, z: 86, y: 1.4, vx: 11, vz: 0 })
+    battle.update(1.1)
+    const w = battle.boss.telegraph
+    assert.equal(w.type, 'boulder')
+    assert.ok(w.x > 20 && w.x < 23)
+    const target = [w.x, w.z]
+    for (let i = 0; i < 120; i++) {
+      const yaw = turn && i >= 21 ? 0.42 : 0
+      player.x += (11 * Math.cos(yaw)) / 60
+      player.z += (11 * Math.sin(yaw)) / 60
+      battle.update(1 / 60)
+      assert.deepEqual([w.x, w.z], target)
+    }
+    assert.equal(
+      injuries.some(([_, cause]) => cause === 'Flying boulder'),
+      !turn
+    )
   }
 })
 

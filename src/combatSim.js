@@ -1,4 +1,4 @@
-import { createEncounter } from './combatEncounter.js'
+import { createEncounter, createFooting } from './combatEncounter.js'
 import { createSquads } from './combatSquads.js'
 // Headless battle simulation. All random choices belong to this island's seed.
 const TAU = 2 * Math.PI
@@ -42,6 +42,7 @@ export function createBattle(world, player, seed, events) {
     death: 0,
   })
   const den = world.bossSpawn || { x: spawn.x, z: spawn.z - 27 }
+  const footing = createFooting(world)
   const boss = actor('gorilla', den.x, den.z, 4400)
   const combatants = events.demo ? [] : [player]
   const treeMap = new Map()
@@ -102,19 +103,52 @@ export function createBattle(world, player, seed, events) {
         (y > 15 || Math.abs(y - height(a.x + 1, a.z)) > 1 || Math.abs(y - height(a.x, a.z + 1)) > 1)
       )
         continue
+      if (a === boss && !footing.supports(a.x, a.z, 3.8)) continue
+      return true
+    }
+    return false
+  }
+  if (!findLand(boss, 9)) {
+    const start =
+      footing.nearest(den.x, den.z, 3.8, 150) ||
+      footing.nearest(den.x, den.z, 0, 150, 1) ||
+      (footing.dry(spawn.x, spawn.z) ? spawn : null)
+    if (!start) throw new Error('A dry island is required to spawn the gorilla')
+    boss.x = start.x
+    boss.z = start.z
+    ground(boss)
+  }
+  // Move along a bank when pursuit is blocked. Even a tree push must
+  // remain on the same side of the water. Leaps traverse bigger gaps.
+  const stepTo = { x: 0, z: 0 }
+  function pursue(dt) {
+    const pace = boss.raging ? 22 : 8.8
+    for (const yaw of [boss.yaw, boss.yaw + 0.91, boss.yaw - 0.91, boss.yaw + 1.42, boss.yaw - 1.42]) {
+      stepTo.x = boss.x + Math.sin(yaw) * pace * dt
+      stepTo.z = boss.z + Math.cos(yaw) * pace * dt
+      avoidTrees(stepTo, 1.8 * boss.size)
+      if (!footing.path(boss, stepTo, 3.8 * boss.size)) continue
+      boss.action = 'run'
+      boss.speed = 1
+      boss.vx = (stepTo.x - boss.x) / dt
+      boss.vz = (stepTo.z - boss.z) / dt
+      boss.x = stepTo.x
+      boss.z = stepTo.z
+      ground(boss)
       return
     }
   }
-  findLand(boss, 9)
   boss.yaw = face(boss, spawn)
   boss.action = 'roar'
   boss.cooldown = 2.3
   boss.target = null
-  boss.immersion = 0
   boss.rage = 0
   boss.raging = false
   boss.rageLeft = 0
-  let chasingBoat = false
+  let chasingBoat = false,
+    nextThrow = 0,
+    shoreStep = 0,
+    nextBite = 0
   let nextLeap = 5.7,
     frenzyLeap = false
   let lastAttack = '',
@@ -141,7 +175,7 @@ export function createBattle(world, player, seed, events) {
     floor,
   })
   combatants.push(...humans)
-  const encounter = createEncounter(world, player, boss, humans, events)
+  const encounter = createEncounter(world, player, boss, humans, events, footing)
   let nearbyUntil = 0
   const sharkCount = world.bossSpawn ? 19 : 12
   const reef = world.bossSpawn ? 145 : 92
@@ -156,6 +190,7 @@ export function createBattle(world, player, seed, events) {
     sharks.push(s)
   }
 
+  let fall = null
   function hit(a, damage, source, sourceKind = 'melee') {
     if (a.hp <= 0 || a === player || !(damage > 0)) return false
     damage = Math.min(damage, a.hp)
@@ -167,6 +202,9 @@ export function createBattle(world, player, seed, events) {
     if (source === PLAYER)
       events.fx('hit', a.x, a.y + (a === boss ? 3.4 * boss.size : 1), a.z, damage, sourceKind)
     if (!a.hp) {
+      if (a === boss && a.telegraph?.type === 'jump' && a.phase > 0.18) {
+        fall = { x: a.x, z: a.z, y: a.y, end: a.telegraph, duration: Math.min(0.67, a.telegraph.left) }
+      }
       a.action = 'dead'
       a.phase = 0
       a.telegraph = null
@@ -234,11 +272,10 @@ export function createBattle(world, player, seed, events) {
         w.seen.add(a)
         if (a === player) {
           fx('tremor', player)
-          if (w.reveal) continue
+          if (w.reveal || player.boat) continue
         }
         // A well-timed jump clears the outer shockwave, never its impact crater.
-        // The hull sits above sea level. That clearance is never a jump.
-        if (d > 4 && !a.boat && (a.y - floor(a.x, a.z) > 0.65 || Math.abs(a.y - w.y) > 9)) continue
+        if (d > 4 && (a.y - floor(a.x, a.z) > 0.65 || Math.abs(a.y - w.y) > 9)) continue
         const angle = face(w, a)
         const pulse = w.cause === 'Thunder drums'
         strike(
@@ -319,7 +356,7 @@ export function createBattle(world, player, seed, events) {
         shots.splice(i, 1)
         continue
       }
-      const bodyHeight = (boss.action === 'drum' ? 10.5 : 8.1) * boss.size - boss.immersion
+      const bodyHeight = (boss.action === 'drum' ? 10.5 : 8.1) * boss.size
       if (collides(p, boss, 3.8 * boss.size, bodyHeight)) {
         hit(boss, p.damage, mine ? PLAYER : 'Spear', sourceKind)
         done = true
@@ -344,7 +381,6 @@ export function createBattle(world, player, seed, events) {
   // Once engaged, a skirmisher at the same range as the player has the
   // same odds of drawing the next combo.
   function chooseTarget() {
-    if (!events.demo && player.boat && player.hp > 0) return player
     let best = Infinity,
       choice
     // Break up distant firing lines rather than swiping at one tank forever.
@@ -383,15 +419,11 @@ export function createBattle(world, player, seed, events) {
     return w
   }
   function beginAttack(target) {
-    const d = dist(boss, target),
-      boat = target === player && player.boat
+    const d = dist(boss, target)
     const r = rand(),
       rage = boss.raging
     let type
-    if (boat) {
-      type = d > 36 && !chasingBoat ? 'boulder' : d > 6 ? 'jump' : 'slam'
-      chasingBoat = type === 'boulder'
-    } else if (elapsed < nearbyUntil && !boss.engaged && d > 18) type = 'boulder'
+    if (elapsed < nearbyUntil && !boss.engaged && d > 18) type = 'boulder'
     else if (frenzyLeap) type = 'jump'
     else if (elapsed >= nextDrum) type = 'drum'
     else if (elapsed >= nextLeap) type = 'jump'
@@ -402,9 +434,8 @@ export function createBattle(world, player, seed, events) {
     else if (r < 0.43 && lastAttack !== 'slam') type = 'slam'
     else if (r < 0.83) type = 'swipe'
     else type = 'jump'
-    lastAttack = type
     boss.yaw = face(boss, target)
-    const reach = boat ? 310 : type === 'charge' ? (rage ? 51 : 26) : type === 'jump' ? (rage ? 78 : 54) : 350
+    const reach = type === 'charge' ? (rage ? 51 : 26) : type === 'jump' ? (rage ? 78 : 54) : 350
     let x = target.x,
       z = target.z
     if (target !== player && (type === 'jump' || type === 'charge')) {
@@ -414,33 +445,37 @@ export function createBattle(world, player, seed, events) {
     if (target === player) {
       const vx = player.vx || 0,
         vz = player.vz || 0
-      if (boat && type === 'jump') {
-        // Land off one side of the bow so the pilot sees the impact.
-        const speed = Math.hypot(vx, vz)
-        const forward = 2.59 * Math.min(1, 9.4 / Math.max(0.01, speed))
-        const across = (r > 0.5 ? 4.7 : -4.7) / Math.max(1, speed)
-        x += vx * forward + vz * across
-        z += vz * forward - vx * across
-      } else {
-        const lead = boat ? roll(1.24, 1.82) : 0.42
-        x += clamp(vx, -10, 10) * lead
-        z += clamp(vz, -10, 10) * lead
-      }
+      x += clamp(vx, -10, 10) * 0.42
+      z += clamp(vz, -10, 10) * 0.42
     }
     const scale = Math.min(type === 'charge' ? 2.6 : 1, reach / Math.max(0.1, dist(boss, { x, z })))
     x = boss.x + (x - boss.x) * scale
     z = boss.z + (z - boss.z) * scale
+    if (type === 'charge' && !footing.path(boss, { x, z }, 3.8 * boss.size)) {
+      type = 'jump'
+    }
+    if (type === 'jump') {
+      const landing = footing.nearest(x, z, 3.8 * boss.size, 27, 1.5)
+      if (landing && dist(boss, landing) > 2) {
+        x = landing.x
+        z = landing.z
+      } else {
+        type = 'boulder'
+        x = target.x
+        z = target.z
+        frenzyLeap = false
+        nextLeap = elapsed + 3
+      }
+    }
+    lastAttack = type
     if (type === 'drum') {
       warn(boss, type, boss.x, boss.z, rage ? 39 : 27, 2.4).beats = 0
       boss.action = 'drum'
       nextDrum = elapsed + 22
       fx('roar', boss)
     } else if (type === 'jump') {
-      // The pilot cannot jump, so give them a precise, dodgeable splash
-      // zone. He cuts across the launch heading and turns to face the boat.
-      const warning = warn(boss, type, x, z, boat ? 9.5 : rage ? 42 : 23, boat ? 1.7 : 1.94)
-      warning.apex = boat ? Math.min(72, 32 + d * 0.29) : rage ? 43 : 29
-      warning.intercept = boat
+      const warning = warn(boss, type, x, z, rage ? 42 : 23, 1.94)
+      warning.apex = rage ? 43 : 29
       nextLeap = elapsed + (rage ? 6.4 : 12.1)
       frenzyLeap = false
       boss.action = 'jump'
@@ -453,7 +488,7 @@ export function createBattle(world, player, seed, events) {
       warn(boss, type, boss.x, boss.z, 7.9 * boss.size, rage ? 0.47 : 0.61).yaw = boss.yaw
       boss.action = 'attack'
     } else if (type === 'boulder') {
-      warn(boss, type, x, z, boat ? 4.9 : 4.9 + 1.4 * (boss.size - 1), 1.85)
+      warn(boss, type, x, z, 4.9 + 1.4 * (boss.size - 1), 1.85)
       boss.action = 'throw'
       fx('roar', boss)
     } else {
@@ -479,12 +514,14 @@ export function createBattle(world, player, seed, events) {
       boss.z = w.fromZ + (w.z - w.fromZ) * t
       boss.y = Math.max(floor(boss.x, boss.z), w.fromY + (w.y - w.fromY) * t + 4 * w.apex * t * (1 - t))
       if (w.reveal && t > 0.6) boss.yaw = turn(boss.yaw, w.bearing, dt * 8)
-      if (w.intercept && t > 0.66) boss.yaw = turn(boss.yaw, face(w, player), dt * 11)
+      if (w.naval && t > 0.66) boss.yaw = turn(boss.yaw, face(w, player), dt * 11)
       if (p >= 1) {
+        boss.x = w.x
+        boss.z = w.z
+        ground(boss)
         flattenTrees(4.7 * boss.size)
         fx('slam', boss)
-        if (w.intercept) fx('splash', boss)
-        wave(boss, w.radius, !w.intercept && w.raging ? 63 : 46, 'Gorilla leap')
+        wave(boss, w.radius, w.raging ? 63 : 46, 'Gorilla leap')
       }
     } else if (w.type === 'charge') {
       if (p < 0.52) {
@@ -492,10 +529,18 @@ export function createBattle(world, player, seed, events) {
         return
       }
       const t = (p - 0.52) / 0.48
+      stepTo.x = w.fromX + (w.x - w.fromX) * t
+      stepTo.z = w.fromZ + (w.z - w.fromZ) * t
+      if (!footing.path(boss, stepTo, 0)) {
+        boss.telegraph = null
+        boss.cooldown = 0.36
+        boss.speed = 0
+        return
+      }
       boss.action = 'run'
       boss.speed = 1
-      boss.x = w.fromX + (w.x - w.fromX) * t
-      boss.z = w.fromZ + (w.z - w.fromZ) * t
+      boss.x = stepTo.x
+      boss.z = stepTo.z
       ground(boss)
       flattenTrees(2.3 * boss.size)
       for (const a of combatants) {
@@ -512,7 +557,8 @@ export function createBattle(world, player, seed, events) {
       }
       if (p >= 1) {
         fx('slam', w)
-        splash(w, w.radius, 55, 'Flying boulder', 9, 5)
+        if (height(w.x, w.z) <= 0) fx('splash', w)
+        splash(w, w.radius, w.naval ? 35 : 55, 'Flying boulder', w.naval ? 2.4 : 9, w.naval ? 0 : 5)
       }
     } else if (w.type === 'swipe') {
       boss.phase = 0.5 * p
@@ -540,13 +586,93 @@ export function createBattle(world, player, seed, events) {
       return
     }
     boss.telegraph = null
-    boss.target = null
-    boss.cooldown = boss.raging ? roll(0.52, 0.77) : roll(1.1, 1.57)
-    if (!events.demo && player.boat) boss.cooldown = w.intercept ? 1.34 : 0.48
-    else if (w.type === 'boulder') boss.cooldown = 0.48
+    if (chasingBoat) {
+      boss.target = player
+      boss.cooldown = 0.34
+    } else {
+      boss.target = null
+      boss.cooldown = w.type === 'boulder' ? 0.48 : boss.raging ? roll(0.52, 0.77) : roll(1.1, 1.57)
+    }
   }
+  // Ships trigger a separate hunt. Fix the aim once when the circle appears.
+  // A course change is enough: neither rocks nor shark lunges track the pilot.
+  function predicted(seconds) {
+    const vx = player.vx || 0,
+      vz = player.vz || 0
+    const lead = seconds * Math.min(1, 13 / Math.max(0.01, Math.hypot(vx, vz)))
+    return { x: player.x + vx * lead, z: player.z + vz * lead }
+  }
+  function coastHunt(dt) {
+    if (!chasingBoat) {
+      chasingBoat = true
+      boss.engaged = true
+      boss.size = 4
+      boss.rage = 1
+      boss.raging = true
+      boss.rageLeft = 12
+      boss.target = player
+      nextThrow = elapsed + 1
+      shoreStep = elapsed
+      nextBite = elapsed + 2.93
+      // Finish an airborne leap instead of freezing midair over the sea.
+      if (boss.telegraph?.type !== 'jump') {
+        boss.telegraph = null
+        boss.action = 'roar'
+        boss.phase = 0
+      }
+      boss.cooldown = 0
+      fx('rage', boss)
+    }
+    boss.target = player
+    if (boss.telegraph) {
+      advanceAttack(dt)
+      return
+    }
+    boss.cooldown -= dt
+    boss.speed = 0
+    boss.yaw = turn(boss.yaw, face(boss, player), dt * 8)
+    if (boss.cooldown > 0) {
+      boss.phase = clamp(boss.phase + dt * 2)
+      return
+    }
+    if (elapsed >= nextThrow) {
+      const aim = predicted(1.97)
+      const rock = warn(boss, 'boulder', aim.x, aim.z, 4.75, 2)
+      rock.naval = true
+      rock.apex = Math.min(56, 12 + dist(boss, aim) * 0.16)
+      boss.yaw = rock.yaw
+      boss.action = 'throw'
+      nextThrow = elapsed + 4.63
+      shoreStep = elapsed + 2.28
+      fx('roar', boss)
+      return
+    }
+    const gap = dist(boss, player)
+    if (elapsed >= shoreStep && (gap > 88 || nextThrow - elapsed > 1.81)) {
+      const lead = predicted(2.6)
+      const shore = footing.nearest(lead.x, lead.z, 3.8 * boss.size, 155, 3)
+      shoreStep = nextThrow
+      if (shore && dist(shore, boss) > 12) {
+        const leap = warn(boss, 'jump', shore.x, shore.z, 13, 1.54)
+        leap.naval = true
+        leap.apex = Math.min(76, 32 + dist(boss, shore) * 0.246)
+        boss.yaw = leap.yaw
+        boss.action = 'jump'
+        fx('jump', boss)
+        return
+      }
+    }
+    boss.action = 'idle'
+    if (gap > 6 * boss.size) pursue(dt)
+  }
+
   function bossBrain(dt) {
     boss.vx = boss.vz = 0
+    if (!events.demo && player.boat && player.hp > 0) return coastHunt(dt)
+    if (chasingBoat) {
+      chasingBoat = false
+      boss.rageLeft = 1.25
+    }
     if (boss.raging) {
       boss.rageLeft = Math.max(0, boss.rageLeft - dt)
       boss.rage = boss.rageLeft / 12
@@ -577,6 +703,7 @@ export function createBattle(world, player, seed, events) {
       reveal.apex = Math.min(76, 35 + dist(spot, boss) * 0.23)
       reveal.reveal = true
       reveal.bearing = spot.bearing
+      reveal.shoreReveal = spot.shoreReveal
       boss.yaw = face(boss, spot)
       boss.action = 'jump'
       boss.target = null
@@ -592,13 +719,11 @@ export function createBattle(world, player, seed, events) {
       return
     }
     if (boss.cooldown > 0.46) {
-      if (player.boat && lastAttack === 'jump') boss.yaw = turn(boss.yaw, face(boss, player), dt * 8)
       boss.phase = clamp(boss.phase + dt * 1.25)
       boss.speed = 0
       return
     }
-    if (!boss.target || !boss.target.hp || (player.boat && boss.target !== player))
-      boss.target = chooseTarget()
+    if (!boss.target || !boss.target.hp) boss.target = chooseTarget()
     if (!boss.target) {
       boss.speed = 0
       const idleCycle = elapsed % 9
@@ -611,15 +736,8 @@ export function createBattle(world, player, seed, events) {
     boss.yaw = turn(boss.yaw, face(boss, target), dt * 12)
     boss.speed = 0
     boss.action = 'idle'
-    if (dist(boss, target) > 5.3 * boss.size && !player.boat) {
-      boss.action = 'run'
-      boss.speed = 1
-      boss.vx = Math.sin(boss.yaw) * (boss.raging ? 22 : 8.8)
-      boss.vz = Math.cos(boss.yaw) * (boss.raging ? 22 : 8.8)
-      boss.x += boss.vx * dt
-      boss.z += boss.vz * dt
-      avoidTrees(boss, 1.8 * boss.size)
-      ground(boss)
+    if (dist(boss, target) > 5.3 * boss.size) {
+      pursue(dt)
     }
     if (boss.cooldown <= 0) beginAttack(target)
   }
@@ -638,10 +756,18 @@ export function createBattle(world, player, seed, events) {
       s.y = -0.29 + 3.5 * l * (1 - l)
       s.action = 'attack'
       s.phase = t
-      if (l > 0 && dist(s, player) < 2.35 && !w.bit && player.y < 1.8) {
+      if (l > 0 && dist(s, player) < w.radius && !w.bit && (player.boat || player.y < 1.8)) {
         w.bit = true
         fx('bite', s)
-        strike(player, 31, 'Shark bite', Math.sin(s.yaw), Math.cos(s.yaw), 5, 1)
+        strike(
+          player,
+          player.boat ? 28 : 31,
+          'Shark bite',
+          Math.sin(s.yaw),
+          Math.cos(s.yaw),
+          player.boat ? 2 : 5,
+          player.boat ? 0 : 1
+        )
       }
       if (t >= 1) {
         s.telegraph = null
@@ -656,11 +782,15 @@ export function createBattle(world, player, seed, events) {
       !events.demo && (player.boat || (player.y < 0.1 && height(player.x, player.z) < 0)) && d < 50
     if (hunting) {
       s.yaw = face(s, player)
-      if (d < 11 && s.cooldown <= 0) {
-        const x = player.x + clamp(player.vx || 0, -9, 9) * 0.84
-        const z = player.z + clamp(player.vz || 0, -9, 9) * 0.84
-        if (height(x, z) < 0.1) {
-          s.yaw = warn(s, 'bite', x, z, 2.35, 1.16).yaw
+      // The pack takes turns in the gaps between the shore volleys. Leave
+      // the pilot a recovery window rather than stacking every fin at once.
+      const ready = !player.boat || (elapsed >= nextBite && nextThrow - elapsed > 1.5)
+      if (d < (player.boat ? 19 : 11) && s.cooldown <= 0 && ready) {
+        const aim = predicted(player.boat ? 1.28 : 0.84)
+        if (height(aim.x, aim.z) < 0.1) {
+          const bite = warn(s, 'bite', aim.x, aim.z, player.boat ? 2.6 : 2.35, player.boat ? 1.35 : 1.16)
+          s.yaw = bite.yaw
+          if (player.boat) nextBite = elapsed + 7.6
           fx('splash', s)
           return
         }
@@ -715,7 +845,13 @@ export function createBattle(world, player, seed, events) {
     else {
       boss.death += dt
       boss.phase = clamp(boss.death / 1.3)
-      boss.y = Math.max(floor(boss.x, boss.z), boss.y - 17 * dt)
+      if (fall) {
+        const t = clamp(boss.death / fall.duration)
+        boss.x = fall.x + (fall.end.x - fall.x) * t
+        boss.z = fall.z + (fall.end.z - fall.z) * t
+        boss.y = Math.max(floor(boss.x, boss.z), fall.y + (fall.end.y - fall.y) * t * t)
+        if (t >= 1) fall = null
+      }
     }
     squads.beginFrame(elapsed)
     for (const h of humans) {
@@ -740,9 +876,6 @@ export function createBattle(world, player, seed, events) {
         s.y -= dt
       }
     }
-    // The sea masks his chest and lower body at the end of the intercept.
-    boss.immersion =
-      player.boat && height(boss.x, boss.z) < -0.62 ? 3.6 * boss.size * clamp(1 - boss.y / 6) : 0
     advanceShots(dt)
     advanceWaves(dt)
   }

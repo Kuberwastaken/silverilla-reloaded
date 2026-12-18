@@ -215,7 +215,7 @@ export function createCombat(scene, world, player, seed, events) {
         w.released = p > 0
       }
       boulder.position.copy(release).lerp(v.set(w.x, w.y, w.z), p)
-      boulder.position.y += 44 * p * (1 - p)
+      boulder.position.y += (w.apex ? 4 * w.apex : 44) * p * (1 - p)
       boulder.rotation.set(t * 7, t * 3, 0)
     }
   }
@@ -226,13 +226,13 @@ export function createCombat(scene, world, player, seed, events) {
     time = t
     simulate(dt)
     boss.mesh.scale.setScalar(baseSize * boss.size)
-    const eye = events.demo ? events.view || boss : player
+    const eye = events.view || (events.demo ? boss : player)
     for (const a of actors) {
       const mesh = a.mesh
       const far = (eye.x - a.x) ** 2 + (eye.z - a.z) ** 2
       mesh.visible = a === boss || (a.death < 3 && (events.demo || far < 112 * 112))
       if (!mesh.visible) continue
-      mesh.position.set(a.x, a.y - (a.immersion || 0), a.z)
+      mesh.position.set(a.x, a.y, a.z)
       mesh.rotation.y = a.yaw
       const distance = Math.sqrt(far + (eye.y - a.y) ** 2)
       const shadow = a === boss || distance < 32
