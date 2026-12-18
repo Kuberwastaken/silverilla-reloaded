@@ -160,12 +160,14 @@ export function meadow(root, land, seed) {
       land.shade(x, z, 0.89, 0.14 * h)
     }
 
+  let revision=-1
   let prevX = Infinity,
     prevZ = Infinity
   return (t, viewer) => {
     time.value = t
     const { x, z } = viewer?.position ?? viewer ?? land.spawn
-    if ((x - prevX) ** 2 + (z - prevZ) ** 2 < 2.25) return
+    if(revision===land.impacts.revision && (x-prevX)**2+(z-prevZ)**2<2.25)return
+    revision=land.impacts.revision
     prevX = x
     prevZ = z
     mesh.count = 0
@@ -175,6 +177,8 @@ export function meadow(root, land, seed) {
         if (!bin) continue
         for (const patch of bin) {
           if ((patch.x - x) ** 2 + (patch.z - z) ** 2 > radius * radius) continue
+          if(revision>0 && (land.impacts.damaged(patch.x,patch.z) ||
+             Math.abs(height(patch.x,patch.z)-patch.matrix.elements[13])>.018))continue
           mesh.setColorAt(mesh.count, patch.color)
           mesh.setMatrixAt(mesh.count++, patch.matrix)
         }

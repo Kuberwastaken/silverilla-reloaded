@@ -1046,7 +1046,7 @@ export function populate(root, land, seed) {
       near.count = 0
       if (far) far.count = 0
       for (const entry of entries) {
-        if (entry.object?.removed && !motion.has(entry)) continue
+        if(entry.cleared || (entry.object?.removed && !motion.has(entry)))continue
         const mesh = (entry.x - x) ** 2 + (entry.z - z) ** 2 < range2 ? near : far
         if (!mesh) continue
         if (far) {
@@ -1085,5 +1085,20 @@ export function populate(root, land, seed) {
     dirty = true
     links.delete(obj)
   }
-  return { trees, items, chop, remove, updateDetail, clearSight }
+  function settle(cx,cz,radius) {
+    for(const {entries,near} of lods)for(const entry of entries){
+      const {x,z,object}=entry
+      if(Math.abs(x-cx)>radius+2 || Math.abs(z-cz)>radius+2)continue
+      if(!object && near.name!=='rocks' && land.impacts.damaged(x,z)) {
+        entry.cleared=true
+        continue
+      }
+      entry.y=height(x,z)
+      entry.matrix.elements[13]=entry.y
+      if(object)object.y=entry.y
+    }
+    for(const {body} of opening)body.position.y=height(body.position.x,body.position.z)
+    dirty=true
+  }
+  return { trees, items, chop, remove, updateDetail, clearSight, settle }
 }

@@ -4,6 +4,7 @@ import { paintedTile, randomStream } from './worldTexture.js'
 import { makeLava, makeVents } from './worldLava.js'
 
 import { relief } from './worldRelief.js'
+import {impactField, paintImpact} from './worldCraters.js'
 
 const { sin, cos, floor, abs, min, max } = Math
 const clamp = (t) => max(0, min(1, t))
@@ -160,6 +161,7 @@ export function buildLand(root, seed) {
   // Culling a sector removes only its draw, never a neighbouring AO update.
   geometry.setIndex(cells.flatMap((cell) => cell.rock.concat(cell.lava)))
   geometry.computeVertexNormals()
+  const impacts=impactField({geometry,heights,regions,lavaIndices,geography,stride:S,extent:R})
   const rock = new T.MeshLambertMaterial({
     vertexColors: true,
     map: paintedTile('ground'),
@@ -169,6 +171,7 @@ export function buildLand(root, seed) {
   const { material: hot, updateMagma } = makeLava(volcano)
   const rise = makeVents(root, sources)
   rock.onBeforeCompile = (shader) => {
+    paintImpact(shader)
     shader.vertexShader =
       'varying vec3 shelf;\n' +
       shader.vertexShader.replace(
@@ -206,6 +209,7 @@ export function buildLand(root, seed) {
     if (cell.rock.length) g.addGroup(0, cell.rock.length, 0)
     if (cell.lava.length) g.addGroup(cell.rock.length, cell.lava.length, 1)
     g.boundingSphere = cell.bounds.getBoundingSphere(new T.Sphere())
+    g.boundingSphere.radius+=4
     const terrain = new T.Mesh(g, [rock, hot])
     terrain.name = 'Terrain'
     terrain.receiveShadow = true
@@ -224,12 +228,17 @@ export function buildLand(root, seed) {
         const k = remove ? 1 / v : v
         att.setXYZ(i, att.getX(i) * k, att.getY(i) * k, att.getZ(i) * k)
       }
+    if(remove){
+      for(let row=max(-R,floor(z-radius));row<=min(R,z+radius);row++)
+        att.addUpdateRange(((row+R)*S+max(0,floor(x-radius)+R))*3,(Math.ceil(2*radius)+2)*3)
+    }
     att.needsUpdate = true
   }
   const { wreck } = geography
   wreck.y = height(wreck.x, wreck.z)
   return {
     height,
+    impacts,
     biome,
     shade,
     ...geography,

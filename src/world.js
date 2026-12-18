@@ -240,6 +240,13 @@ export function createWorld(scene, seed) {
   growLedges(root, land, random)
   const animate = makeAtmosphere(root, random, land, props.items)
   scene.add(root)
+  function crater(x,z,radius=7,depth=1.8){
+    // Damage overlays on partially mined nodes stay fixed to their faces.
+    const pinned=props.items.filter(o=>o.cut && !o.removed && Math.abs(o.x-x)<radius+3 && Math.abs(o.z-z)<radius+3)
+    if(!land.impacts.excavate(x,z,radius,depth,pinned))return false
+    props.settle(x,z,radius)
+    return true
+  }
   function update(dt, elapsed, daylight = 1, player, phase = daylight * 0.5) {
     sky.update(elapsed, daylight, phase)
     sea.update(elapsed, daylight)
@@ -256,5 +263,5 @@ export function createWorld(scene, seed) {
     sea.dispose()
     release(root)
   }
-  return { ...land, ...props, update, dispose, sunDirection: sky.sun, moonDirection: sky.moon }
+  return { ...land, ...props, crater, update, dispose, sunDirection: sky.sun, moonDirection: sky.moon }
 }
