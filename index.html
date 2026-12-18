@@ -19,9 +19,9 @@
     <section id="home">
       <div id="menu">
         <h1 aria-label="Silverilla Reloaded">
-          <span id="wordmark"></span><span id="subtitle">Reloaded</span>
+          <span class="mark"></span>
         </h1>
-        <div id="tag">100 MEN <i>VS</i> 1 GORILLA</div>
+        <div id="tag">100 MEN <i>VS</i> 1 SILVERBACK GORILLA</div>
         <nav>
           <button data-go="play" class="big primary"><b data-icon="play"></b>Play</button>
           <button data-go="guide" class="big"><b data-icon="book"></b>How to play</button>
@@ -46,7 +46,16 @@
           <b data-icon="full"></b>
         </button>
       </div>
-      <span id="version">V1.0</span>
+      <span id="version">V1.1</span>
+    </section>
+    <section id="intro" hidden>
+      <div class="cameraLabel"><i></i> REC &nbsp; ● &nbsp; ISLAND <span id="introSeed"></span></div>
+      <button data-go="skip" class="skip">Skip intro »</button>
+      <div class="dialogue">
+        <img id="portrait" src="/mc.png" alt="MrBeast">
+        <div><strong>MRBEAST</strong><div id="speech"></div></div>
+        <button data-go="advance">Next ▸</button>
+      </div>
     </section>
     <section id="hud">
       <div id="vignette"></div>
@@ -111,7 +120,7 @@
       <div class="panel" role="dialog" aria-modal="true" aria-labelledby="title"></div>
     </section>
     <section id="loading">
-      <div>Silverilla <i>Reloaded</i></div>
+      <div class="mark" aria-label="Silverilla Reloaded"></div><div id="bunch"><i class="banana"></i><i class="banana"></i><i class="banana"></i></div>
       <small>Raising the island…</small>
     </section>
     <script type="module" src="/src/main.js"></script>

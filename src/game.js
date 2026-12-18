@@ -60,7 +60,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   hands.userData.equip(p.weapon)
   hud.map(world)
   audio.fx('roar', 0.7)
-  hud.radio('I dropped 100 men on an island with ONE silverback. Escape by boat or take it down!', 5.7)
+
   const has = (k) => p.owned.includes(k)
   const enchanted = (k) => p.charms.includes(k)
   function soundFx(type, x, y, z, hitPower, sourceKind) {

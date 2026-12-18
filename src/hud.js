@@ -173,7 +173,7 @@ export function createHud(p) {
     } else if (contact && !contact.removed) {
       if (contact.kind === 'tree') {
         hint = touch ? 'Hold attack to chop' : 'Hold LMB to chop'
-        if (contact.cut) hint += '  ' + Math.round((contact.cut / 6) * 100) + '%'
+        if (contact.cut) hint = ''
       } else {
         const chest = contact.kind === 'chest'
         hint = chest ? 'Open ' + contact.rarity + ' chest' : 'Pick up ' + contact.kind

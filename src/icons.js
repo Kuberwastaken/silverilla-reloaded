@@ -1,5 +1,7 @@
+import { lettering } from './lettering.js'
 // Pixel silhouettes on a shared 16-unit grid.
 const paths = {
+  dash: 'M1 2h3v2h2v2h2v4H6v2H4v2H1v-3h2V9h2V7H3V5H1Zm7 0h3v2h2v2h2v4h-2v2h-2v2H8v-3h2V9h2V7h-2V5H8Z',
   play: 'M3 1h2v1h2v1h2v1h2v1h2v1h2v4h-2v1h-2v1H9v1H7v1H5v1H3Z',
   book: 'M0 2h6v1h1v11H6v-1H0ZM9 3h1V2h6v11h-6v1H9ZM1 4v1h4V4ZM1 7v1h4V7ZM11 4v1h4V4ZM11 7v1h4V7Z',
   cup: 'M3 1h10v2h3v5h-2v1h-2v1h-2v3h3v2H3v-2h3v-3H4V9H2V8H0V3h3ZM2 5v2h2V5Zm10 0v2h2V5ZM5 3v4h1V4h4V3Z',
@@ -30,23 +32,5 @@ export const icon = (name) =>
   `<svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" fill-rule="evenodd"><path d="${paths[name]}"/></svg>`
 export function decorate() {
   document.querySelectorAll('[data-icon]').forEach((b) => (b.innerHTML = icon(b.dataset.icon)))
-  // Hand-lettered stepped stone capitals, with stacked shadow & chipped highlights.
-  const shapes = {
-    S: [17, 'M2 0H17V5H6V8H15V9H17V20H15V22H0V17H11V14H2V13H0V2H2Z'],
-    I: [6, 'M0 0H6V22H0Z'],
-    L: [15, 'M0 0H6V17H15V22H0Z'],
-    V: [18, 'M0 0H6V12H7V16H11V12H12V0H18V13H17V17H15V20H13V22H5V20H3V17H1V13H0Z'],
-    E: [15, 'M0 0H15V5H6V8H14V13H6V17H15V22H0Z'],
-    R: [17, 'M0 0H15V2H17V11H15V13H13V14H15V16H17V22H10V17H9V15H6V22H0ZM6 5V10H11V5Z'],
-    A: [18, 'M0 5H1V2H3V0H15V2H17V5H18V22H12V16H6V22H0ZM6 5V11H12V5Z'],
-  }
-  let x = 2
-  const letters = Array.from('SILVERILLA', (l) => {
-    const [w, d] = shapes[l],
-      pos = x
-    x += w + 1.35
-    return `<path transform="translate(${pos} 2)" d="${d}" fill-rule="evenodd"/>`
-  }).join('')
-  document.querySelector('#wordmark').innerHTML =
-    `<svg viewBox="0 0 ${x + 1} 29" preserveAspectRatio="none"><defs><linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".54" stop-color="#fff9df"/><stop offset=".54" stop-color="#f5dfbc"/><stop offset="1" stop-color="#ffcf8a"/></linearGradient><g id="caps">${letters}</g></defs><g stroke="#111327" stroke-width="3.4" fill="#151121"><use href="#caps" y="3"/><use href="#caps" y="1.5"/><use href="#caps"/></g><use href="#caps" y="2" fill="#914340"/><use href="#caps" y="1" fill="#cc8155"/><use href="#caps" fill="url(#sun)"/></svg>`
+  lettering()
 }

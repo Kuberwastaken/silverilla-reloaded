@@ -185,10 +185,10 @@ export function createEngine(canvas, settings) {
       handSky.color.copy(hemi.color)
       handSun.color.copy(hasTorch ? warm : sunLight.color)
       handSun.intensity = hasTorch ? 2.9 * flicker : sunLight.intensity
-      scene.fog.density = 0.0058 + (1 - daylight) ** 3 * (hasTorch ? 0.027 : 0.057)
+      scene.fog.density = 0.0039 + (1 - daylight) ** 3 * (hasTorch ? 0.027 : 0.057)
     } else {
       lamp.intensity = 0
-      scene.fog.density = 0.0065
+      scene.fog.density = 0.0041
     }
     fx.update(dt)
     return daylight
@@ -246,9 +246,37 @@ export function createEngine(canvas, settings) {
     camera.lookAt(focus)
     environment(dt, elapsed, 0.676 + 0.028 * sin(elapsed * 0.12) - 0.14 * aerial, false, true)
     world.clearSight(camera.position, b)
+    scene.fog.density-=.0014*aerial
+    draw(false)
+  }
+  function briefing(dt,shot,t){
+    orbit+=dt*.45
+    battle.update(dt*.45,orbit)
+    const b=battle.boss,v=world.volcano,spawn=world.spawn
+    camera.fov=58
+    camera.updateProjectionMatrix()
+    if(shot===0){
+      const angle=t*.11-.56
+      camera.position.set(sin(angle)*185,106-t*5,cos(angle)*185)
+      camera.lookAt(v.x,18,0)
+    }else if(shot===1){
+      const angle=b.yaw+.39-t*.13
+      camera.position.set(b.x+sin(angle)*17,b.y+3.7,b.z+cos(angle)*17)
+      camera.position.y=max(camera.position.y,world.height(camera.position.x,camera.position.z)+2)
+      camera.lookAt(b.x,b.y+3.25,b.z)
+    }else{
+      const angle=.82-.08*min(4,t)
+      camera.position.set(v.x+sin(angle)*85,v.y+26,v.z+cos(angle)*83)
+      camera.lookAt(v.x,v.y*.72,v.z)
+    }
+    elapsed+=dt
+    environment(dt,elapsed,shot===2?.714:.37,false,true)
+    scene.fog.density=shot===1?.005:.00245
+    if(shot===1)world.clearSight(camera.position,b)
     draw(false)
   }
   return {
+    briefing,
     preview,
     start,
     draw,

@@ -108,9 +108,61 @@ function showMenu(newSeed) {
   setMode('menu')
   audio.track('menu')
 }
-function start(fresh) {
+const lines=[
+ 'Welcome to SILVERILLA RELOADED! I trapped 100 men on a remote island with ONE SILVERBACK GORILLA.',
+ 'Defeat the gorilla or escape by boat, and I’ll give each survivor ONE MILLION DOLLARS!',
+ 'Oh, and that volcano? It’s active. Good luck, contestants!'
+]
+let shot=0,shotTime=0,spoken=0
+function start(fresh){
+ if(portrait())return
+ if(fresh)seed=randomSeed()
+ close()
+ setMode('intro')
+ audio.track('')
+ if(game||fresh)engine.preview(seed,true)
+ game=null
+ $('#intro').hidden=false
+ $('#introSeed').textContent=seed
+ $('#notices').replaceChildren()
+ shot=shotTime=spoken=0
+ setLine()
+}
+function setLine(){
+ $('#speech').textContent=''
+ $('#portrait').src='/mc.png'
+ $('[data-go=advance]').textContent=shot===2?'Drop in ▸':'Next ▸'
+}
+function advance(){
+ if(mode!=='intro')return
+ if(shot===2)return drop()
+ shot++;shotTime=spoken=0
+ setLine()
+}
+function briefing(dt){
+ shotTime+=dt
+ engine.briefing(dt,shot,shotTime)
+ const text=lines[shot]
+ const count=Math.min(text.length,Math.floor(shotTime*34))
+ if(count!==spoken){
+  if(Math.floor(count/3)!==Math.floor(spoken/3))audio.fx('voice',.4)
+  spoken=count
+  $('#speech').textContent=text.slice(0,count)
+  $('#portrait').src=Math.floor(shotTime*7)%2?'/mo.png':'/mc.png'
+ }
+ const rest=shotTime-text.length/34
+ if(rest>0)$('#portrait').src=shot===2?'/to.png':'/mc.png'
+ if(rest>1.65&&shot!==2)advance()
+}
+$('#intro').addEventListener('click',e=>{
+ if(e.target.closest('button'))return
+ if(spoken<lines[shot].length)shotTime=lines[shot].length/34+.05
+ else advance()
+})
+function drop(){
+ $('#intro').hidden=true
   if (portrait()) return
-  if (fresh) seed = randomSeed()
+
   input.lock()
   audio.track('')
   if (touch() && document.fullscreenElement) screen.orientation?.lock?.('landscape').catch(() => {})
@@ -152,7 +204,7 @@ function over({ win, cause, t, p, alive, boss }) {
     win ? (cause === 'Sea escape' ? 'Escaped!' : 'Gorilla down!') : 'Game over',
     `
     <small>Island seed ${seed}${record ? '  ★  Personal best' : ''}</small>
-    <p>${win ? (cause === 'Sea escape' ? 'You made it past the sharks. The camera crew didn’t.' : 'The other 99 men will never hear the end of this.') : 'Eliminated by <strong>' + cause.toLowerCase() + '</strong>'}</p>
+    <p>${win ? '<strong>$1,000,000 won!</strong> ' : ''}${win ? (cause === 'Sea escape' ? 'You made it past the sharks. The camera crew didn’t.' : 'The other 99 men will never hear the end of this.') : 'Eliminated by <strong>' + cause.toLowerCase() + '</strong>'}</p>
     <div class="stats">
       <div class="row">Time survived <strong>${clock(t)}</strong></div>
       <div class="row">Silverback HP <strong>${Math.ceil((boss.hp / boss.maxHp) * 100)}%</strong></div>
@@ -284,6 +336,7 @@ function changeSeed() {
 }
 function action(name, value) {
   if (name === 'back') {
+    if(mode==='intro'){ $('#intro').hidden=true;return showMenu() }
     if (mode === 'play') return pause()
     if (modal === 'end') return
     if (modal === 'craft' || modal === 'pause') return resume()
@@ -295,7 +348,7 @@ function action(name, value) {
   if (active()) game.interact(name, value)
 }
 const handlers = {
-  guide,
+  guide, skip:drop,advance,
   craft: crafting,
   settings: settingsSheet,
   awards: book,
@@ -343,6 +396,7 @@ document.addEventListener('click', (e) => {
   handlers[el.dataset.go]?.(el)
 })
 document.addEventListener('keydown', (e) => {
+  if(mode==='intro'&&['Enter','Space'].includes(e.code)&&!e.repeat){e.preventDefault();advance();return}
   if (e.code === 'KeyE' && modal === 'craft' && !e.repeat && !e.defaultPrevented) {
     e.preventDefault()
     resume()
@@ -365,17 +419,22 @@ function frame(now) {
   last = now
   if (!document.hidden && !portrait()) {
     if (mode === 'menu') engine.spectator(dt)
+    else if (mode === 'intro') briefing(dt)
     else if (mode === 'play') game.tick(dt, input.read())
     if (mode === 'menu' || mode === 'play') engine.adjust(raw)
   }
-  if (!$('#loading').hidden) $('#loading').hidden = true
+  if(!$('#loading').classList.contains('done')){
+   $('#loading').classList.add('done')
+   setTimeout(()=>$('#loading').hidden=true,270)
+  }
   requestAnimationFrame(frame)
 }
 try {
   engine = createEngine(canvas, settings)
   showMenu(seed)
   last = performance.now()
-  requestAnimationFrame(frame)
+  if(!portrait())engine.spectator(0)
+  setTimeout(()=>{last=performance.now();requestAnimationFrame(frame)},520)
 } catch (e) {
   $('#loading small').textContent = 'Could not start 3D • Enable WebGL 2 and reload'
   console.error(e)

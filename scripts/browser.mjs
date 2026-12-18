@@ -40,6 +40,8 @@ try {
   assert.ok((await desktop.locator('.panel .row').count()) >= 12)
   await desktop.click(button('back'))
   await desktop.click(button('play'))
+  await desktop.waitForSelector('#intro')
+  await desktop.click(button('skip'))
   await desktop.waitForSelector('#belt .slot')
   assert.equal(await desktop.textContent('#health'), '100')
   await desktop.keyboard.press('f')
@@ -63,6 +65,7 @@ try {
   const touch = await mobile.context().newCDPSession(mobile)
   const dispatch = (type, points) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: points })
   await mobile.tap(button('play'))
+  await mobile.tap(button('skip'))
   await mobile.waitForSelector('#stick')
   const box = await mobile.locator('#stick').boundingBox()
   const center = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 }
