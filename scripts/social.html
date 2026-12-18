@@ -28,18 +28,18 @@
         height: 100%;
       }
       #logo {
-        width: 624px;
-        left: 63px;
-        top: 164px;
+        width: 550px;
+        left: 66px;
+        top: 180px;
         filter: drop-shadow(0 10px 0 #100b2688);
       }
       #slogan {
         position: absolute;
-        top: 384px;
-        left: 96px;
+        top: 379px;
+        left: 61px;
         width: 560px;
         text-align: center;
-        font: 42px Arcade;
+        font: 38px Arcade;
         color: #fff4c7;
         letter-spacing: 3px;
         text-shadow:
@@ -54,23 +54,20 @@
       }
       footer {
         position: absolute;
-        right: 46px;
+        right: 45px;
         bottom: 30px;
-        color: #ffefd1;
-        font: 31px Arcade;
-        letter-spacing: 0.5px;
+        width: 486px;
+        height: 63px;
+        text-align: center;
+        font: 29px/63px Arcade;
+        color: #512315;
+        letter-spacing: 0.4px;
         text-shadow:
-          0 3px #110f22,
-          0 -2px #110f22,
-          2px 0 #110f22,
-          -2px 0 #110f22;
-        background: #100c22e8;
-        box-shadow:
-          0 -4px #100c22e8,
-          0 4px #100c22e8,
-          4px 0 #100c22e8,
-          -4px 0 #100c22e8;
-        padding: 4px 12px;
+          0 -2px #321623,
+          0 2px #ffdc85;
+      }
+      footer b {
+        color: #2c1420;
       }
     </style>
   </head>
@@ -104,9 +101,9 @@
         light.position.set(x, y, z)
         scene.add(light)
       }
-      camera.position.set(0, 5.6, 14.1)
-      camera.lookAt(0, 5.45, 0)
-      camera.setViewOffset(400, 210, -128, 0, 400, 210)
+      camera.position.set(0, 5.6, 16.2)
+      camera.lookAt(0, 5.53, 0)
+      camera.setViewOffset(400, 210, -118, 0, 400, 210)
       king.rotation.y = -0.32
       king.userData.rage(0.92)
       king.userData.animate(2.1, 'hero', 0.55)
@@ -191,11 +188,11 @@
       rect(0, 169, 400, 51, '101426')
       c = document.querySelector('#jungle').getContext('2d')
       for (const [x, y, len] of [
-        [16, -4, 87],
+        [10, -4, 52],
         [59, 0, 48],
-        [192, 0, 46],
+        [174, 0, 29],
         [379, -5, 69],
-        [221, 0, 24],
+        [202, 0, 32],
       ]) {
         for (let i = 0; i < len; i++) {
           const px = x + sin(i * 0.14) * 2
@@ -244,8 +241,7 @@
       c.imageSmoothingEnabled = false
       for (const [x, y, k, flip] of [
         [12, 141, 3, false],
-        [356, 21, 1.7, true],
-        [77, 170, 1.3, true],
+        [357, 12, 1.45, true],
       ]) {
         c.save()
         c.translate(x + (flip ? 20 * k : 0), y)
@@ -253,6 +249,47 @@
         c.drawImage(banana, 0, 0, 20 * k, 17 * k)
         c.restore()
       }
+      // A hand-cut plank. The split ends, lower bevel and nail holes
+      // sit on the same three-pixel grid as the jungle.
+      c.save()
+      c.translate(223, 179)
+      rect(0, 1, 162, 23, '190f1b')
+      rect(-2, 3, 166, 18, '190f1b')
+      rect(2, -1, 158, 3, '190f1b')
+      rect(1, 1, 160, 20, '774021')
+      rect(0, 2, 162, 16, 'af5124')
+      rect(2, 1, 158, 18, 'ca6a2e')
+      rect(2, 1, 158, 16, 'e19645')
+      rect(4, 2, 154, 13, 'ecaa57')
+      rect(2, 0, 158, 2, 'ffe195')
+      rect(0, 2, 2, 7, 'ffb855')
+      rect(2, 17, 158, 1, 'ffbd5e')
+      rect(3, 19, 156, 1, '95431c')
+      for (let i = 0; i < 72; i++) {
+        const x = 3 + rand() * 142,
+          y = 1 + rand() * 16
+        rect(x, y, rand() * 12 + 1, 1, i % 3 ? '9d44142b' : 'fff2a450')
+      }
+      for (const x of [4, 154]) {
+        for (const y of [4, 12]) {
+          rect(x - 1, y, 5, 4, 'ffcd76')
+          rect(x - 1, y - 1, 5, 4, '65331c')
+          rect(x, y - 1, 3, 3, '362031')
+          rect(x, y - 1, 2, 1, 'fff5c4')
+          rect(x, y, 3, 1, 'b49d83')
+        }
+      }
+      for (const x of [19, 67, 112, 140]) {
+        rect(x, 0, 5, 1, 'a45423')
+        rect(x + 1, 1, 2, 1, 'c47532')
+        rect(x - 7, 17, 7, 1, '773720')
+        rect(x - 5, 16, 5, 1, 'b45f2d')
+      }
+      rect(-1, 9, 4, 1, '21121c')
+      rect(1, 8, 7, 1, '7c3419')
+      rect(160, 7, 3, 2, '20101c')
+      rect(154, 8, 7, 1, '92411c')
+      c.restore()
       await document.fonts.ready
       document.body.dataset.ready = 'true'
     </script>
