@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { carveOre, carvePickup, isPickup } from './worldPickups.js'
 import { paintedTile, projectUV, randomStream } from './worldTexture.js'
 
 const { sin, cos, PI, hypot } = Math
@@ -366,101 +367,54 @@ function tuft(type) {
 }
 
 function loot(type, part = 'closed') {
-  const { block, pole, gem, crown, geometry } = shape()
-  if (type === 'ore') {
-    crown(0, 0.37, 0, 0.76, 0.83, 0x555a68, 0.3, 8)
-    crown(-0.28, 0.31, 0.16, 0.49, 0.64, 0x86828c, 0.2, 6)
-    for (let i = 0; i < 8; i++) {
-      const t = (i * tau) / 8
-      const x = cos(t),
-        z = sin(t)
-      pole(
-        [x * 0.51, 0.51, z * 0.51],
-        [x * 0.69, 0.85 + 0.13 * sin(i * 4), z * 0.69],
-        0.17,
-        0.106,
-        5,
-        i % 2 ? 0xebaa68 : 0xc96f3a,
-        0,
-        true
-      )
-      gem(x * 0.35, 1.03, 0.35 * z, 0.14, 0.18, 0.15, i % 2 ? 0xffd395 : 0xe58443, 4)
+  if (type === 'ore') return carveOre(shape())
+  if (isPickup(type)) return carvePickup(type, shape())
+  const { block, pole, gem, geometry } = shape()
+  const rare = type === 'rare',
+    epic = type === 'legendary'
+  const mythic = type === 'mythic'
+  const wood = mythic ? 0xcf083e : epic ? 0x7924b4 : rare ? 0x1c7ac4 : 0xb45926
+  const trim = mythic ? 0x72fff0 : epic ? 0xffbd1d : rare ? 0xb8eaff : 0xffb633
+  const accent = mythic ? 0xffde55 : epic ? 0xff51ff : rare ? 0x21ecff : 0xffee83
+  if (part !== 'lid' && part !== 'jewel') {
+    block(0, 0.32, 0, 1.49, 0.72, 0.94, 0x46212a)
+    for (let i = 0; i < 3; i++) block(0, 0.14 + i * 0.25, 0, 1.52, 0.22, 0.96, wood)
+    block(0, 0.73, 0, 1.56, 0.074, 1, trim)
+    block(0, 0.75, 0, 1.39, 0.066, 0.84, 0x29192d)
+    block(0, 0.05, 0, 1.56, 0.1, 1, trim)
+    for (const j of [-1, 1]) {
+      block(j * 0.61, 0.34, 0, 0.15, 0.78, 1.014, trim)
+      block(0, 0.7, 0.53 * j, 0.34, 0.36, 0.095, trim)
+      block(0, 0.72, 0.59 * j, 0.11, 0.15, 0.046, 0x341d35)
+      for (const k of [-1, 1])
+        for (const h of [0.19, 0.58]) block(j * 0.61, h, k * 0.52, 0.062, 0.065, 0.036, accent)
     }
-  } else if (type === 'rock') {
-    gem(0, 0.2, 0, 0.39, 0.32, 0.32, 0xb6b6bf, 6)
-    gem(0.19, 0.21, 0.08, 0.24, 0.19, 0.29, 0x8d93a3, 5)
-  } else if (type === 'stick') {
-    pole([-0.57, 0.09, 0], [0.65, 0.14, 0.23], 0.135, 0.11, 6, 0xa56632, 0.4, true)
-    pole([0.04, 0.11, 0.14], [0.23, 0.21, -0.21], 0.09, 0.063, 5, 0xd2974c, 0.1, true)
-    pole([0.64, 0.14, 0.23], [0.67, 0.14, 0.23], 0.087, 0.088, 6, 0xffcf7c, 0.4, true)
-  } else if (type === 'mushroom') {
-    for (let i = 0; i < 3; i++) {
-      const x = 0.28 * cos((tau * i) / 3),
-        z = 0.28 * sin((tau * i) / 3),
-        h = 0.29 + 0.095 * i
-      pole([x, -0.06, z], [x, h, z], 0.096, 0.075, 5, 0xfff8cc)
-      pole([x, h, z], [x, h + 0.09, z], 0.18, 0.235, 7, 0xffe8aa)
-      pole([x, h + 0.09, z], [x, h + 0.24, z], 0.235, 0.116, 7, 0xcf352c, 0.12, true)
-      for (let j = 0; j < 4; j++) {
-        const t = (j * tau) / 4 + 0.45
-        block(x + 0.164 * cos(t), h + 0.17, z + 0.164 * sin(t), 0.078, 0.061, 0.078, 0xffeabd)
-      }
-    }
-  } else if (type === 'berry') {
-    for (let i = 0; i < 4; i++) {
-      const x = 0.18 * cos(i * PI * 0.5),
-        z = 0.18 * sin(i * PI * 0.5)
-      gem(x, 0.21, z, 0.23, 0.26, 0.23, i % 2 ? 0xe32c4b : 0xff4852, 6)
-      gem(x, 0.43, z, 0.17, 0.11, 0.14, 0x6bca3e, 4)
-    }
-    gem(0, 0.36, 0, 0.26, 0.27, 0.26, 0xf83457, 6)
-  } else {
-    const rare = type === 'rare',
-      epic = type === 'legendary'
-    const mythic = type === 'mythic'
-    const wood = mythic ? 0xcf083e : epic ? 0x7924b4 : rare ? 0x1c7ac4 : 0xb45926
-    const trim = mythic ? 0x72fff0 : epic ? 0xffbd1d : rare ? 0xb8eaff : 0xffb633
-    const accent = mythic ? 0xffde55 : epic ? 0xff51ff : rare ? 0x21ecff : 0xffee83
-    if (part !== 'lid' && part !== 'jewel') {
-      block(0, 0.32, 0, 1.49, 0.72, 0.94, 0x46212a)
-      for (let i = 0; i < 3; i++) block(0, 0.14 + i * 0.25, 0, 1.52, 0.22, 0.96, wood)
-      block(0, 0.73, 0, 1.56, 0.074, 1, trim)
-      block(0, 0.75, 0, 1.39, 0.066, 0.84, 0x29192d)
-      block(0, 0.05, 0, 1.56, 0.1, 1, trim)
-      for (const j of [-1, 1]) {
-        block(j * 0.61, 0.34, 0, 0.15, 0.78, 1.014, trim)
-        block(0, 0.7, 0.53 * j, 0.34, 0.36, 0.095, trim)
-        block(0, 0.72, 0.59 * j, 0.11, 0.15, 0.046, 0x341d35)
-        for (const k of [-1, 1])
-          for (const h of [0.19, 0.58]) block(j * 0.61, h, k * 0.52, 0.062, 0.065, 0.036, accent)
-      }
-    }
-    if (part === 'closed' || part === 'lid') {
-      block(0, 0.85, 0, 1.54, 0.2, 0.97, wood)
-      block(0, 1, 0, 1.54, 0.18, 0.79, wood)
-      if (mythic)
-        for (const j of [-1, 1]) {
-          for (let i = 0; i < 3; i++) {
-            pole(
-              [j * 0.48, 0.94, 0.18 * i - 0.18],
-              [j * (0.84 + 0.13 * i), 1.24 + 0.08 * i, 0.18 * i - 0.18],
-              0.118,
-              0.015,
-              4,
-              0xffd443,
-              0,
-              true
-            )
-          }
-        }
-      for (const j of [-1, 1]) {
-        block(j * 0.61, 0.85, 0, 0.15, 0.2, 1.014, trim)
-        block(j * 0.61, 1, 0, 0.15, 0.23, 0.85, trim)
-        for (const k of [-1, 1]) block(j * 0.61, 0.85, k * 0.52, 0.062, 0.065, 0.036, accent)
-      }
-    }
-    if (part === 'closed' || part === 'jewel') gem(0, 1.18, 0, 0.22, 0.29, 0.22, accent, 4, 0)
   }
+  if (part === 'closed' || part === 'lid') {
+    block(0, 0.85, 0, 1.54, 0.2, 0.97, wood)
+    block(0, 1, 0, 1.54, 0.18, 0.79, wood)
+    if (mythic)
+      for (const j of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+          pole(
+            [j * 0.48, 0.94, 0.18 * i - 0.18],
+            [j * (0.84 + 0.13 * i), 1.24 + 0.08 * i, 0.18 * i - 0.18],
+            0.118,
+            0.015,
+            4,
+            0xffd443,
+            0,
+            true
+          )
+        }
+      }
+    for (const j of [-1, 1]) {
+      block(j * 0.61, 0.85, 0, 0.15, 0.2, 1.014, trim)
+      block(j * 0.61, 1, 0, 0.15, 0.23, 0.85, trim)
+      for (const k of [-1, 1]) block(j * 0.61, 0.85, k * 0.52, 0.062, 0.065, 0.036, accent)
+    }
+  }
+  if (part === 'closed' || part === 'jewel') gem(0, 1.18, 0, 0.22, 0.29, 0.22, accent, 4, 0)
   return geometry()
 }
 
@@ -816,6 +770,20 @@ export function populate(root, land, seed) {
     links = new Map(),
     scaleVector = new T.Vector3()
   const wind = { value: 0 }
+  const floating = []
+  const pickupPose = new T.Matrix4()
+  function turnPickups(time) {
+    for (const { mesh, index, object } of floating) {
+      const { x, y, z, rotation } = object
+      // Dwell on broad faces, pass through the thin profile quickly.
+      const turn = rotation + time * 0.91
+      const yaw = Math.atan2(playerX - x, playerZ - z) + turn - 0.42 * sin(2 * turn)
+      const hover = 0.635 + 0.064 * sin(time * 2.83 + rotation * 2)
+      pickupPose.makeRotationY(yaw).setPosition(x, y + hover, z)
+      mesh.setMatrixAt(index, pickupPose)
+      mesh.instanceMatrix.needsUpdate = true
+    }
+  }
   function paint(style, moving) {
     const mat = painted(style)
     if (moving)
@@ -875,7 +843,8 @@ export function populate(root, land, seed) {
     const near = batch(geo, true),
       far = tree ? batch(silhouette(type), false) : null
     const radius =
-      (tree ? 33 : chest || type === 'cactus' ? 57 : entries[0].object ? 38 : 31) * (lowPower ? 0.74 : 1)
+      (tree ? 33 : chest || type === 'cactus' ? 57 : type === 'ore' ? 35 : entries[0].object ? 28 : 31) *
+      (lowPower ? 0.74 : 1)
     entries.forEach((entry) => {
       const { x, y, z, rotation, scale, object } = entry
       entry.matrix = new T.Matrix4()
@@ -1004,7 +973,8 @@ export function populate(root, land, seed) {
     playerZ = z
     if (opening.size) animateLoot(dt)
     if (motion.size) stepTrees(dt)
-    if (!dirty && (x - centerX) ** 2 + (z - centerZ) ** 2 < 2.56) return
+    if (!dirty && (x - centerX) ** 2 + (z - centerZ) ** 2 < 2.56) return turnPickups(time)
+    floating.length = 0
     centerX = x
     centerZ = z
     dirty = false
@@ -1022,6 +992,8 @@ export function populate(root, land, seed) {
           attr.setX(mesh.count, entry.progress || 0)
           attr.needsUpdate = true
         }
+        if (entry.object && isPickup(entry.object.kind))
+          floating.push({ mesh, index: mesh.count, object: entry.object })
         mesh.setMatrixAt(mesh.count++, entry.matrix)
       }
       for (const mesh of [near, far])
@@ -1031,6 +1003,7 @@ export function populate(root, land, seed) {
           mesh.instanceMatrix.needsUpdate = true
         }
     }
+    turnPickups(time)
     if (motion.size) stepTrees(0)
   }
   function remove(obj, breakApart = false) {

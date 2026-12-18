@@ -180,13 +180,14 @@ function makeAtmosphere(root, random, land, items) {
     const center = viewer?.position ?? viewer ?? land.spawn
     glints.count = 0
     items.forEach(({ x, y, z, kind, removed }, i) => {
-      if (removed || (x - center.x) ** 2 + (z - center.z) ** 2 > 38 ** 2) return
+      const visibleRange = kind === 'chest' ? 38 : kind === 'ore' ? 24 : 19
+      if (removed || (x - center.x) ** 2 + (z - center.z) ** 2 > visibleRange ** 2) return
       const phase = t * 3.8 + i * 7.1
       const chest = kind === 'chest'
       const r = chest ? 0.16 : 0.079
       const size = r * Math.max(0, Math.sin(phase)) ** 1.4
       const px = x + (chest ? 0.53 : 0.24) * Math.cos(i)
-      const py = y + (chest || kind === 'ore' ? 1.54 : 0.74) + 0.17 * Math.sin(phase * 0.5)
+      const py = y + (chest || kind === 'ore' ? 1.54 : 1.07) + 0.17 * Math.sin(phase * 0.5)
       m.makeScale(size * 0.33, size * 1.43, size * 0.33).setPosition(px, py, z)
       if (size < 0.004) return
       color.set(jewel[items[i].rarity] || 0xfffbba)
