@@ -326,10 +326,21 @@ export function createSquads({
   }
 
   function healTarget(h) {
-    if (h.food <= 0) return null
+    if (h.food <= 0) {
+      h.patient = null
+      return null
+    }
     if (h.hp < 58) return h
     if (h.personality !== 'medic') return null
-    if (!demo && events.aid && player.hp > 0 && player.hp < 46 && now > aidReady && dist(h, player) < 10)
+    if (
+      !demo &&
+      !player.boat &&
+      events.aid &&
+      player.hp > 0 &&
+      player.hp < 46 &&
+      now > aidReady &&
+      dist(h, player) < 10
+    )
       return player
     let ally,
       best = -Infinity

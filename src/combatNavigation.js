@@ -111,7 +111,11 @@ export function createNavigation(world) {
     for (let node = best; node !== start; node = prev[node]) path.push(node)
   }
   function heading(h, x, z, d, now) {
-    const due = now >= h.repath || Math.abs(x - h.destX) + Math.abs(z - h.destZ) > 13
+    const redirected = Math.abs(x - h.destX) + Math.abs(z - h.destZ) > 13
+    // A sudden landing, wounded ally or fresh cover takes precedence
+    // immediately, even when all route searches for this frame are spent.
+    if (redirected) h.route.length = 0
+    const due = now >= h.repath || redirected
     if (d > 10 && due && budget > 0) {
       plan(h, x, z)
       h.repath = now + 0.99 + (h.id % 11) * 0.08

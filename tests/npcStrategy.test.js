@@ -102,3 +102,15 @@ test('cover is abandoned if chopped down and replaced when safe', () => {
   assert.ok(h.cover && h.cover !== first)
   assert.equal(h.goal, 'Stay out of sight')
 })
+
+test('a bodyguard switches from escort to covering fire when the player attacks', () => {
+  const { battle, player } = island(99)
+  const guard = battle.humans.find((h) => h.strategy === 'bodyguard')
+  battle.update(2)
+  assert.equal(guard.goal, 'Watch your flank')
+  player.damage = 34
+  battle.update(0.6)
+  assert.equal(guard.goal, 'Cover your attack')
+  battle.update(8)
+  assert.equal(guard.goal, 'Watch your flank')
+})

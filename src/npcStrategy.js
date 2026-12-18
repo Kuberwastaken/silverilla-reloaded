@@ -91,6 +91,7 @@ export function assignStrategy(h, index, slot, demo) {
     specialist: supportRoles.has(strategy),
     fighter: combatRoles.has(strategy) || (strategy === 'leader' && field),
     nextPlan: 0,
+    lastPlayerHit: 0,
     nextChest: 0,
     rallyAt: 2 + (h.id % 7),
     cover: null,
@@ -174,12 +175,18 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
     const commander = s.leader
     const enemy = dangerous()
     const old = s.orders
+    // On contact, nearby guards leave formation to get between the
+    // threat and a wounded squadmate. Reassess when they recover or die.
+    s.casualty = null
     let alone = 0,
       injured = 0
     for (const h of s.members)
       if (h.hp > 0) {
         if (distance(h, commander) > 27) alone++
-        if (h.hp < 50) injured++
+        if (h.hp < 50) {
+          injured++
+          if (h.hp < (s.casualty?.hp ?? Infinity)) s.casualty = h
+        }
       }
     // Depleted squads fall back to one another. Send a caravan toward the
     // closest exposed ally instead of abandoning a solitary casualty forever.
@@ -256,7 +263,10 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
 
   function shelter(h, s, t, forced) {
     const enemy = dangerous()
-    if (h.cover && !h.cover.removed && t < h.coverUntil && distance(h.cover, enemy) > threat()) return
+    if (h.cover && !h.cover.removed && t < h.coverUntil && distance(h.cover, enemy) > threat()) {
+      h.den = point(h.cover, bearing(enemy, h.cover), h.cover.r + 0.71)
+      return
+    }
     const old = h.cover
     if (h.cover) covers.delete(h.cover)
     let best = -Infinity,
@@ -412,13 +422,10 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
   }
   function flank(h, d, t) {
     const danger = threat()
-    if (!h.rearPoint || nowMoved(h.rearPoint) || h.circleUntil < t) {
+    if (!h.rearPoint || distance(h.rearPoint, boss) > 32 || h.circleUntil < t) {
       const angle = boss.yaw + PI + h.flank * 0.75
       h.rearPoint = point(boss, angle, Math.min(0.71 * danger, 15))
       h.circleUntil = t + 4.8
-    }
-    function nowMoved(p) {
-      return distance(p, boss) > 32
     }
     if (d < 13 || distance(h, h.rearPoint) < 4 || !land(h.rearPoint)) return fight(h, 'Strike from behind')
     return task(h, 'Get behind the gorilla', 'flanking', h.rearPoint, 1.17)
@@ -451,6 +458,15 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
       h.cooldown <= 0
     )
       return fight(h, 'Cover the retreat')
+    if (r === 'bodyguard' && !player.boat && player.hp > 0) {
+      const freshHit = player.damage && player.damage > h.lastPlayerHit
+      h.lastPlayerHit = player.damage || 0
+      if (freshHit && distance(h, player) < 38) {
+        h.coverFire = t + 7
+        call(h, 'I’ll cover you!')
+      }
+      if (t < h.coverFire && h.hp > 30) return fight(h, 'Cover your attack')
+    }
     if (h.cover && !scared && t >= h.hideUntil) {
       covers.delete(h.cover)
       h.cover = null
@@ -534,6 +550,11 @@ export function createStrategy({ world, boss, humans, squads, player, events, ca
       return patrol(h, s, t, 'Inspect the perimeter', 'patrolling', 8)
     }
     if (r === 'guard' || r === 'sentinel') {
+      if (s.casualty && s.casualty !== h && distance(s.casualty, h) < 24 && h.hp > 52) {
+        const between = point(s.casualty, bearing(s.casualty, enemy), 4)
+        if (d < 12) return fight(h, 'Protect ' + s.casualty.name)
+        if (land(between)) return task(h, 'Shield ' + s.casualty.name, 'guarding', between, 1.18, 1.7)
+      }
       const anchor = r === 'guard' && s.leader?.hp && s.leader !== h ? s.leader : s.camp
       if ((distance(anchor, enemy) < 35 || distance(anchor, boss) < 28) && d < 36)
         return fight(h, 'Protect the squad')
