@@ -27,6 +27,7 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
   const {boss,sharks}=battle
   hands.userData.equip(p.weapon)
   hud.map(world)
+  audio.fx('roar',.7)
   hud.radio('I dropped 100 men on an island with ONE silverback. Escape by boat or take it down!',5.7)
   const has=k=>p.owned.includes(k)
   const enchanted=k=>p.charms.includes(k)
@@ -42,7 +43,8 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
         if(sourceKind==='throw')award('spear')
       }
     }
-    audio.fx(type,near)
+    const pan=((x-p.x)*cos(yaw)-(z-p.z)*sin(yaw))/max(4,hypot(x-p.x,z-p.z))
+    audio.fx(type,near,clamp(.87*pan,-1,1))
     if(near>0)fx.burst(type,x,y,z)
   }
   function damage(amount,cause,kx=0,kz=0,ky=0){
@@ -273,7 +275,8 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
     audio.fx('boom',.64)
     shake=.36
     const v=world.volcano
-    for(let i=0;i<12+random()*14;i++){
+    const count=12+Math.floor(random()*14)
+    for(let i=0;i<count;i++){
       const angle=random()*PI*2,r=random()*76
       const x=i<3?p.x+random()*10-5:r*sin(angle)
       const z=i<3?p.z+random()*10-5:r*cos(angle)
@@ -355,7 +358,9 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
     if(left<=0)finish('Nuclear blast')
     if(left<=10&&Math.ceil(left)<Math.ceil(left+dt))audio.fx('tick')
     if(Math.floor(t/2)>Math.floor((t-dt)/2))audio.fx('wave',swimming||p.boat?1:.28)
-    if(daylight>.48&&random()<dt*.12)audio.fx('birds')
+    if(random()<dt*.18)audio.fx(daylight>.48?'birds':'cricket',1,random()*1.5-.75)
+    if(p.lit&&random()<dt*4)audio.fx('embers',1,-.4)
+    if(p.hp<=30&&Math.floor(t)>Math.floor(t-dt))audio.fx('heart')
     daylight=engine.environment(dt,t,phase,p.lit)
     if(daylight<.3&&p.lit)award('night')
     if(daylight<.3&&!nightTip&&!has('torch')){nightTip=true;notice('After dark • Light a torch to see farther')}
