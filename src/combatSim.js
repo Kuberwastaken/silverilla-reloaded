@@ -89,10 +89,19 @@ export function createBattle(world, player, seed, events) {
     for (let k = 0; k < 48; k++) {
       const angle = rand() * TAU,
         r = k === 0 && !min ? 0 : roll(min, radius)
-      a.x = x + Math.cos(angle) * r
-      a.z = z + Math.sin(angle) * r
+      const reach = k < 22 ? r : k < 36 ? r + 15 : r + 29
+      a.x = x + Math.cos(angle) * reach
+      a.z = z + Math.sin(angle) * reach
       avoidTrees(a, a.kind === 'gorilla' ? 3.2 : 0.6)
-      if (ground(a) > 0.2 && biome(a.x, a.z) !== 'lava' && dist(a, spawn) > 3) return
+      const y = ground(a)
+      if (y <= 0.2 || biome(a.x, a.z) === 'lava' || dist(a, spawn) <= 3) continue
+      // Never strand a squad on the volcano wall or in the rim of a waterfall.
+      if (
+        k < 36 &&
+        (y > 15 || Math.abs(y - height(a.x + 1, a.z)) > 1 || Math.abs(y - height(a.x, a.z + 1)) > 1)
+      )
+        continue
+      return
     }
   }
   findLand(boss, 9)

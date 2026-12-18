@@ -162,3 +162,81 @@ test('the chest drum emits three advancing waves with a jump window', () => {
     [[12, 'Thunder drums']]
   )
 })
+
+test('bow shots resolve independently from spear recalls, stop at terrain and count exact damage', () => {
+  for (const ridge of [false, true]) {
+    const launches = []
+    const world = {
+      spawn: { x: 0, z: 80 },
+      bossSpawn: { x: 0, z: -40 },
+      trees: [],
+      biome: () => 'meadow',
+      height: (x, z) => (ridge && z > 51 && z < 57 ? 12 : 1),
+    }
+    const battle = createBattle(world, { x: 0, y: 1, z: 80, hp: 100 }, 123, {
+      damage() {},
+      kill() {},
+      fx(type, x, y, z, n, source) {
+        if (type === 'hit') launches.push([n, source])
+      },
+    })
+    battle.shootArrow(0, 0.07, -0.9975, 61, true)
+    assert.equal(battle.spearOut, false)
+    assert.ok(battle.throwSpear(1, 0, 0, 25))
+    battle.update(2.48)
+    assert.equal(battle.shots.filter((o) => o.owner === 'player').length, 0)
+    assert.deepEqual(launches, ridge ? [] : [[61, 'arrow']])
+  }
+})
+
+test('the boss starts across the island, builds rage, vaults overhead and cools down', () => {
+  const world = {
+    spawn: { x: 0, z: 80 },
+    bossSpawn: { x: 0, z: -48 },
+    trees: [],
+    height: () => 1,
+    biome: () => 'meadow',
+  }
+  const battle = createBattle(world, { x: 0, y: 1, z: 80, hp: 100 }, 8, { damage() {}, kill() {}, fx() {} })
+  const b = battle.boss
+  assert.equal(b.z, -48)
+  assert.equal(b.raging, false)
+  battle.hit(b, 1950, 'player')
+  let peak = 0,
+    widest = 0
+  for (let i = 0; i < 120; i++) {
+    battle.update(0.1)
+    peak = Math.max(b.y, peak)
+    for (const w of battle.waves) widest = Math.max(widest, w.radius)
+    if (i < 80) assert.equal(b.raging, true)
+  }
+  assert.ok(peak >= 43)
+  assert.ok(widest >= 32)
+  battle.update(0.2)
+  assert.equal(b.raging, false)
+})
+
+test('player escort calls out and heals a wounded ally through the aid callback', () => {
+  const world = {
+    spawn: { x: 0, z: 80 },
+    bossSpawn: { x: 0, z: -48 },
+    trees: [],
+    height: () => 1,
+    biome: () => 'meadow',
+  }
+  const player = { x: 0, y: 1, z: 80, hp: 34 }
+  const aid = []
+  const battle = createBattle(world, player, 176, {
+    damage() {},
+    kill() {},
+    fx() {},
+    aid(amount, medic) {
+      aid.push([amount, medic.personality])
+      player.hp += amount
+    },
+  })
+  for (let i = 0; i < 40; i++) battle.update(0.2)
+  assert.deepEqual(aid, [[25, 'medic']])
+  assert.ok(battle.humans.some((h) => h.shoutUntil > 0 && h.shout.length))
+  assert.ok(battle.humans.some((h) => h.escort && Math.hypot(h.x - player.x, h.z - player.z) < 14))
+})

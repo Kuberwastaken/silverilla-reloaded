@@ -57,6 +57,7 @@ export function createSquads({
   const squads = [],
     claims = new Map(),
     deck = names.slice()
+  let previousVoice = ''
   let now = 0,
     chestsOpened = 0,
     aidReady = 0,
@@ -122,6 +123,7 @@ export function createSquads({
         shoutUntil: 0,
         nextCall: 0,
         state: demo ? 'charging' : 'scouting',
+        escort: !demo && i === 0 && (role === 'medic' || role === 'scout'),
         food: role === 'medic' ? 3 : rand() < 0.38 ? 1 : 0,
         wood: 0,
         stone: armed ? 0 : 1,
@@ -166,8 +168,16 @@ export function createSquads({
   }
 
   function call(h, message, important = false) {
-    if (demo || h.shoutUntil > now || h.lastCall === message || dist(player, h) > 34) return
+    if (
+      demo ||
+      h.shoutUntil > now ||
+      h.lastCall === message ||
+      previousVoice === message ||
+      dist(player, h) > 31
+    )
+      return
     if ((now < nextVoice && !important) || now < (h.nextCall || 0)) return
+    previousVoice = message
     h.shout = message
     h.lastCall = message
     h.shoutUntil = now + 1.75
@@ -176,7 +186,10 @@ export function createSquads({
   }
   function comment(h) {
     if (demo || now < nextVoice || now < h.nextCall || now < 0.3) return
-    if (h.state === 'fleeing') call(h, h.hp < 41 ? 'HELP ME!' : 'RUN FOR IT!')
+    if (h.state === 'guarding')
+      call(h, h.personality === 'medic' ? 'I can patch you up!' : 'I’ve got your back!')
+    else if (h.state === 'scouting') call(h, 'Stay close!')
+    else if (h.state === 'fleeing') call(h, h.hp < 41 ? 'HELP ME!' : 'RUN FOR IT!')
     else if (h.state === 'dodging') call(h, 'GET CLEAR!')
     else if (h.state === 'chopping') call(h, 'I need wood!')
     else if (h.state === 'assisting') call(h, 'I’ve got you!')
@@ -192,6 +205,28 @@ export function createSquads({
     else if (h.state === 'hunting' && h.personality === 'rookie') call(h, 'This is a bad idea!')
     else if (h.state === 'hunting' && h.personality === 'bruiser') call(h, 'To the fight!')
   }
+  // A leader who has lost the rest of his party joins the nearest surviving
+  // formation. Medics and panic reactions immediately use the new roster.
+  function regroup(s, h) {
+    let nearest = 31,
+      party
+    for (const other of squads) {
+      if (other === s || !other.leader?.hp) continue
+      const d = dist(other.leader, h)
+      if (d < nearest) {
+        nearest = d
+        party = other
+      }
+    }
+    if (!party) return
+    s.members.splice(s.members.indexOf(h), 1)
+    s.leader = null
+    h.squad = party.leader.squad
+    h.slot = party.members.length
+    party.members.push(h)
+    h.fear *= 0.52
+    call(h, 'Joining squad ' + h.squad + '!')
+  }
   function beginFrame(t) {
     now = t
     nav.beginFrame()
@@ -199,9 +234,11 @@ export function createSquads({
       if (s.next > t) continue
       s.next = t + 0.61
       let leader,
+        alive = 0,
         morale = -1
       for (const h of s.members) {
         if (!h.hp) continue
+        alive++
         const score =
           h.hp / 100 + h.courage + (h.personality === 'captain' ? 0.65 : 0) - (h.panic > 0 ? 0.8 : 0)
         if (score > morale) {
@@ -210,7 +247,8 @@ export function createSquads({
         }
       }
       s.leader = leader
-      if (leader) {
+      if (alive === 1 && leader && t > 12) regroup(s, leader)
+      if (s.leader) {
         s.angle = face(boss, leader)
         s.phase += s.side * 0.043
       }
@@ -220,6 +258,7 @@ export function createSquads({
   function release(h) {
     if (h.item) claims.delete(h.item)
     h.item = null
+    h.chops = 0
     h.work = null
     h.repath = 0
   }
@@ -248,7 +287,7 @@ export function createSquads({
       h.weapon = wanted
       h.courage = Math.min(1, h.courage + 0.1)
       h.state = 'crafting'
-      call(h, 'Made a ' + wanted + '!')
+      call(h, wanted === 'axe' ? 'Made an axe!' : 'Made a ' + wanted + '!')
       events.heal?.(h, 0)
     }
   }
@@ -591,6 +630,15 @@ export function createSquads({
           duration: 0.95,
         }
         return work(h, dt)
+      }
+      if (h.escort && !player.boat && player.hp > 0 && now < 18 && d > 31 && dist(player, boss) > 40) {
+        const medic = h.personality === 'medic'
+        const yaw = Math.PI + (player.yaw || 0) + (medic ? -0.84 : 0.57) + 0.31 * Math.sin(now * 1.7)
+        const radius = (medic ? 5 : 10) + 1.9 * Math.sin(now * 1.23)
+        const dest = { x: player.x + Math.sin(yaw) * radius, z: player.z + Math.cos(yaw) * radius }
+        if (dist(h, dest) > 2.3) return goTo(h, dest, medic ? 1.1 : 1.18, 'scouting', dt)
+        h.yaw = turn(h.yaw, medic ? face(h, player) : face(h, boss), dt * 5)
+        return idle(h, 'guarding')
       }
       chooseSupply(h, d)
       if (h.item) {
