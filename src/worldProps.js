@@ -454,7 +454,9 @@ export function populate(root,land,seed) {
     const hinge=new T.Group(),lid=new T.Mesh(parts[1],materials.plank)
     const jewel=new T.Mesh(parts[2],materials.plank)
     body.position.set(o.x,o.y,o.z)
-    body.rotation.y=rotation
+    // Front and back are symmetric. Hinge away from the arriving player.
+    const behind=(playerX-o.x)*Math.sin(rotation)+(playerZ-o.z)*Math.cos(rotation)<0
+    body.rotation.y=rotation+(behind?Math.PI:0)
     hinge.position.set(0,.74,-.47)
     lid.position.copy(hinge.position).negate()
     hinge.add(lid)
@@ -471,7 +473,8 @@ export function populate(root,land,seed) {
       const shrink=Math.max(0,Math.min(1,(1.4-t)*3))
       a.jewel.scale.setScalar(shrink)
       a.jewel.position.y+=(1-shrink)*1.6
-      a.body.scale.setScalar(Math.max(.001,Math.min(1,(1.6-t)*3)))
+      const distance=Math.hypot(playerX-a.body.position.x,playerZ-a.body.position.z)
+      a.body.scale.setScalar(Math.max(.001,Math.min(1,distance*.72,(1.6-t)*3)))
       if(t>1.6){
         a.body.removeFromParent()
         opening.delete(a)
@@ -527,7 +530,7 @@ export function populate(root,land,seed) {
   const occluded=[],belowIsland=new T.Matrix4().makeTranslation(0,-300,0)
   function clearSight(camera,boss) {
     const dx=boss.x-camera.x,dz=boss.z-camera.z
-    const eye=(boss.y??height(boss.x,boss.z))+2.45
+    const eye=(boss.y??height(boss.x,boss.z))+4.85
     const d2=dx*dx+dz*dz || .001
     for(const obj of trees) {
       if(obj.removed) continue
@@ -536,7 +539,7 @@ export function populate(root,land,seed) {
       const y=camera.y+(eye-camera.y)*t
       const slot=links.get(obj)
       if(y>obj.y+10*slot.scale+1 || y<obj.y-2.2) continue
-      const radius=(y>obj.y+2.7*slot.scale ? 4.1 : 2.8)*slot.scale
+      const radius=(y>obj.y+2.7*slot.scale ? 4.1 : 2.8)*slot.scale+1.1
       if((px-t*dx)**2+(pz-t*dz)**2>radius**2) continue
       slot.mesh.setMatrixAt(slot.index,belowIsland)
       slot.mesh.instanceMatrix.needsUpdate=true

@@ -35,7 +35,7 @@ export function createEngine(canvas, settings){
   shadow.bias=-.00035
   shadow.normalBias=.047
   shadow.radius=1.7
-  let dynamic=1,frameCount=0,measured=0
+  let dynamic=1,frameCount=0,measured=0,previousView=null
   function resize(){
     const w=innerWidth,h=innerHeight,ratio=w/h
     const scale=settings.quality==='Auto'?dynamic:settings.quality==='Low'?.68:settings.quality==='High'?1.5:1
@@ -52,6 +52,8 @@ export function createEngine(canvas, settings){
       shadow.mapSize.set(res,res)
     }
     renderer.shadowMap.enabled=sunLight.castShadow=settings.shadows
+    // Resizing clears WebGL, including the frozen frame behind a paused menu.
+    if(previousView!==null)draw(previousView)
   }
   resize()
   window.addEventListener('resize',resize)
@@ -136,6 +138,7 @@ export function createEngine(canvas, settings){
     return daylight
   }
   function draw(foreground=true){
+    previousView=foreground
     renderer.clear()
     renderer.render(scene,camera)
     if(foreground){
@@ -160,11 +163,11 @@ export function createEngine(canvas, settings){
     const x=sin(theta),z=cos(theta)
     const jump=Math.max(0,b.y-world.height(b.x,b.z))
     center.lerp(focus.set(b.x,b.y-jump*.36,b.z),1-Math.exp(-dt*8))
-    const floor=world.height(center.x,center.z)
+    const floor=world.height(center.x,center.z) + jump*.29
     const high=mix(4.65,9.3,wide)+aerial*34
     const py=max(floor+high,world.height(center.x+x*radius,center.z+z*radius)+2.8)
     camera.position.set(center.x+x*radius,elapsed===dt?py:mix(camera.position.y,py,1-Math.exp(-dt*4.4)),center.z+z*radius)
-    const fov=portrait?68:52
+    const fov=portrait?68:52+wide*4
     camera.fov=fov;camera.updateProjectionMatrix()
     focus.copy(center)
     focus.y+=portrait?4.8:4.85+aerial*3
@@ -172,7 +175,7 @@ export function createEngine(canvas, settings){
     if(!portrait)focus.addScaledVector(side,-.405*min(camera.aspect,2.15)*Math.tan(PI*fov/360)*camera.position.distanceTo(focus))
     camera.lookAt(focus)
     environment(dt,elapsed,.676+.028*sin(elapsed*.12)-.14*aerial,false,true)
-    world.clearSight?.(camera.position,b)
+    world.clearSight(camera.position,b)
     draw(false)
   }
   return {preview,start,draw,apple:fx.apple,finale:finale.update,environment,spectator,resize,adjust,renderer}

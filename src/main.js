@@ -19,6 +19,7 @@ const params=new URLSearchParams(location.search)
 let seed=params.has('seed')?Number(params.get('seed'))>>>0:randomSeed()
 const settings={quality:'Auto',shadows:!matchMedia('(pointer:coarse)').matches,music:.56,effects:.72,mute:false,motion:true,fov:74,sensitivity:1,...storage.read('settings',{})}
 const trophies=storage.read('trophies',[])
+const records=storage.read('records',{})
 let mode='menu',modal='',game,engine,last=0
 const active=()=>mode==='play'&&!game?.ending&&!portrait()
 const audio=soundSystem(settings)
@@ -101,14 +102,20 @@ function resume(){
 function over({win,cause,t,p,alive,boss}){
   setMode('end')
   audio.track('end')
+  const key=cause==='Sea escape'?'escape':'fight'
+  const record=win&&(!records[key]||t<records[key])
+  if(record){
+    records[key]=t
+    storage.save('records',records)
+  }
   sheet('end',win?(cause==='Sea escape'?'Escaped!':'Gorilla down!'):'Game over',`
-    <small>Island seed ${seed}</small>
+    <small>Island seed ${seed}${record?'  ★  Personal best':''}</small>
     <p>${win?(cause==='Sea escape'?'You made it past the sharks. The camera crew didn’t.':'The other 99 men will never hear the end of this.'):'Eliminated by <strong>'+cause.toLowerCase()+'</strong>'}</p>
     <div class="stats">
       <div class="row">Time survived <strong>${clock(t)}</strong></div>
       <div class="row">Silverback HP <strong>${Math.ceil(boss.hp/boss.maxHp*100)}%</strong></div>
       <div class="row">Your damage <strong>${p.damage}</strong></div>
-      <div class="row">Chests opened <strong>${p.chests}</strong></div>
+      <div class="row">Men left <strong>${cause==='Nuclear blast'?0:alive-(p.hp<=0?1:0)}</strong></div>
     </div>
     ${button('new','New island',true)}${button('play','Retry this seed')}${button('home','Main menu')}`,false)
 }
@@ -146,7 +153,10 @@ function guide(){
     ${button('back','Got it',true)}`)
 }
 function book(){
+  const best=(label,key)=>records[key]?'<div class="row">'+label+'<strong>'+clock(records[key])+'</strong></div>':''
+
   sheet('awards','Achievements',`<small>${trophies.length} / ${Object.keys(awards).length} unlocked</small>`+
+    best('Fastest escape','escape')+best('Fastest silverback defeat','fight')+
     Object.entries(awards).map(([key,[name,desc]])=>{
       const earned=trophies.includes(key)
       return '<div class="row '+(earned?'':'dim')+'"><div>'+name+'<span>'+desc+'</span></div>'+icon('cup')+'</div>'

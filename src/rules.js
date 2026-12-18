@@ -28,6 +28,11 @@ export const awards={
   last:['Final cut','Make the last 20 contestants.'],
   boom:['Wrong kind of viral','Stay for the nuclear finale.'],
   escape:['Nope','Escape the island by boat.'],
+  ghost:['Left the group chat','Escape in under 30 seconds.'],
+  lucky:['Calculated.','Escape with 15 HP or less.'],
+  scavenger:['Loot goblin','Collect all four enchantments in one run.'],
+  eco:['Save the rainforest','Escape without cutting down a tree.'],
+  flint:['Rock beats gorilla','Land the killing blow with your starting rock.'],
   clutch:['Photo finish','Escape with five seconds or less.'],
   solo:['Built different','Deal 1,000 damage to the silverback.'],
   king:['One man was enough','Defeat the silverback.']

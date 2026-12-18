@@ -13,7 +13,7 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
   const loot=randomStream(seed ^ 0xc088e5)
   const start=startPhase()
   let t=0,deadline=180,nuked=false,alive=100,phase=start,daylight=1,shake=0,pain=0
-  let yaw=0,pitch=-.026,move=0,step=0,landed=0,hunger=0,invulnerable=0
+  let yaw=0,pitch=-.026,move=0,step=0,landed=0,regenDelay=0,invulnerable=0
   let contact,attack=null,cool=0,eruption=6+random()*38,volcanoWarning=0,done=false
   let swimming=false,objective='',alert='',bossFight=false,nightTip=false
   let ending,meleeHits=0,tip
@@ -21,6 +21,7 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
     damage,fx:soundFx,
     kill(actor,source){
       if(actor.kind==='human')alive--
+      if(actor.kind==='gorilla'&&source==='player'&&p.weapon==='rock'&&!battle.spearOut)award('flint')
       if(actor.kind==='shark'&&source==='player')award('shark')
     }
   },force)
@@ -51,7 +52,7 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
     if(invulnerable>0 || ending||done)return
     const dmg=Math.ceil(amount*(enchanted('shell')?.7:1))
     p.hp=max(0,p.hp-dmg)
-    invulnerable=.24;hunger=8;pain=.92;shake=.5
+    invulnerable=.24;regenDelay=8;pain=.92;shake=.5
     p.vx+=kx;p.vz+=kz;p.vy=max(p.vy,ky)
     hud.damage(cause,dmg)
     audio.fx('damage')
@@ -59,9 +60,15 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
   }
   function finish(cause,win=false){
     if(ending||done)return
-    ending={cause,win,delay:cause==='Nuclear blast'?4:win?1.22:.84}
+    ending={cause,win,elapsed:t,delay:cause==='Nuclear blast'?4:win?1.22:.84}
     if(cause==='Nuclear blast'){award('boom');audio.fx('boom')}
-    if(cause==='Sea escape'){award('escape');if(deadline-t<=5)award('clutch')}
+    if(cause==='Sea escape'){
+      award('escape')
+      if(deadline-t<=5)award('clutch')
+      if(t<30)award('ghost')
+      if(p.hp<=15)award('lucky')
+      if(!p.trees)award('eco')
+    }
     if(cause==='Silverback defeated')award('king')
     hud.finish(cause)
   }
@@ -111,6 +118,7 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
       if(tier>0&&available.length){
         const key=available[Math.floor(loot()*available.length)]
         p.charms.push(key)
+        if(p.charms.length===4)award('scavenger')
         notice(charms[key][0]+' • '+charms[key][1])
       }else if(loot()<.35){p.berries++;notice('+1 food')}
       hud.gain('+'+wood+' wood   +'+stone+' stone')
@@ -122,7 +130,7 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
     const x=tree.x+sin(yaw)*tree.r,z=tree.z+cos(yaw)*tree.r
     audio.fx('chop')
     fx.burst('chop',x,p.y+1.24,z)
-    world.chop?.(tree,min(1,tree.cut/6))
+    world.chop(tree,min(1,tree.cut/6))
     shake=.12
     if(tree.cut>=6){
       world.remove(tree)
@@ -324,14 +332,14 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
       }
       if(ending.delay<=0&&!done){
         done=true
-        ui.over({...ending,p,t:t-(ending.win?1.22:ending.cause==='Nuclear blast'?4:.84),alive,seed,boss})
+        ui.over({...ending,p,t:ending.elapsed,alive,seed,boss})
       }
       return
     }
     if(tip){notice(tip);tip=null}
     phase=timeOfDay(start,t)
-    pain=max(0,pain-1.9*dt);invulnerable-=dt;cool-=dt;hunger-=dt
-    if(hunger<=0&&p.hp>0&&p.hp<100)p.hp=min(100,p.hp+dt*.6)
+    pain=max(0,pain-1.9*dt);invulnerable-=dt;cool-=dt;regenDelay-=dt
+    if(regenDelay<=0&&p.hp>0&&p.hp<100)p.hp=min(100,p.hp+dt*.6)
     motion(dt,input)
     collect()
     if(input.swing)swing()
@@ -353,7 +361,7 @@ export function runGame(engine,seed,settings,audio,ui,force=false){
       audio.fx('alarm')
       hud.radio('Way too violent for the video. We’re out! Also… we launched a nuke. GOOD LUCK!',7)
     }
-    if(alive<=20)award('last')
+    if(alive<=20&&p.hp>0)award('last')
     const left=deadline-t
     if(left<=0)finish('Nuclear blast')
     if(left<=10&&Math.ceil(left)<Math.ceil(left+dt))audio.fx('tick')
