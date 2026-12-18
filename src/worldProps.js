@@ -287,6 +287,23 @@ function loot(type) {
   return geometry()
 }
 
+function notches(root,maxCount) {
+  const {quad,geometry}=shape()
+  // Jagged outer bark, peeled inner wood and the dark core of the split.
+  for(let i=0;i<14;i++) {
+    const a=i*tau/14,b=(i+1)*tau/14
+    const point=(t,h,r=1)=>[r*cos(t),h+.18*sin(4*t)+.09*cos(6*t),r*sin(t)]
+    const rim=.58+.32*cos(3*a)
+    quad(point(a,-rim),point(a,rim),point(b,rim),point(b,-rim),0xf2b477)
+    quad(point(a,-.19,1.014),point(a,.15,1.014),point(b,.13,1.014),point(b,-.21,1.014),0x321811)
+  }
+  const mesh=new T.InstancedMesh(geometry(),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),maxCount)
+  mesh.frustumCulled=false
+  mesh.visible=false
+  root.add(mesh)
+  return mesh
+}
+
 export function populate(root,land,seed) {
   const {height,biome,spawn,volcano}=land
   const rand=randomStream(seed ^ 0xb532ef), range=(a,b)=>a+(b-a)*rand()
@@ -420,9 +437,52 @@ export function populate(root,land,seed) {
     lods.push({entries,near,far,range2:radius*radius})
   }
   let centerX=Infinity,centerZ=Infinity,dirty=true
-  function updateDetail(time,viewer=spawn) {
+  const cuts=notches(root,trees.length)
+  const motion=new Set(),pose=new T.Matrix4(),local=new T.Matrix4()
+  let playerX=spawn.x,playerZ=spawn.z
+  function chop(obj,progress) {
+    const slot=links.get(obj)
+    if(!slot || obj.kind!=='tree') return
+    slot.progress=T.MathUtils.clamp(progress,0,1)
+    slot.age=0
+    slot.axis=new T.Vector3(obj.z-playerZ,0,playerX-obj.x)
+    if(slot.axis.lengthSq()<.01) slot.axis.set(0,0,1)
+    slot.axis.normalize()
+    motion.add(slot)
+  }
+  function stepTrees(dt) {
+    cuts.count=0
+    for(const slot of motion) {
+      slot.age+=dt
+      const {age,progress,axis,object,mesh,index}=slot
+      const falling=object.removed
+      const u=Math.min(1,age/.73)
+      const shake=(.11+.06*progress)*Math.exp(-age*7)*sin(age*23)
+      const angle=falling ? shake+1.54*T.MathUtils.smoothstep(u,.08,.87) : shake+.05*progress
+      const scale=falling ? 1-T.MathUtils.smoothstep(u,.58,1) : 1
+      if(falling && u===1) {
+        motion.delete(slot)
+        dirty=true
+        continue
+      }
+      pose.makeRotationAxis(axis,angle).multiply(slot.matrix)
+      pose.scale(scaleVector.setScalar(scale)).setPosition(slot.x,slot.y-(1-scale)*.9,slot.z)
+      mesh.setMatrixAt(index,pose)
+      mesh.instanceMatrix.needsUpdate=true
+      const palm=object.species==='palm'
+      const radius=palm?.43:.53
+      local.makeScale(radius,.065+.19*progress,radius).setPosition(palm?.088:0,1.03,0)
+      cuts.setMatrixAt(cuts.count++,pose.multiply(local))
+    }
+    cuts.visible=cuts.count>0
+    if(cuts.visible) cuts.instanceMatrix.needsUpdate=true
+  }
+  function updateDetail(time,viewer=spawn,dt=0) {
     wind.value=time*1.37
     const {x,z}=viewer?.position ?? viewer ?? spawn
+    playerX=x
+    playerZ=z
+    if(motion.size) stepTrees(dt)
     if(!dirty && (x-centerX)**2+(z-centerZ)**2 < 2.56) return
     centerX=x
     centerZ=z
@@ -431,9 +491,13 @@ export function populate(root,land,seed) {
       near.count=0
       if(far) far.count=0
       for(const entry of entries) {
-        if(entry.object?.removed) continue
+        if(entry.object?.removed && !motion.has(entry)) continue
         const mesh=(entry.x-x)**2+(entry.z-z)**2 < range2 ? near : far
         if(!mesh) continue
+        if(far) {
+          entry.mesh=mesh
+          entry.index=mesh.count
+        }
         mesh.setMatrixAt(mesh.count++,entry.matrix)
       }
       for(const mesh of [near,far]) if(mesh) {
@@ -442,12 +506,14 @@ export function populate(root,land,seed) {
         mesh.instanceMatrix.needsUpdate=true
       }
     }
+    if(motion.size) stepTrees(0)
   }
   function remove(obj) {
     const slot=links.get(obj)
     if (!slot) return
     obj.removed=true
     if(obj.kind==='tree') {
+      chop(obj,1)
       land.shade(obj.x,obj.z,2.85*slot.scale,.63,true)
       land.shade(obj.x,obj.z,5*slot.scale,.22,true)
     }
@@ -456,5 +522,5 @@ export function populate(root,land,seed) {
     dirty=true
     links.delete(obj)
   }
-  return {trees,items,remove,updateDetail}
+  return {trees,items,chop,remove,updateDetail}
 }

@@ -173,7 +173,7 @@ export function createWorld(scene,seed) {
   function update(dt,elapsed,daylight=1,player,phase=daylight*.5) {
     sky.update(elapsed,daylight,phase)
     sea.update(elapsed,daylight)
-    props.updateDetail(elapsed,player)
+    props.updateDetail(elapsed,player,dt)
     updateGrass(elapsed,player)
     animate(elapsed,daylight,player)
     land.updateMagma(elapsed)
