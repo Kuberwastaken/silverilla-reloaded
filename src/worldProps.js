@@ -482,12 +482,13 @@ export function populate(root,land,seed) {
   const occluded=[],belowIsland=new T.Matrix4().makeTranslation(0,-300,0)
   function clearSight(camera,boss) {
     const dx=boss.x-camera.x,dz=boss.z-camera.z
+    const eye=(boss.y??height(boss.x,boss.z))+2.45
     const d2=dx*dx+dz*dz || .001
     for(const obj of trees) {
       if(obj.removed) continue
       const px=obj.x-camera.x,pz=obj.z-camera.z
       const t=T.MathUtils.clamp((px*dx+pz*dz)/d2,0,1)
-      const y=camera.y+(boss.y+2.45-camera.y)*t
+      const y=camera.y+(eye-camera.y)*t
       const slot=links.get(obj)
       if(y>obj.y+10*slot.scale+1 || y<obj.y-2.2) continue
       const radius=(y>obj.y+2.7*slot.scale ? 4.1 : 2.8)*slot.scale
