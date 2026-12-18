@@ -676,7 +676,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
         }
       } else hands.userData.animate(t, p.speed ? 'run' : 'idle', 0, p.speed, pose)
     }
-    sea.update(p, t)
+    sea.update(p, t, battle)
     if (t >= eruption && !p.boat) erupt()
     if (
       !p.grounded &&

@@ -57,18 +57,21 @@ test('the helm follows a seeded route and steering through flags repairs hull da
     control.launch()
     p.hull = 22
     assert.ok(!atWreck(p, wreck))
+    let passes = 0
     let elapsed = 0,
       finished = false
     while (!finished && elapsed < 30) {
       const gate = route.gates.find((g) => !g.state)
       const x = steer && gate ? (gate.lane - p.voyage.offset) * 0.5 : 0
       const outcome = control.advance(1 / 60, { x, z: 0 })
+      if (outcome.crossed) passes++
       elapsed += 1 / 60
       finished = outcome.finished
       assert.ok(Number.isFinite(p.vx + p.vz + p.yaw))
     }
     assert.ok(finished && elapsed >= 22 && elapsed <= 26)
     assert.equal(p.voyage.passed, steer ? 6 : 0)
+    assert.equal(passes, p.voyage.passed)
     assert.equal(p.hull, steer ? 100 : 22)
     assert.ok(Math.hypot(p.x, p.z) > 181)
   }

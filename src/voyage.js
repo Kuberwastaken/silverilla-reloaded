@@ -126,6 +126,7 @@ export function sailing(p, wreck, route) {
       if (!g.state && mode.progress >= g.s) {
         g.state = Math.abs(offset - g.lane) < 4.5 ? 1 : -1
         if (g.state === 1) {
+          crossed = true
           mode.passed++
           reward = min(18, 100 - p.hull)
           p.hull += reward

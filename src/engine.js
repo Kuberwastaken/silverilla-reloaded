@@ -114,7 +114,7 @@ export function createEngine(canvas, settings) {
     finale = createFinale(scene)
   const hero = makeHero(scene),
     cutaway = createCutaway(scene, camera, fx, hero, settings)
-  const sea = fleet(scene, camera, hero)
+  const sea = fleet(scene, camera, hero, settings)
   let world,
     battle,
     seed,
