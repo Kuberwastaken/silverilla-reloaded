@@ -365,7 +365,9 @@ export function createHuman(index = 0) {
   const stride = 2.48 * height
   const palm = group(sides[1].elbow, 0, -0.401, 0)
   const apple = new T.Vector3()
-  const { sin: wave, max } = Math
+  const { max } = Math
+  let lastCall = 0,
+    calledAt = -Infinity
   root.userData.animate = (t, action = 'idle', p = 0, speed = 0, distance = 0, actor) => {
     figure.geometry = distance > 19 ? far : near
     const panic = action === 'panic' ? 1 : 0
@@ -444,7 +446,17 @@ export function createHuman(index = 0) {
         0.172 * state.turn +
         0.05 * breath
     )
-    const glance = wave(t * 2.94 * tempo + index)
+    // Speech bubbles originate in the squad simulation. Give the speaker
+    // a jaw cadence, head accent and free-hand signal on that same cue.
+    if (actor?.shoutUntil > lastCall) {
+      lastCall = actor.shoutUntil
+      calledAt = t
+    }
+    const speech = envelope(t - calledAt, 0, 0.12, 1.16, 1.69) * (1 - dead)
+    const syllable = speech * (0.59 + 0.38 * sin(t * 23 * tempo) + 0.21 * cos(t * 14.7))
+    const signal = action === 'idle' || action === 'run' ? speech : 0
+    const commanding = actor?.personality === 'captain' || actor?.state === 'charging'
+    const glance = sin(t * 2.94 * tempo + index)
     const startled = panic * ease(glance, -0.051, 0.844)
     const look = 0.137 * shuffle + 0.748 * startled * lead - 0.177 * state.turn + 0.108 * alert * lead
     head.rotation.set(
@@ -461,6 +473,8 @@ export function createHuman(index = 0) {
       look - 0.319 * legSwing + 0.486 * wind - 0.701 * strike + 0.216 * grab,
       -0.086 * shuffle + 0.162 * lead * pain + 0.103 * panic * sin(t * 15.6) + 0.058 * legSwing
     )
+    head.rotation.x -= 0.102 * syllable
+    head.rotation.y += 0.284 * lead * signal
     head.scale.setScalar(1.094 + 0.023 * scared)
     ribbon.rotation.set(
       0.14 + 0.419 * run + 0.251 * sin(16 * t + cycle),
@@ -473,7 +487,13 @@ export function createHuman(index = 0) {
     const blink = sin(t * tempo * 1.971 + index) > 0.997 ? 0.084 : 1
     const wide = (1 + 0.424 * scared - 0.362 * grit) * blink * (1 - 0.96 * dead)
     const mouthOpen =
-      0.34 + 0.16 * breath + 0.93 * grit + 0.61 * run + 0.89 * scared + chew * 0.61 * sin(26 * t)
+      0.34 +
+      0.16 * breath +
+      0.93 * grit +
+      0.61 * run +
+      0.89 * scared +
+      chew * 0.61 * sin(26 * t) +
+      syllable * 0.691
     mouth.scale.set(1 + 0.144 * grit - 0.334 * scared, max(0.12, mouthOpen), 1)
     mouth.position.y = 0.073 - 0.009 * mouthOpen
     chin.position.y = 0.072 - 0.013 * mouthOpen
@@ -554,6 +574,12 @@ export function createHuman(index = 0) {
         0,
         s * (-0.169 - 0.152 * scared - 0.042 * breath - 0.573 * chew - 0.284 * guard)
       )
+    }
+    if (signal > 0) {
+      const { arm, elbow } = sides[1]
+      arm.rotation.x += ((commanding ? -2.181 : -1.35) - arm.rotation.x) * signal
+      arm.rotation.z += (0.31 + sin(t * 13) * 0.195) * signal
+      elbow.rotation.x += ((commanding ? -0.632 : -0.305) - elbow.rotation.x) * signal
     }
     if (chew > 0) {
       apple
