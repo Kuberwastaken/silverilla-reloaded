@@ -1,3 +1,4 @@
+import {fractures} from './fractures.js'
 import * as T from 'three'
 import { createWorld } from './world.js'
 import { createCombat } from './combat.js'
@@ -105,6 +106,7 @@ export function createEngine(canvas, settings) {
       frameCount = measured = 0
     }
   }
+  const cracks=fractures(scene)
   const fx = effects(scene),
     finale = createFinale(scene)
   let world,
@@ -116,7 +118,7 @@ export function createEngine(canvas, settings) {
   const center = new T.Vector3()
   function level(next, force = false) {
     battle?.dispose()
-    fx.clear()
+    fx.clear();cracks.clear()
     finale.clear()
     boat.visible = false
     if (!world || next !== seed || force) {
@@ -145,7 +147,7 @@ export function createEngine(canvas, settings) {
     Object.assign(p, world.spawn)
     p.y = world.height(p.x, p.z)
     battle = createCombat(scene, world, p, seed, events)
-    return { battle, world, fx, camera, hands, boat }
+    return { battle, world, fx, camera, hands, boat, cracks }
   }
   function environment(dt, t, phase, hasTorch = false, demo = false) {
     const daylight = smooth(-0.48, 0.48, -cos(phase * 2 * PI))
@@ -273,7 +275,10 @@ export function createEngine(canvas, settings) {
     environment(dt,elapsed,shot===2?.714:.37,false,true)
     scene.fog.density=shot===1?.005:.00245
     if(shot===1)world.clearSight(camera.position,b)
+    const clouds=scene.getObjectByName('Clouds')
+    if(clouds)clouds.visible=shot===1
     draw(false)
+    if(clouds)clouds.visible=true
   }
   return {
     briefing,

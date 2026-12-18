@@ -623,3 +623,31 @@ body[data-mode='paused'] #notices {
     --slot: 31px;
   }
 }
+#belt{background:#110e1fe0;border:3px solid #110e1f;gap:2px;max-width:60vw}
+#belt .socket{width:min(var(--slot),calc(55vw / var(--count)));background-color:#302c42b3;pointer-events:auto}
+#belt .selected{transform:translateY(-4px);background-color:#815129cf}
+#belt .selected:after{content:"";position:absolute;height:3px;bottom:0;left:0;background:#fffeb7;width:calc(100% * var(--progress))}
+#rageFill{background:#f8483a;height:3px;position:absolute;bottom:-3px;left:0}
+#boss.enraged{background:#77152c;animation:heat .5s infinite alternate}
+@keyframes heat{to{box-shadow:0 0 15px #ff4411,inset 0 0 10px #ff4411}}
+#dashGauge{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--safeB) + var(--slot) + 19px);width:clamp(85px,10vw,140px);height:6px;background:#21162d;box-shadow:0 0 0 2px #141629}
+#dashFill{display:block;width:100%;height:100%;transform-origin:0 0;background:#73fadb}
+#touch #dash{right:var(--safeR);bottom:var(--safeB);color:#9af7ed}
+#touch .charging{opacity:.5}
+#touch button,.pill,#boss,#radio,#alert,#prompt,#keys,#notices div{
+ border-radius:0;clip-path:var(--steps);box-shadow:inset 0 3px #fff3,inset 0 -3px #100e274f
+}
+#touch button{border:2px solid #fff8}
+#keys{bottom:calc(var(--safeB) + var(--slot) + 8px);font-size:.69em}
+#voices{position:absolute;inset:0}
+.callout{position:absolute;transform:translate(-50%,-100%);font-size:clamp(15px,1.6vw,25px);background:#19122bea;border:2px solid #100c1f;white-space:nowrap;padding:.18em .48em;text-align:center}
+.callout:after{content:'';border:6px solid transparent;border-top-color:#171025;position:absolute;left:50%;bottom:-13px}
+.callout span{display:block;text-transform:uppercase;font-size:.69em;color:#ffe26f}
+.mobile #belt .socket small{display:none}
+.mobile #belt .socket{width:min(var(--slot),calc(46vw / var(--count)))}
+.mobile #belt .empty{display:none}
+.mobile #belt{max-width:49vw}
+.mobile #dashGauge{bottom:calc(var(--safeB) + var(--slot) + 9px);height:4px}
+.mobile #prompt{font-size:.85em}
+.mobile #touch [data-press=jump]{bottom:calc(var(--safeB) + var(--tap)*1.57)}
+@media(max-width:680px){.mobile #belt .socket{width:min(33px,calc(35vw / var(--count)))}.mobile #belt{max-width:39vw}.mobile #belt .socket strong{right:1px;font-size:13px}}

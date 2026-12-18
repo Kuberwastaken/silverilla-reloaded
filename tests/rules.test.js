@@ -4,25 +4,27 @@ import { clearChannel, craft, recipes, timeOfDay, makePlayer, dayTime, warning }
 test('an empty backpack cannot craft, each purchase charges once', () => {
   const p = makePlayer()
   assert.equal(p.weapon, 'rock')
-  for (const [kind, [wood, stone]] of Object.entries(recipes)) {
+  for (const [kind, [wood, stone,,iron=0]] of Object.entries(recipes)) {
     assert.equal(craft(p, kind), false)
+    p.iron=iron
     p.wood = wood
     p.stone = stone
     assert.equal(craft(p, kind), true)
     assert.equal(p.wood + p.stone, 0)
+    p.iron=iron
     p.wood = wood
     p.stone = stone
     assert.equal(craft(p, kind), false)
     assert.equal(p.wood + p.stone, wood + stone)
     p.wood = p.stone = 0
   }
-  assert.equal(p.weapon, 'sword')
+  assert.equal(p.weapon, 'ironSword')
   assert.ok(p.lit)
 })
 test('boat launch rejects inland water and a beach blocked by a sandbar', () => {
   assert.ok(!clearChannel(() => -1, -50.25, 36.5))
-  assert.ok(!clearChannel((x) => (x >= 84 && x <= 85 ? 0.38 : -1), 78, 0))
-  assert.ok(clearChannel(() => -0.3, 0, -72))
+  assert.ok(!clearChannel((x) => (x >= 124 && x <= 125 ? 0.38 : -1), 118, 0))
+  assert.ok(clearChannel(() => -0.3, 0, -112))
 })
 test('a full cycle crosses midnight without losing the starting hour', () => {
   assert.equal(dayTime(timeOfDay(0.75, 36)), '00:00')

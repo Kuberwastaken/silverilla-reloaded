@@ -325,3 +325,79 @@ function paint(source) {
 }
 const atlas = Object.fromEntries(Object.entries(art).map(([key, value]) => [key, paint(value)]))
 export const sprite = (kind) => atlas[kind] || ''
+Object.assign(atlas,{
+  iron:paint(`
+.....ooooooo
+....oqwwppppn
+...opqqqqppomn
+..nmnoooppomcn
+.nmmmmmmmmmcbm
+occccccccccbbb
+.bbbbbbbbbbb`),
+  bow:paint(`
+......oc
+.....nooccc
+.....kb..bnmc
+.....k.....nnm
+.....k......onb
+.....k.......nnc
+.....k.......bbo
+.....k.......qma
+.....k.......bma
+.....k.......qma
+.....k.......bbo
+.....k......onb
+.....k.....nnb
+.....k...cmmb
+.....kbnnnb
+.....nmc
+......oc`),
+  pickaxe:paint(`
+....fedd
+.......edf
+........edg
+........gewgc
+.........fdmmg
+........mcbgewg
+.......mcb..hfdg
+......mcb....hff
+.....mcb......hf
+....mcb........h
+...mcb
+..mcb
+.mcb
+.cb`),
+  hand:paint(`
+...nnoonnnoon
+..onnmnnnncnmc
+.onmnnmnmmcmcc
+.onmmmcmcccbcc
+.nnnooonbbbbb
+.nnnnnnmmmmmc
+.mmnmmcccccc
+..mcccccbbb
+..bmmcccbb
+..ommmnnmm
+..baaaaabb`),
+  stone:paint(`
+.....eeeff
+...edfeegfg
+..effghfffgg
+.dffgghiigghh
+.ghhiigggiii
+..hiiiiiiii`)
+})
+function recolor(key,map){
+ return paint(art[key].replace(/[a-zA-Z]/g,k=>map[k]||k))
+}
+atlas.woodSword=recolor('sword',{d:'o',e:'n',f:'m',g:'c',w:'p',h:'b',i:'a'})
+atlas.stoneSword=recolor('sword',{d:'f',e:'g',f:'h',w:'d',o:'g',Y:'e',y:'g'})
+atlas.ironSword=atlas.sword
+for(const kind of ['Bow','Sword','Axe']){
+ const src=atlas[kind.toLowerCase()]
+ atlas['enchanted'+kind]=src.replace(/fill="#(\w{6})"/g,(_,hex)=>{
+   const rgb=parseInt(hex,16)
+   return 'fill="#'+(hex==='151326'?'301345':(rgb>>16)>200?'90fff8':(rgb>>16)>127?'c56bff':(rgb>>16)>75?'803be7':'472197')+'"'
+ })
+}
+atlas.berries=atlas.berry

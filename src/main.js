@@ -4,7 +4,8 @@ import { createEngine } from './engine.js'
 import { soundSystem } from './audio.js'
 import { controls } from './input.js'
 import { runGame } from './game.js'
-import { awards, recipes, charms, clock } from './rules.js'
+import {bag} from './inventory.js'
+import { awards, clock } from './rules.js'
 
 const $ = (s) => document.querySelector(s)
 const overlay = $('#overlay'),
@@ -249,7 +250,7 @@ function guide() {
         ['Hold sword', 'Attack or chop'],
         ['Hammer', 'Craft'],
         ['Fruit', 'Heal'],
-        ['Up arrow', 'Jump'],
+        ['Up arrow', 'Jump or clamber'],['Chevrons','Dash'],
       ]
     : [
         ['WASD / Shift', 'Move / sprint'],
@@ -258,7 +259,7 @@ function guide() {
         ['F', 'Take, open or launch'],
         ['E / Q / T', 'Craft / heal / torch'],
         ['Right click', 'Throw spear'],
-        ['1–4 / Wheel', 'Switch weapon'],
+        ['1–6 / Wheel','Switch tools'],['C / Double tap WASD','Dash'],
         ['Esc / P', 'Pause'],
       ]
   sheet(
@@ -266,9 +267,9 @@ function guide() {
     'How to play',
     `<p>You’re one of 100 men. <strong>Kill the silverback</strong> together or <strong>escape by boat</strong> before the nuke lands.</p>
     <div class="guide">${list.map(([a, b]) => '<div class="row"><strong>' + a + '</strong><span>' + b + '</span></div>').join('')}</div>
-    <p>Walk over supplies. Chop trees and open chests. Craft a boat with <strong>20 wood + 5 stone</strong>, launch at the ocean’s edge, then sail out. Zigzag to dodge sharks and boulders.</p>
+    <p>Open chests or smash them. Swing a pickaxe at orange ore for iron. Tap a weapon in your backpack to equip it. Craft a boat with <strong>20 wood + 5 stone</strong>, launch at the ocean’s edge, then sail out. Zigzag to dodge sharks and boulders.</p>
     <p>Jump over the outer shockwaves. Watch for stray spears and falling lava. Eat wild food to heal 30 HP. A torch lights the night.</p>
-    <p>On the map, red marks the silverback, white dots are men and orange dots are sharks. Chest colors indicate <strong>common</strong>, <span style="color:cyan">rare</span> and <span style="color:#ff97fb">legendary</span> loot.</p>
+    <p>On the map, red marks the silverback, white dots are men and orange dots are sharks. Chest colors indicate <strong>common</strong>, <span style="color:cyan">rare</span> <span style="color:#ff97fb">legendary</span> and <span style="color:#ff6974">mythic</span> loot. Follow the pink beacons for enchanted weapons.</p>
     ${button('back', 'Got it', true)}`
   )
 }
@@ -300,23 +301,13 @@ function book() {
         .join('')
   )
 }
-function crafting() {
-  const p = game.p
-  setMode('craft')
-  const bag = `<div class="bag">${sprite('wood')} ${p.wood} wood ${sprite('rock')} ${p.stone} stone ${sprite('berry')} ${p.berries} food</div>`
-  const rows = Object.entries(recipes)
-    .map(([key, [wood, stone, desc]]) => {
-      const built = p.owned.includes(key),
-        can = p.wood >= wood && p.stone >= stone
-      const cost = wood + ' wood' + (stone ? ' + ' + stone + ' stone' : '')
-      return `<div class="recipe">${sprite(key)}<div><strong>${key}</strong>  ${built ? '' : cost}<span>${desc}</span></div>
-     <button class="action ${can && !built ? 'primary' : ''}" data-go="make" data-item="${key}" ${can && !built ? '' : 'disabled'}>${built ? 'Made' : 'Craft'}</button></div>`
-    })
-    .join('')
-  const buffs = p.charms
-    .map((k) => '<p><strong>' + charms[k][0] + '</strong> • ' + charms[k][1] + '</p>')
-    .join('')
-  sheet('craft', 'Crafting', bag + rows + buffs + button('resume', 'Back to island', true))
+function crafting(selected){
+ if(!game||game.ending)return
+ const scroll=mode==='craft'?panel.scrollTop:0
+ setMode('craft')
+ const k=typeof selected==='string'?selected:null
+ sheet('craft','Inventory',bag(game.p,k)+button('resume','Back to island'))
+ panel.scrollTop=scroll
 }
 function changeSeed() {
   sheet(
@@ -376,12 +367,14 @@ const handlers = {
       notice('Full screen unavailable in this browser')
     }
   },
-  make: (el) => {
-    if (game.make(el.dataset.item)) {
-      const scroll = panel.scrollTop
-      crafting()
-      panel.scrollTop = scroll
-    }
+  choose:el=>crafting(el.dataset.item),
+  make:el=>{if(game.make(el.dataset.kind))crafting(el.dataset.kind)},
+  equip:el=>{
+    const k=el.dataset.kind
+    if(k==='boat'){resume();game.interact('use');return}
+    if(k==='torch')game.interact('torch')
+    else game.interact('equip',k)
+    crafting()
   },
   back: () => action('back'),
 }
