@@ -100,6 +100,26 @@ export function createTrails(root, seed, world) {
       }
       if (!w.debris) {
         gravel(w)
+        if (world.height(w.x, w.z) < 0) {
+          for (let i = 0; i < 116; i++) {
+            const a = rand() * Math.PI * 2,
+              dx = Math.cos(a),
+              dz = Math.sin(a)
+            const speed = 3 + rand() * 5
+            puff(
+              w.x + dx * 3,
+              0.18,
+              w.z + dz * 3,
+              dx * speed,
+              5 + rand() * 11,
+              dz * speed,
+              0.13 + rand() * 0.32,
+              0.4 + rand() * 0.57,
+              rand() > 0.5 ? 0xbffbff : 0x60d7ed,
+              25
+            )
+          }
+        }
         w.debris = true
       }
     }

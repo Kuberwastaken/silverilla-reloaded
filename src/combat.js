@@ -227,7 +227,7 @@ export function createCombat(scene, world, player, seed, events) {
       const far = (eye.x - a.x) ** 2 + (eye.z - a.z) ** 2
       mesh.visible = a === boss || (a.death < 3 && (events.demo || far < 112 * 112))
       if (!mesh.visible) continue
-      mesh.position.set(a.x, a.y, a.z)
+      mesh.position.set(a.x, a.y - (a.immersion || 0), a.z)
       mesh.rotation.y = a.yaw
       const distance = Math.sqrt(far + (eye.y - a.y) ** 2)
       const shadow = a === boss || distance < 32

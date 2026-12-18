@@ -272,3 +272,20 @@ test('a finishing arrow keeps ranged credit while the player switches weapons', 
   battle.update(0.6)
   assert.deepEqual(kills, [['gorilla', 'player', 'arrow']])
 })
+
+test('the hull floats above water but still takes splash damage unless steered clear', () => {
+  for (const evade of [false, true]) {
+    const { battle, player, injuries } = fixture()
+    Object.assign(player, { boat: true, x: 0, y: 0.25, z: 86, vz: 9 })
+    battle.update(4.98)
+    const leap = battle.boss.telegraph
+    assert.ok(leap.intercept)
+    assert.ok(Math.abs(leap.x) > 4, 'Interception leaves room to pass on one side')
+    player.x = leap.x + (evade ? 12 : 6)
+    player.z = leap.z
+    battle.update(2)
+    assert.ok(battle.boss.immersion > 3)
+    const damage = injuries.filter(([, cause]) => cause === 'Silverback leap')
+    assert.deepEqual(damage, evade ? [] : [[46, 'Silverback leap']])
+  }
+})
