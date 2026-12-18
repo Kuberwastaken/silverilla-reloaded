@@ -1,3 +1,4 @@
+import { Vector3, Quaternion } from 'three'
 import { group, Sculpt, PI, sin, cos, ease, max, tint } from './models-mesh.js'
 
 const ink=0x100e17, fur=0x222333, shadow=0x171823, tuft=0x373a48
@@ -5,7 +6,7 @@ const skin=0x4e4750, dark=0x312e38, lit=0x655860, silver=0x9494a0
 const gum=0x953440, tooth=0xefd09b
 
 function face(body) {
-  const head=group(body,0,1.76,1.29)
+  const head=group(body,0,2.55,1.15)
   const b=new Sculpt()
   // The sagittal crest, temporal muscles and a backward-swept mane.
   b.shape(fur,[[-.36,.59,.46,.04],[.12,.89,.75,.13],[.73,1.06,1.02,.03],[1.31,.96,1,-.1],[1.71,.69,.79,-.22],[1.94,.34,.5,-.3],[2.01,.115,.24,-.32]],14)
@@ -126,23 +127,23 @@ function torso(body) {
     const x=.744+i*.171
     b.shard(0xb06864,[x,1.608,1.863-i*.054],[x+.265,1.117,1.714-i*.097],.046)
   }
-  b.build(body)
+  b.build(body).scale.y=1.243
 }
 
 function limb(body,s) {
-  const shoulder=group(body,s*1.674,1.739,.666)
-  const elbow=group(shoulder,0,-1.454,0)
-  const fist=group(elbow,0,-1.328,0)
+  const shoulder=group(body,s*1.674,2.196,.666)
+  const elbow=group(shoulder,0,-1.64,0)
+  const fist=group(elbow,0,-1.57,0)
   new Sculpt().oval(fur,0,-.411,0,.831,1.141,.874)
    .oval(fur,s*.077,.149,.061,.934,.891,.933)
    .pelt(tuft,s*.054,.149,.055,.938,.893,.935,371,.291)
    .oval(fur,s*.291,-.599,-.26,.602,.863,.681)
    .pelt(fur,s*.291,-.599,-.26,.612,.863,.689,211,.274)
    .oval(fur,-s*.133,-.699,.355,.577,.912,.613,-s*.16)
-   .pelt(fur,-s*.133,-.699,.355,.577,.912,.613,155,.262).build(shoulder)
+   .pelt(fur,-s*.133,-.699,.355,.577,.912,.613,155,.262).build(shoulder).scale.y=1.131
   new Sculpt().shape(shadow,[[-1.45,.382,.443],[-1.02,.525,.531],[-.48,.776,.745],[-.075,.745,.765],[.33,.423,.456]],11)
    .oval(fur,s*.207,-.494,.177,.611,.882,.656,s*.121)
-   .pelt(fur,0,-.525,.057,.795,1.003,.784,371,.257).build(elbow)
+   .pelt(fur,0,-.525,.057,.795,1.003,.784,371,.257).build(elbow).scale.y=1.18
   const hand=new Sculpt()
   hand.oval(dark,0,-.194,.054,.565,.461,.496)
    .oval(skin,-s*.486,-.234,.264,.189,.302,.36,s*.341)
@@ -154,18 +155,52 @@ function limb(body,s) {
   }
   hand.build(fist)
   const hip=group(body,.806*s,-.03,-.029)
-  const knee=group(hip,0,-.828,0)
+  const knee=group(hip,0,-1.18,0)
   new Sculpt().oval(fur,0,-.236,0,.646,.912,.688)
-    .pelt(fur,0,-.236,0,.649,.916,.684,161,.281).build(hip)
-  const leg=new Sculpt()
-  leg.oval(shadow,0,-.32,0,.449,.604,.483)
-    .oval(dark,0,-.689,.309,.528,.241,.726,0,-.276)
-  for(let i=0;i<4;i++) leg.oval(skin,s*(.223*i-.335),-.539,.891,.123,.15,.307,0,-.276)
-  leg.build(knee)
-  return {s,shoulder,elbow,fist,hip,knee}
+    .pelt(fur,0,-.236,0,.649,.916,.684,161,.281).build(hip).scale.y=1.436
+  const leg=new Sculpt(), foot=group(knee,0,-1.025,0)
+  new Sculpt().oval(shadow,0,-.452,0,.449,.728,.483).build(knee)
+  leg.oval(dark,0,0,.309,.528,.241,.726)
+  for(let i=0;i<4;i++) leg.oval(skin,s*(.223*i-.335),-.096,.891,.123,.15,.307)
+  leg.build(foot)
+  return {s,shoulder,elbow,fist,hip,knee,foot}
 }
+const down=new Vector3(0,-1,0), aim=new Vector3(), upper=new Quaternion(), lower=new Quaternion()
+// Independent downward and inward arcs let each fist meet the pectorals on
+// alternate beats. Resolve the forearm in the moving shoulder's local frame.
+function beatChest(shoulder,elbow,fist,s,power,beat){
+  upper.setFromUnitVectors(down,aim.set(s*(1.16-.54*beat),-1.127,.87+.23*beat).normalize())
+  lower.setFromUnitVectors(down,aim.set(-s*(.44+beat*.86),.21-.28*beat,1.49-1.064*beat).normalize())
+  shoulder.quaternion.slerp(upper,power)
+  elbow.quaternion.slerp(lower.premultiply(upper.invert()),power)
+  fist.rotation.x+=power*(.25+beat*.63)
+}
+
+// Two-bone contact solve in the body's moving frame. Poles bend the
+// elbows outward/back and the knees forward as the silverback changes stance.
+const target=new Vector3(), pole=new Vector3(), axis=new Vector3(), local=new Quaternion()
+function plant(body,a,b,c,x,y,z,poleX,poleZ,power) {
+  if(power<=0) return
+  const lengthA=-b.position.y, lengthB=-c.position.y
+  local.copy(body.quaternion).invert()
+  target.set(x,y,z).sub(body.position).applyQuaternion(local).sub(a.position)
+  const d=Math.min(target.length(),lengthA+lengthB-.002)
+  target.normalize()
+  pole.set(poleX,0,poleZ).applyQuaternion(local)
+  pole.addScaledVector(target,-target.dot(pole)).normalize()
+  const projection=(d*d+lengthA*lengthA-lengthB*lengthB)/(2*d)
+  axis.copy(target).multiplyScalar(projection).addScaledVector(pole,Math.sqrt(max(0,lengthA*lengthA-projection*projection)))
+  lower.setFromUnitVectors(down,target.multiplyScalar(d).sub(axis).normalize())
+  upper.setFromUnitVectors(down,axis.normalize())
+  a.quaternion.slerp(upper,power)
+  b.quaternion.slerp(aimRotation.copy(upper).invert().multiply(lower),power)
+  c.quaternion.slerp(lower.invert().multiply(local),power)
+}
+const aimRotation=new Quaternion()
+
 export function createGorilla() {
   const root=group(), body=group(root,0,1.654,-.521)
+  root.scale.setScalar(1.58)
   torso(body)
   const {head,jaw,throat}=face(body)
   const limbs=[limb(body,-1),limb(body,1)]
@@ -173,32 +208,42 @@ export function createGorilla() {
   root.userData.animate = function(t,action='idle',phase=0,speed=0){
     const hero=action==='hero', running=action==='run'
     const p=phase, arch=sin(p*PI), breath=sin(t*2.67)
-    const roar=hero ? .92+.075*sin(t*4.6) : action==='roar' ? ease(p,0,.2)*ease(p,1,.72) : 0
+    const drum=action==='drum'?ease(p,0,.242)*ease(p,1,.791):0
+    const roar=hero ? .92+.075*sin(t*4.6) : drum?drum*(.86+.134*cos(p*PI*14)) : action==='roar' ? ease(p,0,.2)*ease(p,1,.72) : 0
     const jump=action==='jump'?arch:0, hurt=action==='hurt'?arch:0, dead=action==='dead'?ease(p,0,.81):0
     const swing=action==='attack' ? ease(p,0,.29)-2.25*ease(p,.29,.55)+1.25*ease(p,.55,1) : 0
     const launch=action==='throw'?ease(p,0,.32)*ease(p,.755,.45):0
     const raise=action==='slam'?ease(p,0,.357)*ease(p,.64,.444):0
     const land=action==='slam'?ease(p,.485,.644)*ease(p,1,.774):0
-    const stride=running?max(.28,speed):0, cycle=t*9.8
-    body.position.y=1.651+.051*breath+.172*stride*sin(2*cycle)+.22*raise-.51*land-1.06*dead
-    body.rotation.set(.021*breath+.123*stride-.097*roar-.213*raise+.333*land-.13*hurt-.25*jump-1.48*dead,
-      -.4*swing+.16*stride*cos(cycle)-.33*launch,.052*stride*sin(cycle)+.106*hurt)
-    head.rotation.set(.015*breath+.109*roar+.042*roar*sin(t*8)-.29*hurt+.197*land+.11*jump-.137*stride+.08*raise,
+    const pound=drum*ease(p,.123,.257)*ease(p,.876,.758)
+    const rhythm=(p-.2375)*PI*10
+    const stride=running?max(.28,speed):0, cycle=t*6.11
+    const stand=max(drum,raise,launch*.823)
+    const tilt=.613-.814*stand+.018*breath+.062*stride-.082*roar+.215*land-.106*hurt-.471*jump-1.82*dead
+    body.position.set(0,2.087+.039*breath+.117*stride*cos(2*cycle)+.182*stand-.396*land-1.29*dead,-1.085+.684*stand)
+    body.rotation.set(tilt,-.44*swing+.139*stride*cos(cycle)-.33*launch,
+      .064*stride*sin(cycle)+.106*hurt+.068*pound*sin(rhythm))
+    head.rotation.set(-tilt+.122+.017*breath-.111*roar+.048*roar*sin(t*8)-.214*hurt+.281*land+.147*jump+.157*stand,
       .076*cos(t*1.9)-.057*stride*cos(cycle)+.296*swing,.031*sin(t*4)*roar-.084*hurt)
     const open=.09+.021*breath+.998*roar+.438*raise+.54*jump+.556*hurt+.341*Math.abs(swing)+.242*stride
     jaw.rotation.x=.48*open
     jaw.position.y=.01-.542*open
     jaw.position.z=.622+.293*open
     throat.scale.y=.22+.728*sin(open)
-    for(const {s,shoulder,elbow,fist,hip,knee} of limbs){
-      const step=sin(cycle)*stride*s
+    for(const {s,shoulder,elbow,fist,hip,knee,foot} of limbs){
+      const step=sin(cycle)*stride*s, lift=cos(cycle)*stride*s
       const hit=s<0?swing:0, toss=s<0?launch:0
-      shoulder.rotation.set(-.12+.683*step-.74*jump+.188*roar-.29*hurt-2.57*(raise+toss)-.35*land+.793*hit-.46*dead,
+      shoulder.rotation.set(-tilt-.12+.683*step-.74*jump+.188*roar-.29*hurt-2.57*(raise+toss)-.35*land+.793*hit-.46*dead,
         s*(.14-.47*hit),s*(.371+.029*breath+.143*step+.287*roar+.065*roar*sin(t*5)+.363*jump+.188*raise+.868*dead))
       elbow.rotation.set(-.466-.25*step-.356*roar-.71*(raise+toss)+.24*land+.27*hit-.51*jump,0,-s*(.47+.053*breath+.118*roar))
-      fist.rotation.x=.354+.221*step+.247*roar-.38*raise
-      hip.rotation.set(-.463-.684*step-.84*jump-.316*land,0,s*.102)
-      knee.rotation.x=.834+.53*max(step,0)+1.016*jump+.447*land
+      fist.rotation.set(.354+.221*step+.247*roar-.38*raise,0,0)
+      const free=max(stand,jump,hurt,dead,Math.abs(hit))
+      plant(body,shoulder,elbow,fist,s*2.084,.682+.617*max(0,lift),1.766+1.001*step,s,-.71,1-free)
+      if(pound>0) beatChest(shoulder,elbow,fist,s,pound,ease(s*sin(rhythm),-.87,.973))
+      hip.rotation.set(-tilt-.463-.684*step-.84*jump-.316*land,0,s*.102)
+      knee.rotation.set(.834+.53*max(step,0)+1.016*jump+.447*land,0,0)
+      foot.rotation.set(-.328,0,0)
+      plant(body,hip,knee,foot,s*.948,.244+.382*max(0,-lift),-1.369+.574*stand-.852*step,s*.23,1,1-max(dead,jump))
     }
   }
   root.userData.animate(0)
