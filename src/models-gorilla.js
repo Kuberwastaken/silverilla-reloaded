@@ -11,6 +11,7 @@ function face(body) {
   // The sagittal crest, temporal muscles and a backward-swept mane.
   b.shape(fur,[[-.36,.59,.46,.04],[.12,.89,.75,.13],[.73,1.06,1.02,.03],[1.31,.96,1,-.1],[1.71,.69,.79,-.22],[1.94,.34,.5,-.3],[2.01,.115,.24,-.32]],14)
    .pelt(fur,0,.83,-.067,1.08,1.17,1.036,470,.335)
+   .pelt(fur,0,1.33,-.193,.89,.651,.797,214,.275)
    .oval(shadow,0,.78,.559,.933,.924,.53,0,0,0,14)
    .oval(dark,0,.91,.754,.822,.638,.361,0,0,0,14)
    .oval(ink,0,.899,.912,.772,.398,.309,0,0,0,14)
@@ -110,6 +111,12 @@ function torso(body) {
    .pelt(silver,0,1.566,-.296,1.746,1.578,.902,404,.407)
    .oval(tuft,0,2.316,.431,1.604,1.143,1.239)
    .pelt(tuft,0,2.316,.431,1.604,1.143,1.239,364,.447)
+  for(let i=0;i<118;i++){
+    const x=b.rand()*1.97-.985
+    const z=b.rand()*1.467-.128
+    const y=2.316+1.143*Math.sqrt(1-(x/1.604)**2-((z-.431)/1.239)**2)
+    b.shard(tint(tuft,.534+b.rand()*.676),[x,y-.135,z],[x*1.31,y+.082*b.rand(),z-.128-b.rand()*.129],.092,.089)
+  }
   for(const s of [-1,1]){
     b.oval(skin,s*.767,1.508,1.27,.993,.732,.583,s*.169,.241,s*.161,14)
      .oval(dark,s*.386,.698,1.271,.556,.291,.342,s*.041)
@@ -216,14 +223,15 @@ export function createGorilla() {
     const raise=action==='slam'?ease(p,0,.357)*ease(p,.64,.444):0
     const land=action==='slam'?ease(p,.485,.644)*ease(p,1,.774):0
     const pound=drum*ease(p,.123,.257)*ease(p,.876,.758)
-    const rhythm=(p-.2375)*PI*10
+    // The heavy strikes at .29, .51 and .73 release the combat waves.
+    const rhythm=(p-.235)*PI/.11
     const stride=running?max(.28,speed):0, cycle=t*6.11
     const stand=max(drum,raise,launch*.823)
-    const tilt=.613-.814*stand+.018*breath+.062*stride-.082*roar+.215*land-.106*hurt-.471*jump-1.82*dead
-    body.position.set(0,2.087+.039*breath+.117*stride*cos(2*cycle)+.182*stand-.396*land-1.29*dead,-1.085+.684*stand)
+    const tilt=.613-.814*stand+.018*breath+.062*stride-.082*roar+.215*land-.106*hurt-.471*jump-2.251*dead
+    body.position.set(0,2.087+.039*breath+.117*stride*cos(2*cycle)+.182*stand-.396*land-.932*dead,-1.085+.684*stand)
     body.rotation.set(tilt,-.44*swing+.139*stride*cos(cycle)-.33*launch,
       .064*stride*sin(cycle)+.106*hurt+.068*pound*sin(rhythm))
-    head.rotation.set(-tilt+.122+.017*breath-.111*roar+.048*roar*sin(t*8)-.214*hurt+.281*land+.147*jump+.157*stand,
+    head.rotation.set(-tilt*(1-dead)+.122+.017*breath-.111*roar+.048*roar*sin(t*8)-.214*hurt+.281*land+.147*jump+.157*stand,
       .076*cos(t*1.9)-.057*stride*cos(cycle)+.296*swing,.031*sin(t*4)*roar-.084*hurt)
     const open=.09+.021*breath+.998*roar+.438*raise+.54*jump+.556*hurt+.341*Math.abs(swing)+.242*stride
     jaw.rotation.x=.48*open
@@ -233,15 +241,15 @@ export function createGorilla() {
     for(const {s,shoulder,elbow,fist,hip,knee,foot} of limbs){
       const step=sin(cycle)*stride*s, lift=cos(cycle)*stride*s
       const hit=s<0?swing:0, toss=s<0?launch:0
-      shoulder.rotation.set(-tilt-.12+.683*step-.74*jump+.188*roar-.29*hurt-2.57*(raise+toss)-.35*land+.793*hit-.46*dead,
+      shoulder.rotation.set(-tilt*(1-dead)-.12+.683*step-.74*jump+.188*roar-.29*hurt-2.57*(raise+toss)-.35*land+.793*hit-.46*dead,
         s*(.14-.47*hit),s*(.371+.029*breath+.143*step+.287*roar+.065*roar*sin(t*5)+.363*jump+.188*raise+.868*dead))
       elbow.rotation.set(-.466-.25*step-.356*roar-.71*(raise+toss)+.24*land+.27*hit-.51*jump,0,-s*(.47+.053*breath+.118*roar))
       fist.rotation.set(.354+.221*step+.247*roar-.38*raise,0,0)
       const free=max(stand,jump,hurt,dead,Math.abs(hit))
       plant(body,shoulder,elbow,fist,s*2.084,.682+.617*max(0,lift),1.766+1.001*step,s,-.71,1-free)
       if(pound>0) beatChest(shoulder,elbow,fist,s,pound,ease(s*sin(rhythm),-.87,.973))
-      hip.rotation.set(-tilt-.463-.684*step-.84*jump-.316*land,0,s*.102)
-      knee.rotation.set(.834+.53*max(step,0)+1.016*jump+.447*land,0,0)
+      hip.rotation.set(-tilt*(1-dead)-.463-.684*step-.84*jump-.316*land,0,s*.102)
+      knee.rotation.set(.834+.53*max(step,0)+1.016*jump+.447*land-.622*dead,0,0)
       foot.rotation.set(-.328,0,0)
       plant(body,hip,knee,foot,s*.948,.244+.382*max(0,-lift),-1.369+.574*stand-.852*step,s*.23,1,1-max(dead,jump))
     }

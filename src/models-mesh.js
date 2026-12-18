@@ -132,6 +132,17 @@ export class Sculpt extends Blocks {
     const length=v.length(), q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize())
     return this.shape(c,[[0,r,d],[length,r*tip,d*tip]],n,p=>p.applyQuaternion(q).add(u))
   }
+  // Fur roots are inside the skin, so each clump needs only three facets.
+  tuft(c,base,tip,r) {
+    const p=new T.Vector3(...base), v=new T.Vector3(...tip)
+    const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.clone().sub(p).normalize())
+    const a=new T.Vector3(0,0,r*.8).applyQuaternion(q).add(p)
+    const b=new T.Vector3(.866*r,0,-r*.4).applyQuaternion(q).add(p)
+    const d=new T.Vector3(-.866*r,0,-r*.4).applyQuaternion(q).add(p)
+    this.face(c,a,b,v,.93)
+    this.face(c,b,d,v,1.05)
+    this.face(c,d,a,v,.97)
+  }
   // Clumps lie along the surface tangent, with a few longer flyaways.
   pelt(c,x,y,z,w,h,d,count,len=.34) {
     for(let i=0;i<count;i++){
@@ -140,7 +151,7 @@ export class Sculpt extends Blocks {
       const l=len*(.62+.91*this.rand())
       const base=[x+w*px*.911,y+h*v*.927,z+d*pz*.919]
       const tip=[base[0]+l*(px*.63+this.rand()*.29-.14),base[1]-l*(1-v*.75),base[2]+l*(pz*.6+this.rand()*.31-.155)]
-      this.shard(tint(c,.52+this.rand()*.96),base,tip,.22*l,.17*l,3)
+      this.tuft(tint(c,.52+this.rand()*.96),base,tip,.22*l)
     }
     return this
   }
