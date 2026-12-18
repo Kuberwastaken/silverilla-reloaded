@@ -221,7 +221,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   }
   const drops = []
   function foodDrop(tree) {
-    if (random() > 0.27) return
+    if (loot() > 0.18) return
     const obj = engine.apple(tree, p)
     drops.push(obj)
   }
@@ -242,8 +242,8 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       if (!broken) audio.fx('chest')
       p.chests++
       const tier = ['common', 'rare', 'legendary', 'mythic'].indexOf(a.rarity)
-      const wood = 2 + tier + Math.floor(loot() * 3),
-        stone = 1 + tier + Math.floor(loot() * 2)
+      const wood = tier === 0 ? 1 : 2,
+        stone = 1 + Math.floor(loot() * 2)
       p.wood += wood
       p.stone += stone
       if (tier === 2) award('loot')
@@ -266,7 +266,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
         p.charms.push(key)
         if (p.charms.length === 4) award('scavenger')
         notice(charms[key][0] + ' • ' + charms[key][1])
-      } else if (loot() < 0.35) {
+      } else if (loot() < 0.23) {
         p.berries++
         notice('+1 food')
       }
@@ -283,7 +283,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       z = tree.z + cos(yaw) * tree.r
     audio.fx('chop')
     fx.burst('chop', x, p.y + 1.24, z)
-    world.chop(tree, min(1, tree.cut / 6))
+    world.chop(tree, min(1, tree.cut / 6), p)
     shake = 0.12
     if (tree.cut >= 6) {
       world.remove(tree, false, p)
@@ -326,9 +326,9 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (ore) {
       world.remove(a)
       p.iron += 3
-      p.stone += 2
+      p.stone++
       award('miner')
-      hud.gain('+3 iron  +2 stone')
+      hud.gain('+3 iron  +1 stone')
       audio.fx('blade')
     } else {
       if (p.weapon === 'hand') award('smash')

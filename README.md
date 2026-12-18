@@ -44,7 +44,7 @@ The game only runs in a landscape window. On supported phones, tap **Switch to l
 ## Surviving the challenge
 
 - The lightning bar tracks stamina. Sprinting and climbing drain it, jumps spend 8 and dashes spend 18. Walk or stop to recover. Drops up to seven metres are safe. Short falls beyond that cost a few HP, while tall cliffs can kill you. Sheer rock faces block climbing even when you jump or dash. Water cushions the landing.
-- Walk over sticks, rocks and food. Hold attack while facing a trunk. A stone axe fells a tree in two hits. A tree yields four wood and can drop an apple.
+- Walk over sticks, rocks and food. Hold attack while facing a trunk. A stone axe fells a tree in two hits. A tree yields four wood and can drop an apple. Only 15 loose sticks are scattered across the whole island. The starting stick, stone and common chest provide enough for an axe or pickaxe.
 - Berries grow in meadows and jungle. Mushrooms favor swamp and sheltered forest. Each food heals 30 HP. Craft an off-hand torch with one wood to see farther at night.
 - Press F to open a chest, or hold attack to smash it. The split on the lid or trunk grows with each hit. Fists take eight hits on a chest. The axe is faster.
 - Drag stacks between the 27 backpack spaces and the bottom row of nine quick slots. Press 1–9 to hold any stack or select an empty hand. Hover over a backpack item and press a number to put it in that slot. Tap a weapon to equip it. Select an ingredient and tap the 2×2 grid, or choose a recipe from the list beside the grid and take the result. Crafting only consumes the materials once you take the result.

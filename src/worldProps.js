@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { harvestBurst } from './worldHarvest.js'
 import { carveOre, carvePickup, isPickup } from './worldPickups.js'
 import { paintedTile, projectUV, randomStream } from './worldTexture.js'
 
@@ -811,13 +812,16 @@ export function populate(root, land, seed) {
     !items.some((o) => o.rarity === 'common')
   )
     return null
-  for (const [kind, count] of [
-    ['ore', 38],
-    ['chest', 44],
-    ['stick', 152],
-    ['berry', 36],
-    ['mushroom', 24],
-    ['rock', 135],
+  // Keep salvage sparse and spread out. Even collecting every loose
+  // stick on the island leaves the ship short of timber.
+  // Counts below exclude the starting kit, crew cache and summit loot.
+  for (const [kind, count, spacing] of [
+    ['ore', 15, 12],
+    ['chest', 19, 14],
+    ['stick', 14, 17],
+    ['berry', 14, 8],
+    ['mushroom', 10, 6],
+    ['rock', 38, 9],
   ]) {
     let n = 0
     for (let i = 0; i < 6500 && n < count; i++) {
@@ -828,19 +832,20 @@ export function populate(root, land, seed) {
         y > 24 ||
         slope(x, z) > (kind === 'chest' ? 0.22 : 0.36) ||
         biome(x, z) === 'lava' ||
-        fromSpawn(x, z) < 9 ||
+        fromSpawn(x, z) < 16 ||
         reserved(x, z) ||
         fromBoss(x, z) < 7 ||
         (kind === 'chest' && sightline(x, z)) ||
         mythics.some((o) => (x - o.x) ** 2 + (z - o.z) ** 2 < 3.6 ** 2) ||
-        !clear(x, z, kind === 'chest' ? 5.4 : 1.6)
+        !clear(x, z, kind === 'chest' ? 5.4 : 1.6) ||
+        items.some((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < (o.kind === kind ? spacing : 4.5) ** 2)
       )
         continue
       const area = biome(x, z)
       if (kind === 'ore' && area !== 'basalt' && area !== 'desert' && rand() < 0.57) continue
       if (kind === 'berry' && area !== 'meadow' && area !== 'jungle') continue
       if (kind === 'mushroom' && area !== 'swamp' && (area !== 'jungle' || clear(x, z, 3.7))) continue
-      const rarity = kind === 'chest' ? (n < 4 ? 'legendary' : n < 13 ? 'rare' : 'common') : undefined
+      const rarity = kind === 'chest' ? (n < 3 ? 'legendary' : n < 8 ? 'rare' : 'common') : undefined
       drop(x, z, kind, rarity)
       n++
     }
@@ -976,11 +981,23 @@ export function populate(root, land, seed) {
     chestParts = {}
   function openLid(slot, actor) {
     const { object: o, rotation } = slot
+    if (hypot(playerX - o.x, playerZ - o.z) > 50) return
     const parts = (chestParts[o.rarity] ??= ['base', 'lid', 'jewel'].map((k) => loot(o.rarity, k)))
     const body = new T.Mesh(parts[0], materials.plank)
     const hinge = new T.Group(),
       lid = new T.Mesh(parts[1], materials.plank)
-    const jewel = new T.Mesh(parts[2], materials.plank)
+    const jewel = new T.Mesh(parts[2], new T.MeshBasicMaterial({ vertexColors: true }))
+    body.name = 'Opened chest'
+    hinge.name = 'Lid hinge'
+    const treasure = shape()
+    for (let i = 0; i < 18; i++) {
+      const x = ((i % 6) - 2.5) * 0.215,
+        z = (Math.floor(i / 6) - 1) * 0.21
+      treasure.gem(x, 0.792 + 0.035 * sin(i), z, 0.155, 0.094, 0.14, i % 3 === 0 ? 0xffc334 : 0xffec71, 6)
+    }
+    const gold = new T.Mesh(treasure.geometry(), jewel.material)
+    gold.position.y = -0.17
+    body.add(gold)
     body.position.set(o.x, o.y, o.z)
     // Front and back are symmetric. Hinge away from the arriving player.
     const behind =
@@ -993,21 +1010,26 @@ export function populate(root, land, seed) {
     hinge.add(lid)
     body.add(hinge, jewel)
     root.add(body)
-    opening.add({ body, hinge, jewel, age: 0 })
+    opening.add({ body, hinge, jewel, gold, burst: harvestBurst(root, o), age: 0 })
   }
   function animateLoot(dt) {
     for (const a of opening) {
       const t = (a.age += dt)
-      a.hinge.rotation.x = -1.91 * (1 - Math.exp(-9 * t) * Math.cos(9 * t))
+      a.hinge.rotation.x = -1.87 * (1 - Math.exp(-7.4 * t) * Math.cos(8.2 * t))
+      a.gold.position.y = -0.17 * (1 - T.MathUtils.smoothstep(t, 0.06, 0.28))
+      a.burst.update(t)
       a.jewel.rotation.y = t * 6
       a.jewel.position.y = Math.sin(Math.min(1, t) * Math.PI * 0.7) * 1.17
       const shrink = Math.max(0, Math.min(1, (1.4 - t) * 3))
-      a.jewel.scale.setScalar(shrink)
+      a.jewel.scale.setScalar(shrink * (1 + 0.33 * T.MathUtils.smoothstep(t, 0.12, 0.42)))
       a.jewel.position.y += (1 - shrink) * 1.6
       const distance = Math.hypot(playerX - a.body.position.x, playerZ - a.body.position.z)
       a.body.scale.setScalar(Math.max(0.001, Math.min(1, distance * 0.72, (1.6 - t) * 3)))
       if (t > 1.6) {
         a.body.removeFromParent()
+        a.gold.geometry.dispose()
+        a.jewel.material.dispose()
+        a.burst.dispose()
         opening.delete(a)
         if (!opening.size) {
           for (const parts of Object.values(chestParts)) for (const part of parts) part.dispose()
@@ -1037,11 +1059,17 @@ export function populate(root, land, seed) {
       slot.age += dt
       const { age, progress, axis, object, mesh, index } = slot
       const falling = object.removed
-      const u = Math.min(1, age / 0.73)
+      const u = Math.min(1, age / 0.89)
       const shake = (0.11 + 0.06 * progress) * Math.exp(-age * 7) * sin(age * 23)
-      const angle = falling ? shake + 1.54 * T.MathUtils.smoothstep(u, 0.08, 0.87) : shake + 0.05 * progress
-      const scale = falling ? 1 - T.MathUtils.smoothstep(u, 0.58, 1) : 1
+      // The crown accelerates into the ground, then rebounds once.
+      const swing = Math.min(1, u / 0.71)
+      const angle = falling
+        ? shake + 1.43 * swing * swing - 0.074 * Math.sin(Math.PI * Math.max(0, (u - 0.71) / 0.29))
+        : shake + 0.05 * progress
+      const scale = falling ? 1 - T.MathUtils.smoothstep(u, 0.74, 1) : 1
+      slot.burst?.update(age)
       if (falling && u === 1) {
+        slot.burst?.dispose()
         motion.delete(slot)
         dirty = true
         continue
@@ -1131,6 +1159,7 @@ export function populate(root, land, seed) {
     obj.removed = true
     if (obj.kind === 'tree') {
       chop(obj, 1, actor)
+      if (hypot(obj.x - playerX, obj.z - playerZ) < 32) slot.burst = harvestBurst(root, obj, slot.axis)
       land.shade(obj.x, obj.z, 2.85 * slot.scale, 0.63, true)
       land.shade(obj.x, obj.z, 5 * slot.scale, 0.22, true)
     } else if (obj.kind === 'chest') {
