@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { createHuman, createWeapon } from './models.js'
-import { Sculpt, group } from './models-mesh.js'
+import { avatarFace } from './portraitFace.js'
+import { Sculpt, ease, group } from './models-mesh.js'
 
 const art = {
   chestplate: [
@@ -166,7 +167,21 @@ function createPortrait() {
   renderer.setClearColor(0x000000)
   const canvas = renderer.domElement
   canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:pan-y'
-  canvas.setAttribute('aria-hidden', 'true')
+  canvas.setAttribute('aria-label', 'Tap to make a face')
+  canvas.title = 'Tap to make a face'
+  canvas.style.cursor = 'pointer'
+  let clickedAt = -Infinity
+  canvas.tabIndex = 0
+  canvas.setAttribute('role', 'button')
+  canvas.onclick = () => {
+    clickedAt = performance.now() * 0.001
+  }
+  canvas.onkeydown = (event) => {
+    if (event.key === 'Enter' || event.code === 'Space') {
+      event.preventDefault()
+      if (!event.repeat) canvas.click()
+    }
+  }
   const scene = new T.Scene()
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 12)
   camera.position.set(0, 1.29, 6)
@@ -193,6 +208,7 @@ function createPortrait() {
   }
   const skin = rig.figure.geometry.clone()
   const dressed = rig.armored
+  const makeFace = avatarFace(rig, skin, dressed)
   let costume = skin
   rig.figure.geometry = skin
   for (const hand of hands) {
@@ -218,8 +234,8 @@ function createPortrait() {
     for (const piece of armor) piece.visible = !!player.armor
     hands[0].set(player.weapon)
     hands[1].set(player.offhand)
-    canvas.setAttribute('role', 'presentation')
   }
+  const focus = new T.Vector3()
   const q = new T.Quaternion(),
     euler = new T.Euler()
   let aimX = 0,
@@ -228,12 +244,17 @@ function createPortrait() {
     lookY = 0,
     width = 0,
     height = 0
-  canvas.onpointermove = (event) => {
+  // Look toward nearby slots and recipes. Once the player taps the
+  // character, reset the gaze so the wink faces the viewer directly.
+  function follow(event) {
+    if (!canvas.isConnected || event.pointerType === 'touch') return
     const rect = canvas.getBoundingClientRect()
-    aimX = (event.clientX - rect.left) / rect.width - 0.5
-    aimY = (event.clientY - rect.top) / rect.height - 0.5
+    if (!rect.width || !rect.height) return
+    aimX = 0.44 * Math.tanh(1.76 * ((event.clientX - rect.left) / rect.width - 0.5))
+    aimY = 0.385 * Math.tanh(2 * ((event.clientY - rect.top) / rect.height - 0.5))
   }
-  canvas.onpointerleave = canvas.onpointercancel = () => {
+  window.addEventListener('pointermove', follow, { passive: true })
+  canvas.onpointercancel = () => {
     aimX = aimY = 0
   }
   function draw(t) {
@@ -244,23 +265,30 @@ function createPortrait() {
       width = w
       height = h
       const aspect = w / h,
-        extent = Math.max(1.067, 0.782 / aspect)
+        extent = Math.max(1.224, 0.811 / aspect)
       Object.assign(camera, { left: -extent * aspect, right: extent * aspect, top: extent, bottom: -extent })
       camera.updateProjectionMatrix()
       const ratio = Math.min(2, window.devicePixelRatio || 1, 600 / Math.max(w, h))
       renderer.setSize(Math.ceil(w * ratio), Math.ceil(h * ratio), false)
     }
-    lookX += 0.17 * (aimX - lookX)
-    lookY += 0.17 * (aimY - lookY)
+    const age = t - clickedAt
+    const zoom = ease(age, 0, 0.213) * ease(age, 1.581, 1.264)
+    const wink = ease(age, 0.101, 0.258) * ease(age, 1.263, 0.986)
+    const anticipation = 0.148 * ease(age, 0.062, 0.16) * ease(age, 0.385, 0.182)
+    camera.zoom = 1 + 0.871 * zoom + anticipation
+    lookX += 0.217 * (aimX * (1 - zoom) - lookX)
+    lookY += 0.217 * (aimY * (1 - zoom) - lookY)
+    camera.updateProjectionMatrix()
     const breath = Math.sin(2.67 * t)
     hero.userData.animate(t)
     rig.figure.geometry = costume
     hero.rotation.y = 0.105 + 0.074 * Math.sin(t * 0.95) + lookX * 0.376
     rig.head.rotation.set(
-      -0.043 + 0.023 * breath + lookY * 0.46,
-      -0.136 + 0.108 * Math.sin(t * 1.447) + lookX * 0.51,
+      -0.043 + 0.023 * breath + lookY * 0.319,
+      -0.136 + 0.108 * Math.sin(t * 1.447) + lookX * 0.334,
       -0.031 * breath
     )
+    makeFace(t, lookX, lookY, wink)
     rig.spine.rotation.set(0.035 + 0.027 * breath, 0.051 * Math.sin(t * 1.39), -0.044)
     for (let i = 0; i < 2; i++) {
       const { s, arm, elbow } = rig.sides[i],
@@ -278,9 +306,15 @@ function createPortrait() {
       item.quaternion.setFromEuler(euler.set(tilt + 0.035 * breath, twist, -s * lean)).premultiply(q)
       item.userData.animate?.(t, 0, true)
     }
+    // Follow the actual bobbing skull during the gag, keeping the tongue,
+    // sides of the head and raised brow clear of the portrait's boundary.
+    rig.head.localToWorld(focus.set(0, 0.281, 0.101))
+    camera.position.x = focus.x * zoom
+    camera.position.y = 1.457 + (focus.y - 1.063 - 0.06 * focus.z) * zoom
     renderer.render(scene, camera)
   }
   function dispose() {
+    window.removeEventListener('pointermove', follow)
     for (const hand of hands) for (const item of hand.cache.values()) scene.add(item)
     const seen = new Set([skin, dressed])
     scene.traverse((o) => {
