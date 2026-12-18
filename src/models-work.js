@@ -54,8 +54,7 @@ function workshop(root) {
 // because the arm bones live on a second independently rotating joint.
 function placeHand(hips, spine, side, wrist, x, y, z, a, weight) {
   pos.set(x, y, z).sub(hips.position).applyQuaternion(rotation.copy(hips.quaternion).invert())
-  const reach = pos.z
-  plant(spine, side.arm, side.elbow, wrist, pos.x, pos.y, reach, side.s, -0.86, weight)
+  plant(spine, side.arm, side.elbow, wrist, pos.x, pos.y, pos.z, side.s, -0.86, weight)
   forearm
     .copy(hips.quaternion)
     .multiply(spine.quaternion)
@@ -82,13 +81,12 @@ export function workPoses(root, hips, spine, head, sides, grip, palm, style) {
     const contact = chop ? envelope(p, 0.345, 0.53, 0.577, 0.943) : 0
     const wind = chop ? arc(p, 0.036, 0.291, 0.502) : 0
     const rebound = chop ? arc(p, 0.549, 0.703, 0.914) : 0
-    const brace = chop ? envelope(p, 0, 0.156, 0.728, 1) : 0
     const pry = open ? envelope(p, 0.045, 0.31, 0.79, 0.985) : 0
     const pull = open ? ease(p, 0.81, 1) : 0
     const scoop = gather ? arc(p, 0, 0.52, 0.99) : 0
     const crouch = build ? envelope(p, 0, 0.176, 0.697, 0.929) : 0
     const tap = build
-      ? arc(p, 0.148, 0.311, 0.398) + arc(p, 0.346, 0.504, 0.583) + arc(p, 0.544, 0.683, 0.773)
+      ? arc(p, 0.148, 0.35, 0.415) + arc(p, 0.382, 0.504, 0.584) + arc(p, 0.556, 0.69, 0.773)
       : 0
     const done = build ? arc(p, 0.709, 0.887, 0.999) : 0
     const bend = pry * 0.453 + scoop + crouch * 0.901
