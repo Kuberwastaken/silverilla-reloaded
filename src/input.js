@@ -19,7 +19,7 @@ export function controls(canvas, options, action, active) {
   const pressed = new Set(),
     tapped = new Map()
   const stick = document.querySelector('#stick')
-  let look,
+  let jumpTouch,look,
     attack,
     joystick,
     mx = 0,
@@ -100,6 +100,7 @@ export function controls(canvas, options, action, active) {
     if (b) {
       e.preventDefault()
       const name = b.dataset.press
+      if(name==='jump')jumpTouch=e.pointerId
       if (name === 'attack') {
         input.swing = true
         attack = e.pointerId
@@ -138,6 +139,7 @@ export function controls(canvas, options, action, active) {
     input.dy += y * options.sensitivity
   })
   function lift(e) {
+    if(e.pointerId===jumpTouch)jumpTouch=null
     if (e.pointerId === look?.id) look = null
     if (e.pointerId === attack || (e.pointerType === 'mouse' && e.button === 0)) {
       input.swing = false
@@ -152,7 +154,7 @@ export function controls(canvas, options, action, active) {
   function reset() {
     pressed.clear()
     tapped.clear()
-    look = attack = null
+    look = attack = jumpTouch = null
     input.swing = false
     input.dx = input.dy = mx = mz = 0
     lockRequested = false
@@ -162,7 +164,7 @@ export function controls(canvas, options, action, active) {
     const has = (k) => +pressed.has(k)
     input.x = mx + has('KeyD') - has('KeyA')
     input.z = mz + has('KeyW') - has('KeyS')
-    input.jump = pressed.has('Space')
+    input.jump = pressed.has('Space')||jumpTouch!=null
     input.walk = !joystick && !has('ShiftLeft') && !has('ShiftRight')
     if (pressed.has('ArrowLeft')) input.dx -= 0.04
     if (pressed.has('ArrowRight')) input.dx += 0.04

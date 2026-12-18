@@ -7,15 +7,15 @@ const dashLength = 0.235
 export const dashCost = 18,
   jumpCost = 8
 export function fallDamage(distance, depth = 0) {
-  const drop = max(0, distance - 5)
+  const drop = max(0, distance - 7)
   const cushion = clamp(1 - depth / 1.45, 0, 1)
-  return Math.round(drop * 6.8 * cushion)
+  return Math.round(drop * (3 + min(5,drop * .39)) * cushion)
 }
 
 // Distances are in metres. Subdivide travel, not camera interpolation, so a
 // fast dash can't skip a thin trunk or a ledge when rendering gets expensive.
 export function runner(p, world, boss, boat, camera, settings, audio, damage, finish) {
-  let yaw = world.fall?.x !== undefined ? 0.68 * atan2(p.x - world.fall.x, p.z - world.fall.z) : 0
+  let yaw = world.spawn?.yaw ?? 0
   let pitch = 0.012,
     roll = 0,
     run = 0,
@@ -133,28 +133,30 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
           p.z = a.z + ((p.z - a.z) * r) / (d || 0.01)
         }
       }
-      const ground = world.height(p.x, p.z),
-        rise = ground - p.y
+      const ground = world.height(p.x, p.z)
       const travel = hypot(p.x - oldX, p.z - oldZ)
-      const steep = rise > 0.055 && rise > 1.13 * max(0.025, travel)
-      // A jump into a steep face starts a scramble. Holding forward and
-      // looking up keeps climbing. Release movement to drop back down.
-      if (steep && travel > 0.002) {
-        const climbing =
-          !p.exhausted && mag > 0.2 && (pitch > 0.09 || input.jump || vault > 0 || p.vy > 0 || boost)
-        if (!climbing || rise > 3.2) {
-          p.x = oldX
-          p.z = oldZ
-          if (mag > 0.2) p.climbing = 'ready'
-        } else {
-          if (!vault) {
-            vault = 0.38
-            audio.fx('grunt', 0.25)
-          }
-          const fraction = min(1, (6.9 * h) / rise)
-          p.x = oldX + (p.x - oldX) * fraction
-          p.z = oldZ + (p.z - oldZ) * fraction
-          p.climbing = true
+      const grade = (ground-world.height(oldX,oldZ))/max(travel,.00001)
+      // Check the terrain gradient, not just the elevation change in this
+      // frame. Short joystick steps and diagonal dashes cannot scale a wall.
+      if(travel>.00001 && grade>1.05){
+        const gx=(world.height(p.x+.1,p.z)-world.height(p.x-.1,p.z))*5
+        const gz=(world.height(p.x,p.z+.1)-world.height(p.x,p.z-.1))*5
+        const slope=max(grade,hypot(gx,gz))
+        const cliff=slope>2.65
+        const ahead=world.height(p.x+(p.x-oldX)/travel*.6,p.z+(p.z-oldZ)/travel*.6)
+        const above=p.y>max(ground,ahead)+.03
+
+        const gripping=!cliff&&input.jump&&pitch>.13&&mag>.2&&!boost&&!p.exhausted&&p.stamina>0
+        if(!above&&!gripping){
+          p.x=oldX
+          p.z=oldZ
+          if(mag>.2)p.climbing=cliff?'cliff':'ready'
+        }else if(!above&&ground>p.y){
+          if(!vault){vault=.5;audio.fx('grunt',.23)}
+          const fraction=min(1,(3.55*h)/max(ground-p.y,.001))
+          p.x=oldX+(p.x-oldX)*fraction
+          p.z=oldZ+(p.z-oldZ)*fraction
+          p.climbing=true
         }
       }
       const base = world.height(p.x, p.z)
@@ -191,7 +193,7 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
       moved += hypot(p.x - oldX, p.z - oldZ)
       if (p.grounded && world.biome(p.x, p.z) === 'lava') damage(14, 'Lava')
     }
-    if (p.climbing === true) spend(dt * 14)
+    if (p.climbing === true) spend(dt * 20)
     else if (sprint && moved > dt * 2 && p.grounded) spend(dt * 9.5)
     else {
       rest = max(0, rest - dt)
@@ -222,6 +224,13 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
       p.y + 1.62 + lag + (settings.motion ? bob - crouch : 0) + jiggle * 0.18 * sin(t * 48),
       p.z
     )
+    const shore=boss.telegraph
+    if(shore?.shoreReveal&&settings.motion&&!lookedAway){
+      const bearing=atan2(p.x-shore.x,p.z-shore.z)
+      const angle=atan2(sin(bearing-yaw),cos(bearing-yaw))
+      if(abs(input.dx)>.015)lookedAway=true
+      else yaw+=angle*(1-Math.exp(-dt*3.5))
+    }
     const firstLeap = boss.telegraph?.reveal ? boss.telegraph : null
     const since = boss.sightTime == null ? Infinity : t - boss.sightTime
     const nearReveal = (firstLeap && firstLeap.left < 0.85) || since < 4
@@ -254,7 +263,7 @@ export function runner(p, world, boss, boat, camera, settings, audio, damage, fi
     Object.assign(pose, {
       sprint,
       dash: dash > 0 ? 1 - dash / dashLength : 0,
-      vault: vault > 0 ? 1 - vault / 0.38 : 0,
+      vault: vault > 0 ? 1 - vault / 0.5 : 0,
       vy: p.vy,
       grounded: p.grounded,
       strafe: lateral,
