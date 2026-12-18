@@ -3,7 +3,8 @@ import * as T from 'three'
 // Project a spring-fed sheet over the actual cliff. The current accelerates
 // over the lip. Spray and low foamy rapids spread into the lagoon at its foot.
 export function makeFalls(root, land, random, sky) {
-  const { x, z, y, width } = land.fall
+  if(!land.fall)return ()=>{}
+  const { x, z, y, width, dx, dz } = land.fall
   const pos = [],
     uv = [],
     index = []
@@ -15,10 +16,11 @@ export function makeFalls(root, land, random, sky) {
         u = i / nx
       const v = t * 15 - 5
       const spread = 1 + 0.54 * T.MathUtils.smoothstep(v, 3, 10)
-      const px = x + (u - 0.5) * (width - 1.4) * spread
-      const pz = z + v
+      const side=(u-.5)*(width-1.4)*spread
+      const px=x+side*dz+v*dx,pz=z-side*dx+v*dz
       const h = Math.max(0.055, land.height(px, pz) + 0.14)
-      pos.push(px, h, pz + 0.32 * Math.sin(Math.PI * T.MathUtils.clamp(v / 5, 0, 1)))
+      const arc=.32*Math.sin(Math.PI*T.MathUtils.clamp(v/5,0,1))
+      pos.push(px+arc*dx,h,pz+arc*dz)
       uv.push(u, (v + y - h) / (y + 11))
       const n = j * (nx + 1) + i
       if (i < nx && j < nz) index.push(n, n + nx + 1, n + 1, n + 1, n + nx + 1, n + nx + 2)
@@ -89,9 +91,9 @@ export function makeFalls(root, land, random, sky) {
       const [a, b, c] = samples[i]
       const age = (t * (0.51 + b * 0.61) + a) % 1
       const size = (1 - age * 0.77) * (0.44 + c * 0.96)
-      const px = x + (b - 0.5) * width * (1 + age * 0.43)
+      const side=(b-.5)*width*(1+age*.43),along=5+age*(1+b*5)
       const py = age * (1 - age) * (c * 7 + 1)
-      matrix.makeScale(size * 1.35, size * 0.88, size).setPosition(px, py, z + 5 + age * (1 + b * 5))
+      matrix.makeScale(size * 1.35, size * 0.88, size).setPosition(x+side*dz+along*dx,py,z-side*dx+along*dz)
       foam.setMatrixAt(i, matrix)
     }
     foam.instanceMatrix.needsUpdate = true

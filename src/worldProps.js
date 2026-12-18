@@ -548,7 +548,7 @@ function reachableShelves({ height, biome, spawn, bossSpawn }, trees) {
     const here = queue[n]
     for (const offset of offsets) {
       const next = here + offset
-      if (passable[next] !== 1 || Math.abs(ground[next] - ground[here]) > 2.5) continue
+      if (passable[next] !== 1 || Math.abs(ground[next] - ground[here]) > .88) continue
       passable[next] = 2
       queue[tail++] = next
     }
@@ -574,17 +574,14 @@ export function populate(root, land, seed) {
   }
   const fromSpawn = (x, z) => hypot(x - spawn.x, z - spawn.z)
   const fromBoss = (x, z) => hypot(x - bossSpawn.x, z - bossSpawn.z)
-  function sightline(x, z) {
-    if (fromBoss(x, z) < 19) return true
-    if (z > fall.z - 4 && z < spawn.z + 4) {
-      const u = (spawn.z - z) / (spawn.z - fall.z)
-      if (
-        Math.abs(x - (spawn.x + (fall.x - spawn.x) * u)) < 7 + u * 7 ||
-        (Math.abs(x - spawn.x) < 9 && u < 0.44)
-      )
-        return true
-    }
-    return z < bossSpawn.z + 12 && z > volcano.z && Math.abs(x - bossSpawn.x) < 7
+  const {region,trail,wreck}=land
+  const fx=-sin(spawn.yaw),fz=-cos(spawn.yaw)
+  const local=(front,side)=>[spawn.x+front*fx-side*fz,spawn.z+front*fz+side*fx]
+  const reserved=(x,z)=>hypot(x-wreck.x,z-wreck.z)<11 || trail(x,z)<2.25
+  const sightline=(x,z)=>{
+    const u=(x-spawn.x)*fx+(z-spawn.z)*fz
+    const v=Math.abs((x-spawn.x)*fz-(z-spawn.z)*fx)
+    return fromBoss(x,z)<18 || reserved(x,z) || (u>0&&u<36&&v<(region==='jungle'?3.2:6.1)+u*.07)
   }
   const clear = (x, z, r) =>
     trees.every((tree) => (tree.x - x) ** 2 + (tree.z - z) ** 2 > r * r) &&
@@ -598,12 +595,21 @@ export function populate(root, land, seed) {
     trees.push(obj)
     place(type, x, y, z, scale, rotation, obj)
   }
-  // A natural frame and reachable timber on every starting beach.
-  addTree(spawn.x - 4.9, spawn.z - 5.3, 'palm', range(0.97, 1.23), -0.5)
-  addTree(spawn.x + 6, spawn.z - 6, 'palm', range(1.05, 1.34), 3.6)
-  addTree(spawn.x - 4.1, spawn.z + 3.8, 'palm', 0.83, 1.8)
-  addTree(bossSpawn.x - 12, bossSpawn.z - 4, 'palm', 1.32, 0.3)
-  addTree(bossSpawn.x + 14, bossSpawn.z - 6, 'palm', 1.51, 3.39)
+  const timber={beach:'palm',swamp:'mangrove',desert:'acacia',meadow:'jungle',jungle:'jungle',basalt:'acacia'}[region]
+  const flank=rand()<.5?1:-1
+  for(let i=0;i<3;i++){
+    const [x,z]=local(i===0?range(-2,2):range(-8.1,-4.3),i===1?-flank*range(3,6):flank*range(5.3,7.1))
+    if(height(x,z)>.22 && !reserved(x,z) && clear(x,z,4)) addTree(x,z,timber,range(.91,1.33),rand()*tau)
+  }
+  if(!trees.length || !trees.some(t=>fromSpawn(t.x,t.z)<8)){
+    const [x,z]=local(-2,-flank*5.65)
+    addTree(x,z,timber,1.07,rand()*tau)
+  }
+  // The densest starts use high canopies on the flanks, leaving the path open.
+  if(region==='swamp'||region==='jungle')for(let i=0;i<18;i++){
+    const [x,z]=local(range(6,24),(i%2?1:-1)*range(5.3,16))
+    if(height(x,z)>.18 && !reserved(x,z)&&clear(x,z,4.2)&&slope(x,z)<.46)addTree(x,z,timber,range(1.05,1.74),rand()*tau)
+  }
   const point = () => {
     const r = Math.sqrt(rand()) * 138,
       t = rand() * tau
@@ -623,7 +629,7 @@ export function populate(root, land, seed) {
       !clear(x, z, 4.9)
     )
       continue
-    if ((area === 'desert' && rand() < 0.9) || (area === 'meadow' && rand() < 0.63)) continue
+    if ((area === 'desert' && rand() < 0.94) || (area === 'meadow' && rand() < 0.76)) continue
     const type =
       area === 'desert'
         ? 'acacia'
@@ -643,11 +649,11 @@ export function populate(root, land, seed) {
     obj.rotation = rarity ? range(-0.75, 0.75) : rand() * tau
     place(rarity || kind, x, y, z, 1, obj.rotation, obj)
   }
-  drop(spawn.x - 1.11, spawn.z - 1.69, 'stick')
-  drop(spawn.x + 1.16, spawn.z - 1.47, 'rock')
-  drop(spawn.x + 3.56, spawn.z - 6.4, 'chest', 'common')
-  drop(spawn.x - 5.84, spawn.z - 2.35, 'berry')
-  drop(spawn.x - 6.8, spawn.z - 5.9, 'ore')
+  drop(...local(1.74,-.98),'stick')
+  drop(...local(1.55,1.23),'rock')
+  const crateSide=rand()<.5?-1:1
+  drop(...local(range(5.7,6.8),crateSide*range(2.34,4)),'chest','common')
+  drop(...local(range(5.4,7.6),-crateSide*range(3.12,4.9)),'ore')
   // Distribute the five enchanted chests between high, traversable shelves.
   // Prefer a level crown within each landmark region, never on a sheer wall.
   const reached = reachableShelves(land, trees)
@@ -662,7 +668,7 @@ export function populate(root, land, seed) {
         fromSpawn(x, z) < 48 ||
         fromBoss(x, z) < 24 ||
         slope(x, z) > 0.39 ||
-        (Math.abs(x - fall.x) < fall.width * 0.67 && Math.abs(z - fall.z) < 9)
+        (fall && hypot(x-fall.x,z-fall.z)<12) || reserved(x,z)
       )
         continue
       // Check the chest footprint and standing room on a separate, wider ring.
@@ -688,7 +694,7 @@ export function populate(root, land, seed) {
       if (openings >= 12 && clear(x, z, 4.2)) ledges.push({ x, y, z })
     }
   const mythics = []
-  for (const target of [land.fall, land.karst, land.desert, volcano, { x: -land.desert.x, z: 68 }]) {
+  for (const target of [land.fall||land.ridge, land.karst, land.desert, volcano, land.lake]) {
     let best = -Infinity,
       position
     for (const p of ledges) {
@@ -708,7 +714,7 @@ export function populate(root, land, seed) {
     ['ore', 38],
     ['chest', 44],
     ['stick', 152],
-    ['berry', 35],
+    ['berry', 36],
     ['mushroom', 24],
     ['rock', 135],
   ]) {
@@ -721,7 +727,7 @@ export function populate(root, land, seed) {
         y > 24 ||
         slope(x, z) > (kind === 'chest' ? 0.22 : 0.36) ||
         biome(x, z) === 'lava' ||
-        fromSpawn(x, z) < 8 ||
+        fromSpawn(x, z) < 9 || reserved(x,z) ||
         fromBoss(x, z) < 7 ||
         (kind === 'chest' && sightline(x, z)) ||
         mythics.some((o) => (x - o.x) ** 2 + (z - o.z) ** 2 < 3.6 ** 2) ||
@@ -741,7 +747,7 @@ export function populate(root, land, seed) {
     const [x, z] = point(),
       y = height(x, z),
       area = biome(x, z)
-    if (y < 0.06 || area === 'lava' || fromSpawn(x, z) < 2) continue
+    if (y < 0.06 || area === 'lava' || fromSpawn(x, z) < 2 || reserved(x,z)) continue
     if (slope(x, z) > 1) continue
     const p = rand()
     let type = 'grass'

@@ -22,7 +22,8 @@ for (const palette of Object.values(palettes)) for (const i in palette) palette[
 
 export function buildLand(root, seed) {
   const rand = randomStream(seed)
-  const { a, b, d, spawn, bossSpawn, volcano, lake, desert, fall, karst, peaks, surface } = relief(rand)
+  const { a, b, d, surface, ...geography } = relief(rand)
+  const { volcano }=geography
   const R = 149,
     S = 2 * R + 1
   const heights = new Float32Array(S * S),
@@ -225,18 +226,11 @@ export function buildLand(root, seed) {
       }
     att.needsUpdate = true
   }
+  const {wreck}=geography
+  wreck.y=height(wreck.x,wreck.z)
   return {
-    height,
-    biome,
-    volcano,
-    lake,
-    desert,
-    shade,
-    spawn,
-    bossSpawn,
-    fall,
-    karst,
-    peaks,
+    height,biome,shade,
+    ...geography,
     updateMagma(t) {
       updateMagma(t)
       rise(t)

@@ -117,7 +117,7 @@ function makeHorizon(root, random) {
     tint = new T.Color()
   for (let i = 0; i < 12; i++) {
     const angle = ((i + random() * 0.74) * tau) / 12
-    const r = 223 + random() * 72,
+    const r = 277 + random() * 58,
       h = 7 + random() * 33
     for (let j = 0; j < 4; j++) {
       const scale = 6 + random() * 14

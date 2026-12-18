@@ -1,211 +1,262 @@
-// A seed selects the geography before any terrain samples are produced. All
-// landmarks are defined in the height field, so their ledges are traversable.
-const { sin, cos, min, max, hypot, abs, floor, round, atan2, PI } = Math
-const clamp = (t) => max(0, min(1, t))
-const smooth = (a, b, x) => {
-  const t = clamp((x - a) / (b - a))
-  return t * t * (3 - 2 * t)
+// Place the coast, camp, den and drainage network before sampling the land.
+// Angles below are clockwise from +Z. Local coordinates run along each feature
+// so a river, canyon or shoreline can face any direction on the compass.
+const {sin,cos,min,max,hypot,abs,floor,round,atan2,PI}=Math
+const clamp=t=>max(0,min(1,t))
+const smooth=(a,b,x)=>{
+  const t=clamp((x-a)/(b-a))
+  return t*t*(3-2*t)
 }
-const mix = (a, b, t) => a + (b - a) * t
-const tau = PI * 2
+const mix=(a,b,t)=>a+(b-a)*t
+const tau=PI*2
+const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z)
+const polar=(angle,r)=>({x:round(sin(angle)*r),z:round(cos(angle)*r)})
+const toward=(a,b)=>atan2(a.x-b.x,a.z-b.z)
 
-export function relief(rand) {
-  const between = (a, b) => mix(a, b, rand())
-  const phase = () => tau * rand()
-  const a = phase(),
-    b = phase(),
-    c = phase(),
-    d = phase()
-  const n1 = 2 + floor(rand() * 3),
-    n2 = 5 + floor(rand() * 4)
-  const side = rand() > 0.5 ? 1 : -1
-  const spawn = { x: round(between(-37, 37)), z: round(between(71, 85)) }
-  const bossSpawn = { x: round(between(-39, 39)), z: round(between(-53, -39)) }
-  const spawnLevel = between(6, 11)
-  const bossLevel = between(3.4, 6)
-  const volcano = {
-    x: round(bossSpawn.x + between(-51, -27)),
-    z: round(bossSpawn.z - between(43, 54)),
-    y: between(70, 90),
+export function relief(rand){
+  const between=(a,b)=>mix(a,b,rand())
+  const phase=()=>tau*rand()
+  const pick=list=>list[floor(rand()*list.length)]
+  const sign=()=>rand()<.5?-1:1
+  const region=pick(['beach','desert','swamp','jungle','basalt','meadow'])
+  const coastCamp=region==='beach',dunes=region==='desert',marsh=region==='swamp',cliff=region==='basalt'
+  const a=phase(),b=phase(),c=phase(),d=phase()
+  const bearing=phase(),hand=sign()
+  const range=coastCamp?between(104,119):between(68,91)
+  const spawn=polar(bearing,range)
+  const bossSpawn=polar(bearing+PI+between(-.62,.62),between(49,69))
+  const spawnLevel=coastCamp?1.2:marsh?1.15:dunes?between(3,6):cliff?between(12,17):between(4.2,9.6)
+  const bossLevel=between(3.5,6)
+  const landingAngle=bearing+hand*between(.48,.63)
+  const wreck={...polar(landingAngle,between(114,122))}
+  wreck.yaw=atan2(wreck.x,wreck.z)
+  const wx=sin(wreck.yaw),wz=cos(wreck.yaw)
+  const pathLength=distance(spawn,wreck)
+  const pathX=(wreck.x-spawn.x)/pathLength,pathZ=(wreck.z-spawn.z)/pathLength
+  function trail(x,z){
+    const along=(x-spawn.x)*pathX+(z-spawn.z)*pathZ
+    const across=(x-spawn.x)*pathZ-(z-spawn.z)*pathX
+    return hypot(across,along-clamp(along/pathLength)*pathLength)
   }
-  // Keep the vent inside a full coastal apron even on deeply scalloped seeds.
-  volcano.x = max(-53, min(53, volcano.x))
-  volcano.z = max(-94, volcano.z)
-  if (hypot(volcano.x - bossSpawn.x, volcano.z - bossSpawn.z) < 39) volcano.x += bossSpawn.x < 0 ? 24 : -24
-  const ridgeZ = round(between(2, 13))
-  const ridgeX = round(mix(spawn.x, bossSpawn.x, (ridgeZ - spawn.z) / (bossSpawn.z - spawn.z)))
-  const fall = { x: ridgeX, z: ridgeZ, y: between(36, 49), width: between(8, 13) }
-  const lake = { x: ridgeX, z: ridgeZ + 15, r: between(11.5, 15) }
-  const desert = { x: round(side * between(61, 87)), z: round(between(-29, 43)), r: between(32, 46) }
-  const karst = { x: -side * between(59, 82), z: between(-7, 38) }
-  const riverDir = spawn.x > lake.x ? -1 : 1
-  const riverWidth = between(3.1, 5.3)
-  const course = (z) =>
-    lake.x + riverDir * (0.74 * (z - lake.z) + 9 * sin(0.092 * (z - lake.z)) + 0.95 * sin(0.39 * z + b))
-  const arms = Array.from({ length: 5 }, (_, i) => (i * tau) / 5 + rand() * 0.5 + 0.12)
-  arms[1] = atan2(bossSpawn.z - volcano.z, bossSpawn.x - volcano.x) + 0.24 * cos(a)
-  const channels = [39, 35, 49, 41, 37].map((n) => n + rand() * 6)
-  // Hills are built in clusters. Each can become a red sandstone mesa, a
-  // limestone spire with a forested cap, or a lower summit overlooking the sea.
-  const peaks = []
-  function peak(x, z, w, h, kind) {
-    const radius = w * 1.45
-    peaks.push({ x, z, w, h, kind, radius })
+  const fraction=between(.47,.61)
+  const ridge={x:round(mix(spawn.x,bossSpawn.x,fraction)),z:round(mix(spawn.z,bossSpawn.z,fraction)),
+      y:between(21,33),w:between(19,29),axis:phase()}
+  // Choose from several valid watersheds. Penalise conflicts rather than
+  // consuming an unbounded number of random draws on crowded islands.
+  function district(score,r0=32,r1=95){
+    let best=-Infinity,site
+    for(let i=0;i<72;i++){
+      const p=polar(phase(),between(r0,r1))
+      const q=score(p)+rand()*8
+      if(q>best){best=q;site=p}
+    }
+    return site
   }
-  for (let i = 0; i < 14; i++) {
-    const angle = phase(),
-      r = between(6, 36)
-    peak(karst.x + cos(angle) * r, karst.z + sin(angle) * r, between(8, 17), between(35, 70), 'karst')
+  const volcano=district(p=>min(distance(p,bossSpawn)-59,trail(p.x,p.z)-61,distance(p,ridge)-29,103-hypot(p.x,p.z))+
+    (cliff?0:min(15,distance(p,spawn)*.09)),37,97)
+  volcano.y=between(62,94)
+  volcano.radius=between(34,52)
+  volcano.rim=between(4.4,8.1)
+  const arms=Array.from({length:pick([3,4,5,6,7])},()=>phase())
+  arms[0]=atan2(bossSpawn.z-volcano.z,bossSpawn.x-volcano.x)+.22*cos(a)
+  const channels=arms.map(()=>volcano.radius*between(.77,1.14))
+  const ax=between(.78,1.18),az=between(.84,1.14),rough=between(.5,1.7)
+  const basin=district(p=>min(distance(p,bossSpawn)-45,distance(p,volcano)-59,distance(p,ridge)-32,
+    trail(p.x,p.z)-32,100-hypot(p.x,p.z)),30,75)
+  const lake={...basin,r:between(10,20),axis:phase()}
+  const hasRiver=rand()<.62
+  const flow=atan2(lake.x,lake.z)+between(-.52,.52)
+  const ux=sin(flow),uz=cos(flow)
+  const creekWidth=between(2.4,5.2)
+  const course=t=>8*sin(.088*t)+2*sin(.263*t)+.04*t*cos(.4*t+b)
+  // Falls are optional. A spring can drain into the lake from any of the
+  // four rock faces, using grid-aligned ledges to keep water flush with land.
+  let fall=null
+  if(rand()<.4){
+    const i=floor(rand()*4)
+    for(let j=0;j<4;j++){
+      const dir=polar((i+j)*PI/2,1)
+      const f={x:lake.x-15*dir.x,z:lake.z-15*dir.z,dx:dir.x,dz:dir.z}
+      if(min(distance(f,bossSpawn),distance(f,volcano),trail(f.x,f.z),distance(f,ridge))<32)continue
+      fall={...f,y:between(25,52),width:between(5,14)}
+      break
+    }
   }
-  for (let i = 0; i < 11; i++) {
-    const angle = phase(),
-      r = between(9, desert.r - 3)
-    peak(desert.x + cos(angle) * r, desert.z + sin(angle) * r, between(7, 17), between(17, 38), 'mesa')
+  const desert=dunes?{...spawn}:district(p=>min(distance(p,volcano)-44,distance(p,lake)-41,trail(p.x,p.z)-27),48,89)
+  desert.r=between(29,53)
+  const can=phase(),cx=sin(can),cz=cos(can)
+  const karst=district(p=>min(distance(p,desert)-46,distance(p,volcano)-41,distance(p,lake)-18,trail(p.x,p.z)-25),39,91)
+  const hills=between(.66,1.26),forest=between(-.39,.57)
+  const peaks=[]
+  function peak(x,z,w,h,kind){
+    peaks.push({x,z,w,h,kind,radius:w*1.45})
   }
-  for (let i = 0; i < 15; i++) {
-    const angle = phase(),
-      r = between(65, 115)
-    peak(cos(angle) * r, sin(angle) * r, between(11, 24), between(14, 33), 'hill')
+  const pinnacles=pick([0,3,7,10,17,22])
+  for(let i=0;i<pinnacles;i++){
+    const t=phase(),r=between(6,38)
+    peak(karst.x+cos(t)*r,karst.z+sin(t)*r,between(8,17),between(28,69),'karst')
   }
-  for (const dir of [-1, 1]) {
-    peak(
-      fall.x + dir * between(13, 23),
-      fall.z - between(3, 12),
-      between(11, 18),
-      fall.y + between(-4, 16),
-      'karst'
-    )
+  const mesas=pick([2,5,7,10,13])
+  for(let i=0;i<mesas;i++){
+    const t=phase(),r=between(12,desert.r)
+    peak(desert.x+cos(t)*r,desert.z+sin(t)*r,between(8,18),between(13,38),'mesa')
   }
-  // Bin the terrain generators once; sampling a cell only needs its neighbours.
-  const bins = new Map()
-  const hash = (x, z) => floor(x / 16) + 32 * floor(z / 16)
-  for (const p of peaks) {
-    for (let i = floor((p.x - p.radius) / 16); i <= (p.x + p.radius) / 16; i++) {
-      for (let j = floor((p.z - p.radius) / 16); j <= (p.z + p.radius) / 16; j++) {
-        const key = i + j * 32
-        if (!bins.has(key)) bins.set(key, [])
+  const highlands=pick([10,15,20,24])
+  for(let i=0;i<highlands;i++){
+    const t=phase(),r=between(39,112)
+    peak(cos(t)*r,sin(t)*r,between(13,24),between(11,29),'hill')
+  }
+  if(fall)for(const dir of [-1,1]){
+    const side=dir*between(14,23),back=between(2,12)
+    peak(fall.x+side*fall.dz-back*fall.dx,fall.z-side*fall.dx-back*fall.dz,
+      between(10,16),fall.y+between(-9,14),'karst')
+  }
+  const bins=new Map()
+  const hash=(x,z)=>floor(x/16)+32*floor(z/16)
+  for(const p of peaks){
+    for(let i=floor((p.x-p.radius)/16);i<=(p.x+p.radius)/16;i++){
+      for(let j=floor((p.z-p.radius)/16);j<=(p.z+p.radius)/16;j++){
+        const key=i+j*32
+        if(!bins.has(key))bins.set(key,[])
         bins.get(key).push(p)
       }
     }
   }
-
-  function surface(x, z) {
-    const r = hypot(x, z),
-      angle = atan2(z, x)
-    if (r > 145) return [-3, 'water']
-    const coast =
-      125 +
-      10 * sin(n1 * angle + a) +
-      7 * cos(n2 * angle + b) +
-      4 * sin(11 * angle + c) +
-      2 * cos(15 * angle + d) +
-      sin(x * 0.7) * cos(z * 0.62)
-    const dist = hypot(x - volcano.x, z - volcano.z)
-    const shore = max(min(140, coast) - r, min(140 - r, 25 - dist))
-    if (shore < -4) return [-3, 'water']
-    const wiggle =
-      sin(0.18 * x + b) * cos(0.21 * z + c) + 0.6 * cos(0.36 * z + a) + 0.28 * sin(0.72 * x + 0.39 * z + d)
-    const ripple = cos(0.085 * x + a) * sin(0.071 * z + c) + 0.46 * sin(0.145 * x - 0.12 * z + d)
-    const dry = hypot(x - desert.x, 0.89 * (z - desert.z)) + 2 * wiggle + 4 * ripple
-    const lagX = x - lake.x,
-      lagZ = z - lake.z
-    const pool = hypot(lagX * 0.77, lagZ) + wiggle * 0.85 - lake.r
-    const stream = max(abs(x - course(z)) - riverWidth + wiggle * 0.5, -lagZ)
-    const wet = min(pool, stream)
-    const slope = smooth(7, 33, shore)
-    let h =
-      1.45 +
-      slope * (3.55 + 2.43 * ripple + 1.77 * sin(0.084 * z + b) + 1.3 * cos(0.065 * x + d)) +
-      0.24 * wiggle
-    h = max(0.76, h)
-    let region =
-      shore < 10 + 2 * wiggle
-        ? 'beach'
-        : dry < desert.r
-          ? 'desert'
-          : wet < 13
-            ? 'swamp'
-            : sin(x * 0.066 + a) + cos(z * 0.061 + c) + ripple > 0.08
-              ? 'jungle'
-              : 'meadow'
-    if (region === 'desert') h += 1.52 * smooth(desert.r, desert.r - 11, dry) * (1 + sin(0.23 * x + 0.21 * z))
-    const local = bins.get(hash(x, z))
-    if (local)
-      for (const p of local) {
-        const distance = hypot(x - p.x, z - p.z) + 0.68 * wiggle
-        if (distance > p.radius) continue
-        const k = distance / p.w
-        if (p.kind === 'hill') h = max(h, p.h * smooth(1.43, 0, k) + 0.49 * wiggle)
-        else {
-          const table = p.kind === 'mesa'
-          const mesa = p.h * (0.68 * smooth(1.02, table ? 0.66 : 0.28, k) + 0.32 * smooth(1.34, 0.86, k))
-          h = max(h, mesa + 0.42 * wiggle)
-        }
+  const heading=coastCamp?bearing+PI+hand*between(.65,1.24):
+    cliff?toward(spawn,volcano)+between(-.22,.22):
+    marsh?bearing+hand*between(.55,.93):
+    region==='meadow'?toward(spawn,pick([ridge,karst,lake,volcano]))+between(-.29,.29):
+    bearing+between(-.97,.97)
+  spawn.yaw=atan2(sin(heading),cos(heading))
+  const fx=-sin(heading),fz=-cos(heading)
+  const swampSize=between(13,21),swampShift=between(-6,6)
+  const profile=pick([2,3,4,5]),lobes=pick([5,6,7,9]),bays=between(5,18)
+  const cutAngle=phase()
+  const beachX=sin(bearing),beachZ=cos(bearing)
+  const campWidth=between(19,30)
+  const geology=phase()
+  const ridgeX=sin(ridge.axis),ridgeZ=cos(ridge.axis)
+  function surface(x,z){
+    const r=hypot(x,z)
+    if(r>144)return [-3,'water']
+    const angle=atan2(z,x)
+    const coast=126+12*sin(profile*angle+a)+8*cos(lobes*angle+b)+4*sin(11*angle+c)+2*cos(15*angle+d)
+      -bays*smooth(.68,1,cos(2*angle+cutAngle)) +sin(x*.7)*cos(z*.62)
+    const px=x-spawn.x,pz=z-spawn.z,playerDist=hypot(px,pz)
+    const bossDist=hypot(x-bossSpawn.x,z-bossSpawn.z)
+    const vx=x-volcano.x,vz=z-volcano.z,dist=hypot(vx,vz)
+    const along=(x-wreck.x)*wx+(z-wreck.z)*wz
+    const berth=abs((x-wreck.x)*wz-(z-wreck.z)*wx)
+    const approach=trail(x,z)
+    let shore=max(min(140,coast)-r,min(140-r,26-dist),17-approach,24-bossDist)
+    if(coastCamp)shore=mix(shore,10-px*beachX-pz*beachZ,smooth(40,16,playerDist))
+    const landing=smooth(16,5,berth)*smooth(-24,-11,along)
+    shore=mix(shore,.74-along,landing)
+    if(shore<-4)return [-3,'water']
+    const wiggle=sin(.18*x+b)*cos(.21*z+c)+.6*cos(.36*z+a)+.28*sin(.72*x+.39*z+d)
+    const ripple=cos(.085*x+a)*sin(.071*z+c)+.46*sin(.145*x-.12*z+d)
+    const dry=hypot(x-desert.x,.89*(z-desert.z))+2*wiggle+4*ripple
+    const lx=x-lake.x,lz=z-lake.z
+    const channel=lx*ux+lz*uz, lateral=lx*uz-lz*ux
+    const pool=hypot(lateral*.78,channel)+wiggle*.85-lake.r
+    const stream=hasRiver?max(abs(lateral-course(channel))-creekWidth+wiggle*.5,-channel):Infinity
+    const wet=min(pool,stream)
+    const slope=smooth(7,33,shore)
+    let h=max(.81,1.45+slope*(4.15+hills*(2.66*ripple+2.09*sin(.084*z+b)+1.5*cos(.065*x+d)))+.24*wiggle)
+    let type=shore<10+2*wiggle?'beach':dry<desert.r?'desert':wet<13?'swamp':
+        sin(x*.066+a)+cos(z*.061+c)+ripple>forest?'jungle':'meadow'
+    if(type==='desert')h+=1.52*smooth(desert.r,desert.r-11,dry)*(1+sin(.23*x+.21*z))
+    const local=bins.get(hash(x,z))
+    if(local)for(const p of local){
+      const distance=hypot(x-p.x,z-p.z)+.68*wiggle
+      if(distance>p.radius)continue
+      const k=distance/p.w
+      if(p.kind==='hill')h=max(h,p.h*smooth(1.43,0,k)+.49*wiggle)
+      else {
+        const table=p.kind==='mesa'
+        const mesa=p.h*(.68*smooth(1.02,table?.66:.28,k)+.32*smooth(1.34,.86,k))
+        h=max(h,mesa+.42*wiggle)
       }
-    const canyon = x - desert.x - 8 * sin(z * 0.093 + c) - 3 * sin(z * 0.16 + a)
-    const cut = smooth(13, 4, abs(canyon) + 0.51 * wiggle) * smooth(desert.r + 9, desert.r - 12, dry)
-    h = mix(h, 1.6 + 0.42 * wiggle, cut)
-    // Draw the lake and its meandering outlet below sea level.
-    h = mix(-1.58 + 0.15 * wiggle, h, smooth(-3.7, 8.5, wet))
-    const dx = x - fall.x,
-      dz = z - fall.z
-    const shelf = smooth(28, 8, abs(dx) + 2 * wiggle) * smooth(-24, -7, dz)
-    let face = smooth(6, 0, dz + 1.37 * wiggle)
-    let shelfHeight = fall.y + 1.11 * wiggle
-    if (abs(dx) < fall.width * 0.78) {
-      const opening = smooth(fall.width * 0.77, fall.width * 0.5, abs(dx))
-      face = mix(face, smooth(5, 0, dz), opening)
-      shelfHeight = mix(shelfHeight, fall.y, opening)
     }
-    if (shelf * face > 0.001) h = max(h, shelfHeight * shelf * face)
-    if (dz >= 4 && dz <= 12 && abs(dx) < fall.width)
-      h = mix(h, -1.58, smooth(4, 6, dz) * smooth(fall.width, fall.width * 0.66, abs(dx)))
-    if (dz >= -9 && dz <= 8 && abs(dx) < fall.width * 0.8) {
-      const path =
-        smooth(fall.width * 0.8, fall.width * 0.54, abs(dx)) * smooth(-9, -5, dz) * smooth(8, 6, dz)
-      h = mix(h, fall.y * smooth(5, 0, dz) - smooth(4, 6, dz) * 1.58, path)
-      region = 'swamp'
-    }
-    // The randomly positioned southern overlook retains a downhill view of
-    // the waterfall. This also leaves two free approaches around the ridge.
-    const u = clamp((z - lake.z) / (spawn.z - lake.z))
-    const lane = abs(x - mix(lake.x, spawn.x, u))
-    if (z >= lake.z) h = mix(h, min(h, 1.5 + u * spawnLevel + 0.49 * ripple), smooth(21, 8, lane))
-    const vx = x - volcano.x,
-      vz = z - volcano.z,
-      theta = atan2(vz, vx)
-    let melt = dist < 6.1
-    if (dist < 59) {
-      const flank =
-        dist + clamp((dist - 5) / 19) * (2.46 * cos(6 * theta + a) + 1.97 * sin(9 * theta + b) + wiggle)
-      for (let i = 0; i < arms.length && !melt; i++) {
-        const delta = theta - arms[i] + 0.081 * sin(dist * 0.31 + i) + 0.032 * cos(dist * 0.66)
-        const width = (i === 1 ? 2.26 : 1.75) + 0.35 * sin(dist * 0.7)
-        if (dist < channels[i] && cos(delta) > 0 && abs(sin(delta) * dist) < width) melt = true
+    const longitudinal=(x-desert.x)*cx+(z-desert.z)*cz
+    const canyon=(x-desert.x)*cz-(z-desert.z)*cx-8*sin(longitudinal*.093+c)-3*sin(longitudinal*.16+a)
+    h=mix(h,1.6+.42*wiggle,smooth(13,4,abs(canyon)+.51*wiggle)*smooth(desert.r+9,desert.r-12,dry))
+    h=mix(-1.58+.15*wiggle,h,smooth(-3.7,8.5,wet))
+    if(fall) {
+      const dx=(x-fall.x)*fall.dz-(z-fall.z)*fall.dx
+      const dz=(x-fall.x)*fall.dx+(z-fall.z)*fall.dz
+      const shelf=smooth(28,8,abs(dx)+2*wiggle)*smooth(-24,-7,dz)
+      const face=smooth(6,0,dz+1.37*wiggle)
+      if(shelf*face>.001)h=max(h,(fall.y+1.11*wiggle)*shelf*face)
+      if(dz>=-9&&dz<=12&&abs(dx)<fall.width*.8){
+        const path=smooth(fall.width*.8,fall.width*.54,abs(dx))*smooth(-9,-5,dz)*smooth(12,7,dz)
+        h=mix(h,fall.y*smooth(5,0,dz)-smooth(4,6,dz)*1.58,path)
+        type='swamp'
       }
-      const summit = volcano.y + 1.63 * sin(4 * theta + a) + 0.91 * cos(7 * theta + d)
-      h = max(h, summit * (1 - smooth(1, 47, flank)) + 0.47 * wiggle)
-      if (dist < 6.1) h = min(h, volcano.y - 5.2 + max(0, dist - 4) * 1.65)
-      if (flank < 42 + wiggle || h > 13) region = 'basalt'
     }
-    h = min(h, shore * 0.24 + 0.15 * wiggle + 0.08 * sin(x * 0.73 + z * 0.92) + smooth(7, 18, shore) * 92)
-    const playerDist = hypot(x - spawn.x, z - spawn.z)
-    const bossDist = hypot(x - bossSpawn.x, z - bossSpawn.z)
-    if (playerDist < 19) {
-      h = mix(spawnLevel + 0.14 * wiggle, h, smooth(9, 19, playerDist))
-      if (playerDist < 13) region = 'meadow'
+    // A spine of varying width and orientation masks the den. It can be
+    // crossed along either shoulder instead of forcing a single approach.
+    const rx=x-ridge.x,rz=z-ridge.z
+    const spine=hypot(rx*ridgeX+rz*ridgeZ,(rx*ridgeZ-rz*ridgeX)*.77)+.56*wiggle
+    h=max(h,ridge.y*smooth(ridge.w,3,spine)+.24*wiggle)
+    if(wet<-4 && spine>ridge.w)h=min(h,-1.35)
+    let melt=dist<volcano.rim
+    if(dist<68){
+      const theta=atan2(vz,vx)
+      const flank=hypot(vx*ax,vz*az)+clamp((dist-6)/19)*rough*(2.46*cos(6*theta+a)+1.97*sin(9*theta+b)+wiggle)
+      for(let i=0;i<arms.length&&!melt;i++){
+        const delta=theta-arms[i]+.081*sin(dist*.31+i)+.032*cos(dist*.66)
+        const width=(i===0?2.26:1.75)+.35*sin(dist*.7)
+        if(dist<channels[i]&&cos(delta)>0&&abs(sin(delta)*dist)<width)melt=true
+      }
+      const summit=volcano.y+rough*(1.63*sin(4*theta+a)+.91*cos(7*theta+d))
+      h=max(h,summit*(1-smooth(1,volcano.radius,flank))+.47*wiggle)
+      if(dist<volcano.rim)h=min(h,volcano.y-5.2+max(0,dist-volcano.rim+2)*1.65)
+      if(flank<volcano.radius-4+wiggle||h>23)type='basalt'
     }
-    if (bossDist < 28) {
-      h = mix(bossLevel + 0.16 * wiggle, h, smooth(15, 28, bossDist))
-      if (bossDist < 20) region = 'meadow'
-      if (bossDist < 22) melt = false
+    h=min(h,shore*.24+.15*wiggle+.08*sin(x*.73+z*.92)+smooth(7,18,shore)*92)
+    const front=px*fx+pz*fz,across=px*fz-pz*fx
+    // Region-specific camps blend into the wider biome. Only the first few
+    // metres are nearly level, leaving an uncluttered line for the first run.
+    if(playerDist<56){
+      const plain=smooth(campWidth+6,10,playerDist)
+      let start=spawnLevel+.14*wiggle
+      const hills=smooth(8,19,playerDist)
+      if(dunes)start+=hills*(2+2.1*sin(.23*front+.1*across+geology)+.45*wiggle)
+      if(cliff)start-=min(10,max(0,front-9)*.54)
+      if(marsh)start-=hills*.45
+      if(coastCamp)start=min(start,.17*shore+.04*wiggle)
+      const view=smooth(16,6,abs(across))*smooth(4,13,front)*smooth(49,18,front)
+      const ceiling=spawnLevel+.23*max(0,front-12)+.31*wiggle
+      h=mix(h,min(h,ceiling),view)
+      h=mix(h,start,plain)
+      if(playerDist<campWidth+1.4*wiggle)type=region
+      if(marsh) {
+        const marshPool=hypot((across-swampShift)*.78,front-12-swampSize)+wiggle*.63-swampSize
+        h=mix(-1.42+.09*wiggle,h,smooth(-2,4,marshPool))
+        if(marshPool<9)type='swamp'
+      }
+      if(playerDist<24)melt=false
     }
-    if (melt) {
-      region = 'lava'
-      h -= 0.045
+    if(bossDist<28){
+      h=mix(bossLevel+.16*wiggle,h,smooth(15,28,bossDist))
+      if(bossDist<20)type='meadow'
+      if(bossDist<22)melt=false
     }
-    if (h < 0) region = 'water'
-    return [h, region]
+    if(approach<12 && playerDist>9) {
+      const u=clamp((playerDist-9)/(pathLength-20))
+      const camber=sin(PI*u)*(.73*sin(.23*x+.17*z)+.26*wiggle)
+      const track=mix(spawnLevel,1.85,u)+camber
+      h=mix(h,track,smooth(12,3.5,approach)*smooth(9,14,playerDist))
+      if(approach<10)melt=false
+    }
+    if(landing>0){
+      h=mix(h,min(2.4,.14-.185*along),landing)
+      if(landing>.8){type='beach';melt=false}
+    }
+    if(melt){type='lava';h-=.045}
+    if(h<0)type='water'
+    return [h,type]
   }
-  return { a, b, d, spawn, bossSpawn, volcano, lake, desert, fall, karst, peaks, surface }
+  return {a,b,d,region,spawn,bossSpawn,volcano,lake,desert,fall,karst,peaks,surface,wreck,trail,ridge}
 }
