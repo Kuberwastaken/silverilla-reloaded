@@ -2,7 +2,8 @@ import { runner } from './traversal.js'
 import * as T from 'three'
 import {
   escapeRadius,
-  hotbar,offhand,
+  hotbar,
+  offhand,
   selectWeapon,
   relics,
   labels,
@@ -109,8 +110,8 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (near > 0) fx.burst(type, x, y, z)
   }
   function damage(amount, cause, kx = 0, kz = 0, ky = 0) {
-    if ((invulnerable > 0&&cause!=='Fall damage') || ending || done) return
-    const dmg = Math.ceil(amount * (p.armor?.75:1) * (enchanted('shell') ? 0.7 : 1))
+    if ((invulnerable > 0 && cause !== 'Fall damage') || ending || done) return
+    const dmg = Math.ceil(amount * (p.armor ? 0.75 : 1) * (enchanted('shell') ? 0.7 : 1))
     p.hp = max(0, p.hp - dmg)
     invulnerable = 0.24
     regenDelay = 8
@@ -151,7 +152,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (!craft(p, kind)) return false
     attack = null
     hands.userData.equip(p.weapon)
-    audio.fx('craft',1,0,kind)
+    audio.fx('craft', 1, 0, kind)
     award('diy')
     if (kind === 'boat') tip = 'Boat ready! Head for the outer coast.'
     if (kind === 'spear')
@@ -285,7 +286,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     }
   }
   function canLaunch() {
-    return has('boat') && !p.boat && p.y<1.2 && clearChannel(world.height, p.x, p.z)
+    return has('boat') && !p.boat && p.y < 1.2 && clearChannel(world.height, p.x, p.z)
   }
   function use() {
     if (canLaunch()) {
@@ -357,30 +358,31 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     if (name === 'throw') swing(true)
     if (name === 'torch') {
       if (!has('torch')) return notice('Craft a torch with 1 wood')
-      if(p.offhand==='torch')p.lit=!p.lit;else offhand(p,'torch')
+      if (p.offhand === 'torch') p.lit = !p.lit
+      else offhand(p, 'torch')
       audio.fx('click')
     }
-    if(name==='equip')equip(value)
-    if(name==='swap'){
-      if(p.offhand==='torch')interact('torch')
-      else if(p.offhand)equip(p.offhand)
-      else if(p.weapon!=='hand')interact('secondary',p.weapon)
+    if (name === 'equip') equip(value)
+    if (name === 'swap') {
+      if (p.offhand === 'torch') interact('torch')
+      else if (p.offhand) equip(p.offhand)
+      else if (p.weapon !== 'hand') interact('secondary', p.weapon)
     }
-    if(name==='secondary'&&offhand(p,value)){
+    if (name === 'secondary' && offhand(p, value)) {
       hands.userData.equip(p.weapon)
-      attack=null
+      attack = null
     }
-    if(name==='slot'){
-      const k=hotbar(p)[value]
-      if(weapons[k])equip(k)
-      if(k==='berries')heal()
-      if(k==='torch')interact('torch')
-      if(k==='boat')use()
-      if(k==='chestplate')p.armor=true
+    if (name === 'slot') {
+      const k = hotbar(p)[value]
+      if (weapons[k]) equip(k)
+      if (k === 'berries') heal()
+      if (k === 'torch') interact('torch')
+      if (k === 'boat') use()
+      if (k === 'chestplate') p.armor = true
     }
-    if(name==='scroll'){
-      const belt=hotbar(p).filter(k=>weapons[k])
-      if(belt.length)equip(belt[(belt.indexOf(p.weapon)+value+belt.length)%belt.length])
+    if (name === 'scroll') {
+      const belt = hotbar(p).filter((k) => weapons[k])
+      if (belt.length) equip(belt[(belt.indexOf(p.weapon) + value + belt.length) % belt.length])
     }
   }
   function collect() {
@@ -436,7 +438,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   function objectives() {
     const radius = hypot(p.x, p.z)
     const sea = has('boat')
-    if (p.exhausted) objective='Catch your breath'
+    if (p.exhausted) objective = 'Catch your breath'
     else if (p.climbing === 'ready') objective = 'Look up and move to climb'
     else if (p.climbing) objective = 'Climbing'
     else if (p.boat) objective = 'Dodge & sail • ' + Math.ceil(escapeRadius - radius) + ' m'

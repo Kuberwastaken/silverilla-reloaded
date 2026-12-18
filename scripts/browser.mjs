@@ -40,17 +40,28 @@ async function offline(mobile = false) {
 try {
   const desktop = await offline()
   const button = (k) => '[data-go="' + k + '"]'
-  assert.equal(await desktop.getAttribute(button('sound'),'aria-pressed'),'false')
+  assert.equal(await desktop.getAttribute(button('sound'), 'aria-pressed'), 'false')
   await desktop.click(button('sound'))
-  assert.equal(await desktop.getAttribute(button('sound'),'aria-pressed'),'true')
+  assert.equal(await desktop.getAttribute(button('sound'), 'aria-pressed'), 'true')
   await desktop.click(button('sound'))
-  assert.equal(await desktop.getAttribute(button('sound'),'aria-pressed'),'false')
+  assert.equal(await desktop.getAttribute(button('sound'), 'aria-pressed'), 'false')
   await desktop.click(button('sound'))
-  assert.equal(await desktop.textContent('#tag'),'The 100 men vs 1 Gorilla Game')
-  assert.equal(await desktop.getAttribute('.byline span a','href'),'https://x.com/kuberwastaken')
-  assert.equal(await desktop.locator('[data-network]').count(),3)
+  assert.equal(await desktop.textContent('#tag'), 'The 100 men vs 1 Gorilla Game')
+  assert.equal(await desktop.getAttribute('.byline span a', 'href'), 'https://x.com/kuberwastaken')
+  assert.deepEqual(
+    await desktop.locator('[data-network]').evaluateAll((links) => links.map((el) => el.href)),
+    [
+      'https://github.com/kuberwastaken/silverilla',
+      'https://x.com/kuberwastaken',
+      'https://www.linkedin.com/in/kubermehta',
+    ]
+  )
+  assert.equal(
+    await desktop.locator('.byline span a').evaluate((el) => getComputedStyle(el).textDecorationLine),
+    'underline'
+  )
   await desktop.click(button('credits'))
-  assert.equal(await desktop.locator('.roll li').count(),39)
+  assert.equal(await desktop.locator('.roll li').count(), 39)
   await desktop.click('.roll button')
   await desktop.click(button('settings'))
   await desktop.locator('[name=shadows]').uncheck()
@@ -67,7 +78,9 @@ try {
   await desktop.waitForFunction(() =>
     document.querySelector('#speech').textContent.includes('THIS SILVERBACK GORILLA')
   )
-  await desktop.waitForFunction(()=>document.querySelector('#speech').textContent.includes('1 MILLION DOLLARS... or a brand new Tesla'))
+  await desktop.waitForFunction(() =>
+    document.querySelector('#speech').textContent.includes('1 MILLION DOLLARS... or a brand new Tesla')
+  )
   await desktop.waitForFunction(
     () =>
       document.querySelector('#portrait').dataset.expression === 'tongue' &&
@@ -82,20 +95,20 @@ try {
     ['#wood', '#stone'].some((k) => Number(document.querySelector(k).textContent) > 0)
   )
   await desktop.keyboard.press('c')
-  await desktop.waitForFunction(()=>Number(document.querySelector('#energy').textContent)<100)
+  await desktop.waitForFunction(() => Number(document.querySelector('#energy').textContent) < 100)
   await desktop.keyboard.press('e')
   await desktop.waitForSelector('[data-sheet=craft]')
   assert.equal(await desktop.locator('.option').count(), 10)
   assert.equal(await desktop.locator('.packGrid .socket').count(), 36)
-  assert.equal(await desktop.locator('.gearSlots button').count(),2)
-  assert.equal(await desktop.locator('.craftGrid .socket').count(),4)
-  assert.equal(await desktop.locator('.quickRow .socket').count(),9)
-  assert.equal(await desktop.locator('#playerPortrait canvas').count(),1)
+  assert.equal(await desktop.locator('.gearSlots button').count(), 2)
+  assert.equal(await desktop.locator('.craftGrid .socket').count(), 4)
+  assert.equal(await desktop.locator('.quickRow .socket').count(), 9)
+  assert.equal(await desktop.locator('#playerPortrait canvas').count(), 1)
   await desktop.locator('[data-cell="1"]').dragTo(desktop.locator('[data-cell="13"]'))
-  assert.equal(await desktop.getAttribute('[data-cell="13"]','aria-label'),'Rock')
+  assert.equal(await desktop.getAttribute('[data-cell="13"]', 'aria-label'), 'Rock')
   await desktop.click('[data-gear=offhand]')
   await desktop.click('[data-cell="13"]')
-  assert.equal(await desktop.getAttribute('[data-gear=offhand]','aria-label'),'Rock')
+  assert.equal(await desktop.getAttribute('[data-gear=offhand]', 'aria-label'), 'Rock')
   await desktop.click('[data-gear=offhand]')
   assert.ok(await desktop.isVisible('.recipeDrawer'))
   await desktop.click('[data-item=ironSword]')
@@ -118,6 +131,7 @@ try {
   const touch = await mobile.context().newCDPSession(mobile)
   const dispatch = (type, points) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: points })
   await mobile.tap(button('play'))
+  assert.equal(await mobile.getAttribute(button('sound'), 'aria-pressed'), 'true')
   await mobile.tap(button('skip'))
   await mobile.waitForSelector('#stick')
   const box = await mobile.locator('#stick').boundingBox()
@@ -130,12 +144,12 @@ try {
   assert.ok((await mobile.locator('.packGrid [aria-label=Wood] strong').innerText()) !== '0')
   await mobile.tap('.packGrid [aria-label=Wood]')
   await mobile.tap('[data-grid="0"]')
-  assert.equal(await mobile.getAttribute('.buildLine [data-go=make]','aria-label'),'Torch')
+  assert.equal(await mobile.getAttribute('.buildLine [data-go=make]', 'aria-label'), 'Torch')
   await mobile.tap('.buildLine [data-go=make]')
   await mobile.tap(button('resume'))
   await mobile.waitForSelector('#belt .lit')
   await mobile.waitForSelector('#unlock:not([hidden])')
-  assert.match(await mobile.textContent('#unlock'),/Some assembly required/)
+  assert.match(await mobile.textContent('#unlock'), /Some assembly required/)
   await mobile.setViewportSize({ width: 390, height: 844 })
   await mobile.waitForSelector('#rotate')
   await mobile.waitForSelector('body[data-mode=paused]')

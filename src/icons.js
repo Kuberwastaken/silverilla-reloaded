@@ -30,13 +30,14 @@ const paths = {
 }
 export const icon = (name) =>
   `<svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" fill-rule="evenodd"><path d="${paths[name]}"/></svg>`
-const emblems={
-  github:'M5 4h3v1h2v1h4V5h2V4h3v5h1v5h-1v1h-1v1h-3v1h1v3H8v-1H6v-1H5v-2H3v-1h3v1h1v1h2v-1H6v-1H5v-1H4V9h1Z',
-  x:'M4 5h5l4 5 4-5h3l-6 7 6 7h-5l-5-5-4 5H3l6-7Zm3 2 9 10h1L8 7Z',
-  linkedin:'M5 5h3v3H5Zm0 5h3v9H5Zm5 0h3v1h1v-1h4v1h1v8h-3v-6h-3v6h-3Z'
+const emblems = {
+  github:
+    'M10 4h4v1h3v1h1v1h1v2h1v6h-1v2h-1v1h-2v1h-2v-3h-1v-1h2v-1h2v-4h-1V7l-3 1h-2L8 7v3H7v4h2v1h2v1h-1v1H8v-1H7v-1H6v1h1v1h1v1h2v1H8v-1H6v-1H5v-2H4V9h1V7h1V6h1V5h3Z',
+  x: 'M4 5h5l4 5 4-5h3l-6 7 6 7h-5l-5-5-4 5H3l6-7Zm3 2 9 10h1L8 7Z',
+  linkedin: 'M5 5h3v3H5Zm0 5h3v9H5Zm5 0h3v1h1v-1h4v1h1v8h-3v-6h-3v6h-3Z',
 }
-function charm(key){
- return `<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">
+function charm(key) {
+  return `<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true">
  <path fill="#161021" d="M3 1h18v2h2v18h-2v2H3v-2H1V3h2Z"/>
  <path fill="#a06835" d="M3 2h18v2h1v16h-2v2H4v-2H2V4h1Z"/>
  <path fill="#f4be63" d="M3 2h7v1h3V2h7v1h1v1H3v14H2V4h1Z"/>
@@ -49,7 +50,7 @@ function charm(key){
  </svg>`
 }
 export function decorate() {
- document.querySelectorAll('[data-network]').forEach(el=>el.innerHTML=charm(el.dataset.network))
+  document.querySelectorAll('[data-network]').forEach((el) => (el.innerHTML = charm(el.dataset.network)))
 
   document
     .querySelectorAll('[data-icon]')

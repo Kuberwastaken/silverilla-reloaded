@@ -1,11 +1,10 @@
 import { decorate, icon } from './icons.js'
-import { sprite } from './sprites.js'
 import { createEngine } from './engine.js'
 import { soundSystem } from './audio.js'
 import { controls } from './input.js'
 import { runGame } from './game.js'
 import { inventory } from './inventory.js'
-import {showCredits,awardFeed} from './rewards.js'
+import { showCredits, awardFeed } from './rewards.js'
 import { awards, clock } from './rules.js'
 
 const $ = (s) => document.querySelector(s)
@@ -53,19 +52,22 @@ const active = () => mode === 'play' && !game?.ending && !portrait()
 const audio = soundSystem(settings)
 const input = controls(canvas, settings, action, active)
 decorate()
-const unlocks=awardFeed(trophies,audio)
-let soundStarted=false
-function showSound(){
-  const muted=!soundStarted||settings.mute
-  const btn=$('[data-go=sound]')
-  btn.title=muted?'Unmute sound':'Mute sound'
-  btn.setAttribute('aria-label',btn.title)
-  btn.setAttribute('aria-pressed',String(!muted))
-  btn.querySelector('b').innerHTML=icon(muted?'mute':'sound')
+const unlocks = awardFeed(trophies, audio)
+let soundStarted = false
+function showSound() {
+  const muted = !soundStarted || settings.mute
+  const btn = $('[data-go=sound]')
+  btn.title = muted ? 'Unmute sound' : 'Mute sound'
+  btn.setAttribute('aria-label', btn.title)
+  btn.setAttribute('aria-pressed', String(!muted))
+  btn.querySelector('b').innerHTML = icon(muted ? 'mute' : 'sound')
 }
-function enableSound(){
+function enableSound() {
   audio.unlock()
-  if(!soundStarted){soundStarted=true;showSound()}
+  if (!soundStarted) {
+    soundStarted = true
+    showSound()
+  }
 }
 function save() {
   storage.save('settings', settings)
@@ -126,12 +128,12 @@ function showMenu(newSeed) {
   audio.track('menu')
 }
 const lines = [
- 'I TRAPPED OVER 100 MEN IN A REMOTE ISLAND WITH THIS SILVERBACK GORILLA TO SEE WHO WOULD WIN!',
- 'EVERY SINGLE SURVIVOR GETS 1 MILLION DOLLARS... or a brand new Tesla!',
- 'BEAT THE GORILLA OR ESCAPE BY BOAT. WAIT… WHO TURNED THE VOLCANO ON?!'
+  'I TRAPPED OVER 100 MEN IN A REMOTE ISLAND WITH THIS SILVERBACK GORILLA TO SEE WHO WOULD WIN!',
+  'EVERY SINGLE SURVIVOR GETS 1 MILLION DOLLARS... or a brand new Tesla!',
+  'BEAT THE GORILLA OR ESCAPE BY BOAT. WAIT… WHO TURNED THE VOLCANO ON?!',
 ]
-const readRate=30
-const revealAt=lines[0].indexOf('THIS')/readRate
+const readRate = 30
+const revealAt = lines[0].indexOf('THIS') / readRate
 let shot = 0,
   shotTime = 0,
   spoken = 0,
@@ -165,16 +167,20 @@ function setLine() {
 function advance() {
   if (mode !== 'intro') return
   if (shot === 2) return drop()
-  if(shot===0)audio.fx('award',.72)
+  if (shot === 0) audio.fx('award', 0.72)
   shot++
   shotTime = spoken = 0
   setLine()
 }
 function briefing(dt) {
   shotTime += dt
-  const reveal=shot===0&&shotTime>=revealAt
-  if(reveal&&shotTime-dt<revealAt)audio.fx('roar',.59)
-  engine.briefing(dt,shot===2?2:reveal?1:0,reveal?shotTime-revealAt:shotTime+(shot===1?5:0))
+  const reveal = shot === 0 && shotTime >= revealAt
+  if (reveal && shotTime - dt < revealAt) audio.fx('roar', 0.59)
+  engine.briefing(
+    dt,
+    shot === 2 ? 2 : reveal ? 1 : 0,
+    reveal ? shotTime - revealAt : shotTime + (shot === 1 ? 5 : 0)
+  )
   const text = lines[shot]
   const count = Math.min(text.length, Math.floor(shotTime * readRate))
   if (count !== spoken) {
@@ -185,7 +191,7 @@ function briefing(dt) {
   }
   const rest = shotTime - text.length / readRate
   if (rest > 0) portraitFrame(shot === 2 ? 'tongue' : 'closed')
-  if (rest > (shot===2?1.55:1.65)) advance()
+  if (rest > (shot === 2 ? 1.55 : 1.65)) advance()
 }
 $('#intro').addEventListener('click', (e) => {
   if (e.target.closest('button')) return
@@ -237,7 +243,7 @@ function over({ win, cause, t, p, alive, boss }) {
     win ? (cause === 'Sea escape' ? 'Escaped!' : 'Gorilla down!') : 'Game over',
     `
     <small>Island seed ${seed}${record ? '  ★  Personal best' : ''}</small>
-    <p>${win ? (cause==='Sea escape'?'You made it past the sharks. The camera crew didn’t.':'The other 99 men will never hear the end of this.'):'Eliminated by <strong>'+cause.toLowerCase()+'</strong>'}</p>
+    <p>${win ? (cause === 'Sea escape' ? 'You made it past the sharks. The camera crew didn’t.' : 'The other 99 men will never hear the end of this.') : 'Eliminated by <strong>' + cause.toLowerCase() + '</strong>'}</p>
     <div class="stats">
       <div class="row">Time survived <strong>${clock(t)}</strong></div>
       <div class="row">Gorilla HP <strong>${Math.ceil((boss.hp / boss.maxHp) * 100)}%</strong></div>
@@ -292,7 +298,8 @@ function guide() {
         ['F', 'Take, open or launch'],
         ['E / Q / T', 'Craft / heal / torch'],
         ['Right click', 'Throw spear'],
-        ['1–9 / Wheel', 'Hotbar / cycle tools'],['X','Swap hands or toggle torch'],
+        ['1–9 / Wheel', 'Hotbar / cycle tools'],
+        ['X', 'Swap hands or toggle torch'],
         ['C / Double tap WASD', 'Dash'],
         ['Esc / P', 'Pause'],
       ]
@@ -335,11 +342,11 @@ function book() {
         .join('')
   )
 }
-function crafting(){
- if(!game||game.ending)return
- setMode('craft')
- sheet('craft','Inventory','',false)
- inventory(panel,game,resume,audio)
+function crafting() {
+  if (!game || game.ending) return
+  setMode('craft')
+  sheet('craft', 'Inventory', '', false)
+  inventory(panel, game, resume, audio)
 }
 function changeSeed() {
   sheet(
@@ -374,13 +381,14 @@ function action(name, value) {
   if (active()) game.interact(name, value)
 }
 const handlers = {
-
   guide,
   skip: drop,
   advance,
   craft: crafting,
   settings: settingsSheet,
-  awards: book,progress:book,credits:()=>showCredits(sheet),
+  awards: book,
+  progress: book,
+  credits: () => showCredits(sheet),
   pause,
   resume,
   seed: changeSeed,
@@ -391,7 +399,7 @@ const handlers = {
   quit: () =>
     sheet('quit', 'Leave the run?', button('resume', 'Keep playing', true) + button('home', 'Leave island')),
   sound: () => {
-    settings.mute = soundStarted?!settings.mute:false
+    settings.mute = soundStarted ? !settings.mute : false
     save()
     enableSound()
   },
@@ -410,12 +418,12 @@ const handlers = {
 }
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-go]')
-  if(el?.dataset.go!=='sound'&&!soundStarted)enableSound()
+  if (el?.dataset.go !== 'sound' && !soundStarted) enableSound()
   if (!el) {
     if (e.target === overlay) action('back')
     return
   }
-  if(el.dataset.go!=='sound')audio.fx('click', 0.46)
+  if (el.dataset.go !== 'sound') audio.fx('click', 0.46)
   handlers[el.dataset.go]?.(el)
 })
 document.addEventListener('keydown', (e) => {
@@ -445,9 +453,9 @@ function frame(now) {
   const dt = Math.min(0.1, Math.max(0, raw))
   last = now
   if (!document.hidden && !portrait()) {
-    unlocks.tick(dt,mode)
+    unlocks.tick(dt, mode)
     if (mode === 'menu') engine.spectator(dt)
-    else if (mode === 'intro') briefing(Math.min(.22,Math.max(0,raw)))
+    else if (mode === 'intro') briefing(Math.min(0.22, Math.max(0, raw)))
     else if (mode === 'play') game.tick(dt, input.read())
     if (mode === 'menu' || mode === 'play') engine.adjust(raw)
   }
@@ -457,23 +465,23 @@ function frame(now) {
   }
   requestAnimationFrame(frame)
 }
-function boot(){
+function boot() {
   try {
-    engine=createEngine(canvas,settings)
+    engine = createEngine(canvas, settings)
     showMenu(seed)
-    if(!portrait())engine.spectator(0)
-    $('#loadMessage').textContent='Island '+seed+' ready'
+    if (!portrait()) engine.spectator(0)
+    $('#loadMessage').textContent = 'Island ' + seed + ' ready'
     $('#loading').classList.add('live')
-    setTimeout(()=>{
-      last=performance.now()
+    setTimeout(() => {
+      last = performance.now()
       requestAnimationFrame(frame)
-    },480)
-  }catch(error){
-    $('#loadMessage').dataset.failed='true'
-    $('#loadMessage').textContent='Could not start 3D • Check WebGL 2'
-    $('#retry').hidden=false
+    }, 480)
+  } catch (error) {
+    $('#loadMessage').dataset.failed = 'true'
+    $('#loadMessage').textContent = 'Could not start 3D • Check WebGL 2'
+    $('#retry').hidden = false
     console.error(error)
   }
 }
-$('#loadMessage').textContent='Growing island '+seed+'…'
-requestAnimationFrame(()=>requestAnimationFrame(boot))
+$('#loadMessage').textContent = 'Growing island ' + seed + '…'
+requestAnimationFrame(() => requestAnimationFrame(boot))

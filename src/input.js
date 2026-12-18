@@ -8,11 +8,15 @@ const keys = {
   Space: 'jump',
   Escape: 'back',
   KeyP: 'pause',
-  KeyR:'throw',KeyC:'dash',KeyX:'swap',KeyI:'craft',
+  KeyR: 'throw',
+  KeyC: 'dash',
+  KeyX: 'swap',
+  KeyI: 'craft',
 }
 export function controls(canvas, options, action, active) {
   const input = { x: 0, z: 0, swing: false, dx: 0, dy: 0, walk: false }
-  const pressed = new Set(),tapped=new Map()
+  const pressed = new Set(),
+    tapped = new Map()
   const stick = document.querySelector('#stick')
   let look,
     attack,
@@ -65,9 +69,9 @@ export function controls(canvas, options, action, active) {
     e.preventDefault()
     pressed.add(e.code)
     if (!e.repeat) {
-      if(['KeyW','KeyS','KeyD','KeyA'].includes(e.code)){
-        if(performance.now()-(tapped.get(e.code)??-1000)<240)action('dash')
-        tapped.set(e.code,performance.now())
+      if (['KeyW', 'KeyS', 'KeyD', 'KeyA'].includes(e.code)) {
+        if (performance.now() - (tapped.get(e.code) ?? -1000) < 240) action('dash')
+        tapped.set(e.code, performance.now())
       }
       if (keys[e.code]) action(keys[e.code])
       if (e.code.startsWith('Digit')) action('slot', +e.code.at(-1) - 1)
@@ -145,7 +149,8 @@ export function controls(canvas, options, action, active) {
     if (active()) action('pause')
   })
   function reset() {
-    pressed.clear();tapped.clear()
+    pressed.clear()
+    tapped.clear()
     look = attack = null
     input.swing = false
     input.dx = input.dy = mx = mz = 0
@@ -156,7 +161,7 @@ export function controls(canvas, options, action, active) {
     const has = (k) => +pressed.has(k)
     input.x = mx + has('KeyD') - has('KeyA')
     input.z = mz + has('KeyW') - has('KeyS')
-    input.jump=pressed.has('Space')
+    input.jump = pressed.has('Space')
     input.walk = !joystick && !has('ShiftLeft') && !has('ShiftRight')
     if (pressed.has('ArrowLeft')) input.dx -= 0.04
     if (pressed.has('ArrowRight')) input.dx += 0.04

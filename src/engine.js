@@ -1,4 +1,4 @@
-import {createSpare} from './spare.js'
+import { createSpare } from './spare.js'
 import { fractures } from './fractures.js'
 import * as T from 'three'
 import { createWorld } from './world.js'
@@ -36,7 +36,7 @@ export function createEngine(canvas, settings) {
   const camera = new T.PerspectiveCamera(72, 1, 0.055, 650)
   camera.rotation.order = 'YXZ'
   const handCamera = new T.PerspectiveCamera(72, 1, 0.01, 8)
-  const spare=createSpare()
+  const spare = createSpare()
   const hands = createHands(),
     torch = makeTorch(),
     boat = createBoat()
@@ -48,7 +48,7 @@ export function createEngine(canvas, settings) {
   const handSun = new T.DirectionalLight(0xffedc0, 2.25)
   handSun.position.set(-3, 4, 1)
   hands.position.set(0.046, -0.04, -0.065)
-  fg.add(spare,hands, torch, handSky, handSun)
+  fg.add(spare, hands, torch, handSky, handSun)
   scene.add(lamp, sunLight, sunLight.target, hemi, rim, rim.target, boat)
   const shadow = sunLight.shadow
   Object.assign(shadow.camera, { left: -31, right: 31, bottom: -31, top: 31, near: 1, far: 172 })
@@ -77,7 +77,7 @@ export function createEngine(canvas, settings) {
     camera.aspect = handCamera.aspect = ratio
     camera.updateProjectionMatrix()
     handCamera.updateProjectionMatrix()
-    spare.scale.x=hands.scale.x = torch.scale.x = min(1, ratio / 0.97)
+    spare.scale.x = hands.scale.x = torch.scale.x = min(1, ratio / 0.97)
     const res = settings.quality === 'High' ? 2048 : settings.quality === 'Low' ? 512 : 1024
     if (shadow.mapSize.x !== res) {
       shadow.map?.dispose()
@@ -182,9 +182,13 @@ export function createEngine(canvas, settings) {
     rim.color.copy(moon).lerp(gold, daylight)
     if (!demo) {
       const flicker = 0.93 + 0.07 * sin(t * 33) + 0.045 * cos(t * 16)
-      spare.userData.update(t,player)
+      spare.userData.update(t, player)
       torch.visible = hasTorch
-      if(player.offhand==="torch"){torch.visible=true;torch.userData.advance(t,player.speed);torch.userData.lit(hasTorch)}
+      if (player.offhand === 'torch') {
+        torch.visible = true
+        torch.userData.advance(t, player.speed)
+        torch.userData.lit(hasTorch)
+      }
       lamp.position.set(-0.48, 0.15, -0.87).applyQuaternion(camera.quaternion).add(camera.position)
       lamp.intensity = hasTorch ? 17 * flicker : 0
       handSky.intensity = 0.62 + daylight * 1.3
@@ -264,7 +268,8 @@ export function createEngine(canvas, settings) {
     scene.fog.density -= 0.0014 * aerial
     draw(false)
   }
-  let shotAngle = 0,previousShot=-1
+  let shotAngle = 0,
+    previousShot = -1
   function briefing(dt, shot, t) {
     orbit += dt * 0.45
     battle.update(dt * 0.45, orbit)
@@ -277,7 +282,7 @@ export function createEngine(canvas, settings) {
       camera.position.set(sin(angle) * 185, 106 - t * 5, cos(angle) * 185)
       camera.lookAt(v.x, 18, 0)
     } else if (shot === 1) {
-      if (previousShot!==1) shotAngle = b.yaw
+      if (previousShot !== 1) shotAngle = b.yaw
       const angle = shotAngle + 0.39 - t * 0.13
       camera.position.set(b.x + sin(angle) * 17, b.y + 3.7, b.z + cos(angle) * 17)
       camera.position.y = max(camera.position.y, world.height(camera.position.x, camera.position.z) + 2)
@@ -289,7 +294,7 @@ export function createEngine(canvas, settings) {
     }
     elapsed += dt
     environment(dt, elapsed, shot === 2 ? 0.714 : 0.37, false, true)
-    previousShot=shot
+    previousShot = shot
     scene.fog.density = shot === 1 ? 0.005 : 0.00245
     if (shot === 1) world.clearSight(camera.position, b)
     const clouds = scene.getObjectByName('Clouds')

@@ -1,15 +1,26 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Group } from 'three'
-import { runner,fallDamage } from '../src/traversal.js'
-import { makePlayer, hotbar,moveStack,syncPack,offhand, craft, selectWeapon, relics, escapeRadius } from '../src/rules.js'
+import { runner, fallDamage } from '../src/traversal.js'
+import {
+  makePlayer,
+  hotbar,
+  moveStack,
+  syncPack,
+  offhand,
+  craft,
+  selectWeapon,
+  relics,
+  escapeRadius,
+} from '../src/rules.js'
 
 function fixture(height = () => 0) {
   const p = makePlayer(),
     camera = new PerspectiveCamera(),
     boat = new Group()
   boat.userData.animate = () => {}
-  const events = [],injuries=[]
+  const events = [],
+    injuries = []
   const r = runner(
     p,
     { height, trees: [], biome: () => 'meadow' },
@@ -18,7 +29,7 @@ function fixture(height = () => 0) {
     camera,
     { motion: true, fov: 74 },
     { fx() {} },
-    (amount,cause)=>injuries.push([amount,cause]),
+    (amount, cause) => injuries.push([amount, cause]),
     (result) => events.push(result)
   )
   const tick = (frames, z = 1, dt = 1 / 60) => {
@@ -69,7 +80,7 @@ test('mythic gear cannot be crafted, and re-equipping a stored tool always puts 
   p.iron = 3
   for (const k of ['axe', 'pickaxe', 'ironSword', 'woodSword', 'stoneSword', 'bow']) assert.ok(craft(p, k))
   assert.equal(p.iron, 0)
-  moveStack(p,p.slots.indexOf('axe'),30)
+  moveStack(p, p.slots.indexOf('axe'), 30)
   assert.equal(hotbar(p).includes('axe'), false)
   assert.equal(selectWeapon(p, 'axe'), true)
   assert.ok(hotbar(p).includes('axe'))
@@ -81,68 +92,71 @@ test('mythic gear cannot be crafted, and re-equipping a stored tool always puts 
     assert.ok(hotbar(p).includes(k))
   }
 })
-test('stacks survive moves, crafting, equipping the chestplate and swapping the spare hand',()=>{
- const p=makePlayer()
- p.iron=5;p.wood=7;p.stone=5
- syncPack(p)
- assert.ok(moveStack(p,p.slots.indexOf('iron'),27))
- assert.ok(craft(p,'chestplate'))
- assert.equal(p.armor,true)
- assert.equal(p.iron,0)
- assert.ok(!syncPack(p).includes('iron'))
- assert.ok(!syncPack(p).includes('chestplate'))
- p.armor=false
- assert.ok(syncPack(p).includes('chestplate'))
- assert.ok(craft(p,'torch'))
- assert.equal(p.offhand,'torch')
- assert.equal(p.lit,true)
- assert.ok(craft(p,'axe'))
- assert.ok(offhand(p,'rock'))
- assert.equal(p.lit,false)
- assert.equal(p.weapon,'axe')
- assert.ok(selectWeapon(p,'rock'))
- assert.equal(p.offhand,'axe')
- assert.ok(syncPack(p).includes('torch'))
- assert.equal(p.slots.filter(k=>k==='rock').length,1)
- assert.ok(!p.slots.includes('axe'))
- assert.equal(offhand(p,'iron'),false)
+test('stacks survive moves, crafting, equipping the chestplate and swapping the spare hand', () => {
+  const p = makePlayer()
+  p.iron = 5
+  p.wood = 7
+  p.stone = 5
+  syncPack(p)
+  assert.ok(moveStack(p, p.slots.indexOf('iron'), 27))
+  assert.ok(craft(p, 'chestplate'))
+  assert.equal(p.armor, true)
+  assert.equal(p.iron, 0)
+  assert.ok(!syncPack(p).includes('iron'))
+  assert.ok(!syncPack(p).includes('chestplate'))
+  p.armor = false
+  assert.ok(syncPack(p).includes('chestplate'))
+  assert.ok(craft(p, 'torch'))
+  assert.equal(p.offhand, 'torch')
+  assert.equal(p.lit, true)
+  assert.ok(craft(p, 'axe'))
+  assert.ok(offhand(p, 'rock'))
+  assert.equal(p.lit, false)
+  assert.equal(p.weapon, 'axe')
+  assert.ok(selectWeapon(p, 'rock'))
+  assert.equal(p.offhand, 'axe')
+  assert.ok(syncPack(p).includes('torch'))
+  assert.equal(p.slots.filter((k) => k === 'rock').length, 1)
+  assert.ok(!p.slots.includes('axe'))
+  assert.equal(offhand(p, 'iron'), false)
 })
 
-test('sprinting exhausts the runner, and resting restores stamina before another dash',()=>{
- const {p,r,tick}=fixture()
- tick(640)
- assert.equal(p.stamina,0)
- assert.ok(p.exhausted)
- r.dash()
- tick(1,0)
- assert.equal(p.dashCool,0)
- tick(320,0)
- assert.equal(p.stamina,100)
- assert.ok(!p.exhausted)
- r.dash()
- tick(1,0)
- assert.equal(p.stamina,82)
+test('sprinting exhausts the runner, and resting restores stamina before another dash', () => {
+  const { p, r, tick } = fixture()
+  tick(640)
+  assert.equal(p.stamina, 0)
+  assert.ok(p.exhausted)
+  r.dash()
+  tick(1, 0)
+  assert.equal(p.dashCool, 0)
+  tick(320, 0)
+  assert.equal(p.stamina, 100)
+  assert.ok(!p.exhausted)
+  r.dash()
+  tick(1, 0)
+  assert.equal(p.stamina, 82)
 })
-test('a regular jump costs stamina but does not cause fall damage',()=>{
- const {p,r,tick,injuries}=fixture()
- r.jump();tick(1,0)
- assert.equal(p.stamina,92)
- tick(60,0)
- assert.ok(p.grounded)
- assert.deepEqual(injuries,[])
+test('a regular jump costs stamina but does not cause fall damage', () => {
+  const { p, r, tick, injuries } = fixture()
+  r.jump()
+  tick(1, 0)
+  assert.equal(p.stamina, 92)
+  tick(60, 0)
+  assert.ok(p.grounded)
+  assert.deepEqual(injuries, [])
 })
-test('real drops hurt once, with deep water absorbing the impact',()=>{
- for(const fps of [30,60]){
-  for(const water of [0,.7,2]){
-    const {p,tick,injuries}=fixture((x,z)=>z>-3?16:-water)
-    p.y=16
-    tick(fps*2,1,1/fps)
-    const hit=fallDamage(16,water)
-    assert.deepEqual(injuries,hit?[[hit,'Fall damage']]:[])
+test('real drops hurt once, with deep water absorbing the impact', () => {
+  for (const fps of [30, 60]) {
+    for (const water of [0, 0.7, 2]) {
+      const { p, tick, injuries } = fixture((x, z) => (z > -3 ? 16 : -water))
+      p.y = 16
+      tick(fps * 2, 1, 1 / fps)
+      const hit = fallDamage(16, water)
+      assert.deepEqual(injuries, hit ? [[hit, 'Fall damage']] : [])
+    }
   }
- }
- assert.equal(fallDamage(5),0)
- assert.ok(fallDamage(12)>fallDamage(8))
- assert.ok(fallDamage(20)>=100)
- assert.equal(fallDamage(80,2),0)
+  assert.equal(fallDamage(5), 0)
+  assert.ok(fallDamage(12) > fallDamage(8))
+  assert.ok(fallDamage(20) >= 100)
+  assert.equal(fallDamage(80, 2), 0)
 })

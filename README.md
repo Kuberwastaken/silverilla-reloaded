@@ -2,7 +2,7 @@
 
 You, 99 computer-controlled contestants and a gorilla on a volcanic island. You have a rock, 100 HP and at most three minutes. **Escape by boat or bring down the gorilla.** The last man standing can still lose.
 
-The title screen orbits a live battle. Click the seed to revisit an island, shuffle for a different one or open `/?seed=89`. Play opens MrBest’s challenge briefing. Drop in or skip it to start the clock with 100 HP on the far side of the island. Starting a round resets the fight. The seed determines terrain, plant life, chest locations, loot rolls and the cast. The starting hour, eruptions and apple drops vary even on a retry.
+The title screen orbits a live battle. Click the seed to revisit an island, shuffle for a different one or open `/?seed=89`. Play opens MrBest’s challenge briefing. The clock starts automatically after the briefing, or you can skip ahead. You start with 100 HP on the far side of the island. Starting a round resets the fight. The seed determines terrain, plant life, chest locations, loot rolls and the cast. The starting hour, eruptions and apple drops vary even on a retry.
 
 ## Run
 
@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-For a production build, run `npm run build`. Serve `dist/` from the root of a static site or open **`dist/Silverilla-Reloaded.html`** directly for offline play. The standalone file includes the engine, game, fonts, music and portraits. The browser may require an interaction before music starts. Settings, achievements and best times are saved in this browser when local storage is available.
+For a production build, run `npm run build`. Serve `dist/` from the root of a static site or open **`dist/Silverilla-Reloaded.html`** directly for offline play. The standalone file includes the engine, game, fonts, music and portraits. The sound indicator starts muted. The first click or tap unlocks audio, unless you explicitly muted it earlier. Settings, achievements and best times are saved in this browser when local storage is available.
 
 ## Controls
 
@@ -42,7 +42,7 @@ On phones, rotate into landscape before starting. The stick, aim and action cont
 - Walk over sticks, rocks and food. Hold attack while facing a trunk. A stone axe fells a tree in two hits. A tree yields four wood and can drop an apple.
 - Berries grow in meadows and jungle. Mushrooms favor swamp and sheltered forest. Each food heals 30 HP. Craft an off-hand torch with one wood to see farther at night.
 - Press F to open a chest, or hold attack to smash it. The split on the lid or trunk grows with each hit. Fists take eight hits on a chest. The axe is faster.
-- Drag stacks between the 27 backpack spaces and the bottom row of nine quick slots. Tap a weapon to equip it. Select an ingredient and tap the 2×2 grid, or choose a recipe from the book and take the result. Crafting only consumes the materials once you take the result.
+- Drag stacks between the 27 backpack spaces and the bottom row of nine quick slots. Tap a weapon to equip it. Select an ingredient and tap the 2×2 grid, or choose a recipe from the list beside the grid and take the result. Crafting only consumes the materials once you take the result.
 - The upper slot beside your portrait holds an iron chestplate. It costs five iron and absorbs 25% of incoming damage. The lower slot holds your off-hand item. Drag a spare tool or torch there, or tap the empty slot and then an item. Use X or tap the off-hand shortcut to swap weapons or toggle the torch.
 - Craft a pickaxe and strike copper-colored ore three times for iron and stone. Try all three sword tiers, a returning spear or a bow with unlimited arrows.
 - Common chests hold supplies. Rare and legendary chests can grant charms for the current run. The five mythic chests on remote ledges are the only source of the enchanted Emberblade, Thunder Axe and Spirit Bow. Look for the pink beacons.

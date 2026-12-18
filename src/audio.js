@@ -1,4 +1,4 @@
-import {takePicker,takes,surfaces} from './foley.js'
+import { takePicker, takes, surfaces } from './foley.js'
 import { samples } from './samples.js'
 export function soundSystem(options) {
   const menu = new Audio('/game-menu.mp3'),
@@ -12,18 +12,20 @@ export function soundSystem(options) {
   const asset = fetch('/island-fx.mp3')
     .then((r) => r.arrayBuffer())
     .catch(() => null)
-  const next=takePicker()
-  const pick=key=>next(key,takes[key])
-  const vary=(center,amount=.1)=>center*(1+amount*(Math.random()*2-1))
-  let foot=1,lastVoice=-1,breaths=0
-  const lastImpact=new Map()
-  function exertion(volume){
-    if(ctx.currentTime-lastVoice<.65)return
-    lastVoice=ctx.currentTime
-    sound(pick('effort'),vary(volume,.22),vary(.96))
+  const next = takePicker()
+  const pick = (key) => next(key, takes[key])
+  const vary = (center, amount = 0.1) => center * (1 + amount * (Math.random() * 2 - 1))
+  let foot = 1,
+    lastVoice = -1,
+    breaths = 0
+  const lastImpact = new Map()
+  function exertion(volume) {
+    if (ctx.currentTime - lastVoice < 0.65) return
+    lastVoice = ctx.currentTime
+    sound(pick('effort'), vary(volume, 0.22), vary(0.96))
   }
   const layers = {}
-  function sound(name, volume, rate = 1, loop = false, delay=0) {
+  function sound(name, volume, rate = 1, loop = false, delay = 0) {
     if (!clips) return
     const [offset, length] = samples[name]
     const s = ctx.createBufferSource(),
@@ -38,7 +40,7 @@ export function soundSystem(options) {
       s.loopEnd = offset + length
       layers[name] = gain.gain
       s.start(0, offset)
-    } else s.start(ctx.currentTime+delay, offset, length)
+    } else s.start(ctx.currentTime + delay, offset, length)
   }
   function ambience(light = 0, coast = 0, active = false) {
     for (const [name, gain] of Object.entries(layers)) {
@@ -115,16 +117,16 @@ export function soundSystem(options) {
     src.start(t)
     src.stop(t + duration + 0.01)
   }
-  function fx(type, v = 1, pan = 0, terrain='meadow',pace=0) {
+  function fx(type, v = 1, pan = 0, terrain = 'meadow', pace = 0) {
     if (!ctx || options.mute || !options.effects || v < 0.025) return
-    if(type==='step'||type==='land'){
-      foot=-foot
-      pan=foot*.135
+    if (type === 'step' || type === 'land') {
+      foot = -foot
+      pan = foot * 0.135
     }
     // Pack and crowd impacts can arrive in the same simulation step.
-    if(['throw','damage','hit','slam','tremor','splash','chop'].includes(type)){
-      if(ctx.currentTime-(lastImpact.get(type)??-1)<.068)return
-      lastImpact.set(type,ctx.currentTime)
+    if (['throw', 'damage', 'hit', 'slam', 'tremor', 'splash', 'chop'].includes(type)) {
+      if (ctx.currentTime - (lastImpact.get(type) ?? -1) < 0.068) return
+      lastImpact.set(type, ctx.currentTime)
     }
     output = master
     if (pan && ctx.createStereoPanner) {
@@ -149,39 +151,46 @@ export function soundSystem(options) {
         notes([392, 493, 587, 784, 1174], 0.09)
         break
       case 'slot':
-        sound('chopF',v*.3,vary(1.73))
+        sound('chopF', v * 0.3, vary(1.73))
         break
       case 'recipe':
-        sound('chest',v*.15,vary(1.83))
-        sound('chopB',v*.25,vary(1.65))
+        sound('chest', v * 0.15, vary(1.83))
+        sound('chopB', v * 0.25, vary(1.65))
         break
       case 'craft': {
-        const metal=terrain==='ironSword'||terrain==='chestplate'
-        const stone=['pickaxe','axe','stoneSword','spear'].includes(terrain)
-        sound(pick('cloth'),.21*v,1.42)
-        sound('chopF',.51*v,vary(1.24),false,.024)
-        sound(stone?'mine':'chopB',.47*v,vary(1.41),false,.104)
-        sound(metal?pick('metal'):stone?'chopF':'chopD',.54*v,vary(metal?1.18:1.65),false,.23)
-        tone('triangle',620,870,.125,v*.109,.29)
+        const metal = terrain === 'ironSword' || terrain === 'chestplate'
+        const stone = ['pickaxe', 'axe', 'stoneSword', 'spear'].includes(terrain)
+        sound(pick('cloth'), 0.21 * v, 1.42)
+        sound('chopF', 0.51 * v, vary(1.24), false, 0.024)
+        sound(stone ? 'mine' : 'chopB', 0.47 * v, vary(1.41), false, 0.104)
+        sound(
+          metal ? pick('metal') : stone ? 'chopF' : 'chopD',
+          0.54 * v,
+          vary(metal ? 1.18 : 1.65),
+          false,
+          0.23
+        )
+        tone('triangle', 620, 870, 0.125, v * 0.109, 0.29)
         break
       }
       case 'voice':
         tone('triangle', 280 + Math.random() * 100, 180, 0.075, 0.37 * v)
         break
       case 'leap':
-        sound(pick('cloth'),.29*v,vary(1.1))
-        if(Math.random()<.82)exertion(v*.65)
+        sound(pick('cloth'), 0.29 * v, vary(1.1))
+        if (Math.random() < 0.82) exertion(v * 0.65)
         break
       case 'grunt':
-        exertion(v*.83)
+        exertion(v * 0.83)
         break
       case 'dash':
-        sound(pick('cloth'),.36*v,vary(.93))
-        sound(pick('swings'),.19*v,vary(.77))
-        if(Math.random()<.38)exertion(.32*v)
+        sound(pick('cloth'), 0.36 * v, vary(0.93))
+        sound(pick('swings'), 0.19 * v, vary(0.77))
+        if (Math.random() < 0.38) exertion(0.32 * v)
         break
       case 'blade':
-        sound(pick('metal'),.64*v,vary(1,.17));break
+        sound(pick('metal'), 0.64 * v, vary(1, 0.17))
+        break
       case 'timber':
       case 'chest':
       case 'mine':
@@ -189,22 +198,22 @@ export function soundSystem(options) {
         break
       case 'throw':
       case 'swing':
-        sound(pick('swings'),vary(v*.52,.2),vary(.99,.2))
+        sound(pick('swings'), vary(v * 0.52, 0.2), vary(0.99, 0.2))
         break
       case 'hit':
-        sound(pick('hit'),vary(v*.9,.15),vary(.91,.17))
-        if(Math.random()<.21)exertion(.32*v)
+        sound(pick('hit'), vary(v * 0.9, 0.15), vary(0.91, 0.17))
+        if (Math.random() < 0.21) exertion(0.32 * v)
         rumble(0.16, 0.7)
         break
       case 'chop':
-        sound(pick('chop'),vary(v*.71,.13),vary(.95,.14))
+        sound(pick('chop'), vary(v * 0.71, 0.13), vary(0.95, 0.14))
         rumble(0.13, 0.4)
         break
       case 'damage':
       case 'bite':
         rumble(0.34)
-        sound(pick('hurt'),vary(.61*v),vary(.96))
-        lastVoice=ctx.currentTime
+        sound(pick('hurt'), vary(0.61 * v), vary(0.96))
+        lastVoice = ctx.currentTime
         break
       case 'boom':
         sound('boom', 0.83 * v, 0.85)
@@ -227,28 +236,31 @@ export function soundSystem(options) {
       case 'embers':
         tone('noise', 1800, 80, 0.14, 0.085 * v)
         break
-      case 'winded':sound('pant',v*.49,vary(.96));break
+      case 'winded':
+        sound('pant', v * 0.49, vary(0.96))
+        break
       case 'heart':
         tone('sine', 94, 42, 0.23, 0.46 * v)
         tone('sine', 83, 39, 0.26, 0.38 * v, 0.18)
         break
       case 'splash':
-        sound(pick('wet'),vary(v*.34),vary(.95,.19))
-        if(v>.7||Math.random()<.24)sound('splash',v*.32,vary(1,.23))
+        sound(pick('wet'), vary(v * 0.34), vary(0.95, 0.19))
+        if (v > 0.7 || Math.random() < 0.24) sound('splash', v * 0.32, vary(1, 0.23))
         break
       case 'land':
       case 'step': {
-        const landing=type==='land'
-        const surface=surfaces[terrain]||'dirt'
-        const base=surface==='leaves'||surface==='sand'||surface==='wet'?.32:.48
-        const speed=vary((landing?.81:.94)+.13*pace,.11)
-        sound(pick(surface),vary(v*base,.19),speed)
-        if(surface!=='dirt'&&(landing||Math.random()<.55))sound(pick('dirt'),v*(landing?.45:.19),vary(.86))
-        if(landing||Math.random()<.22+.3*pace)sound(pick('cloth'),v*.091,vary(1.12,.16))
-        if(landing)rumble(.2,.34)
-        if(pace>.75&&++breaths>19&&ctx.currentTime-lastVoice>3){
-          if(Math.random()<.6)sound('pant',.082,vary(.93))
-          breaths=0
+        const landing = type === 'land'
+        const surface = surfaces[terrain] || 'dirt'
+        const base = surface === 'leaves' || surface === 'sand' || surface === 'wet' ? 0.32 : 0.48
+        const speed = vary((landing ? 0.81 : 0.94) + 0.13 * pace, 0.11)
+        sound(pick(surface), vary(v * base, 0.19), speed)
+        if (surface !== 'dirt' && (landing || Math.random() < 0.55))
+          sound(pick('dirt'), v * (landing ? 0.45 : 0.19), vary(0.86))
+        if (landing || Math.random() < 0.22 + 0.3 * pace) sound(pick('cloth'), v * 0.091, vary(1.12, 0.16))
+        if (landing) rumble(0.2, 0.34)
+        if (pace > 0.75 && ++breaths > 19 && ctx.currentTime - lastVoice > 3) {
+          if (Math.random() < 0.6) sound('pant', 0.082, vary(0.93))
+          breaths = 0
         }
         break
       }

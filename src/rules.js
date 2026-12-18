@@ -16,7 +16,9 @@ export const weapons = {
 }
 export const relics = ['enchantedSword', 'enchantedBow', 'enchantedAxe']
 export const labels = {
-  hand:'Fists', chestplate:'Iron chestplate',offhand:'Off hand',
+  hand: 'Fists',
+  chestplate: 'Iron chestplate',
+  offhand: 'Off hand',
   rock: 'Rock',
   wood: 'Wood',
   stone: 'Stone',
@@ -44,8 +46,8 @@ export const recipes = {
   bow: [5, 1, 'Unlimited arrows • 34 damage'],
   stoneSword: [2, 3, 'Close combat • 32 damage'],
   ironSword: [2, 0, 'Heavy strikes • 45 damage', 3],
-  chestplate:[0,0,'Wear to take 25% less damage',5],
-  boat:[20,5, 'Launch at the ocean to escape'],
+  chestplate: [0, 0, 'Wear to take 25% less damage', 5],
+  boat: [20, 5, 'Launch at the ocean to escape'],
 }
 export function canMake(p, k) {
   const c = recipes[k]
@@ -58,53 +60,56 @@ export function canMake(p, k) {
     p.iron >= (c[3] || 0)
   )
 }
-export const supplies=['wood','stone','iron','berries']
+export const supplies = ['wood', 'stone', 'iron', 'berries']
 // The first nine cells are the quick bar. Stacks reference quantities on the
 // player, so spending ingredients can never leave stale copies of an item.
-export function syncPack(p){
- const available=new Set([...p.owned,...supplies.filter(k=>p[k]>0)])
- if(p.offhand)available.delete(p.offhand)
- if(p.armor)available.delete('chestplate')
- for(let i=0;i<36;i++){
-   if(!available.delete(p.slots[i]))p.slots[i]=null
- }
- for(const k of available){
-   const i=p.slots.indexOf(null)
-   if(i>=0)p.slots[i]=k
- }
- return p.slots
+export function syncPack(p) {
+  const available = new Set([...p.owned, ...supplies.filter((k) => p[k] > 0)])
+  if (p.offhand) available.delete(p.offhand)
+  if (p.armor) available.delete('chestplate')
+  for (let i = 0; i < 36; i++) {
+    if (!available.delete(p.slots[i])) p.slots[i] = null
+  }
+  for (const k of available) {
+    const i = p.slots.indexOf(null)
+    if (i >= 0) p.slots[i] = k
+  }
+  return p.slots
 }
-export function hotbar(p){return syncPack(p).slice(0,9)}
-export function moveStack(p,from,to){
- if(![from,to].every(i=>Number.isInteger(i)&&i>=0&&i<36))return false
- const slots=syncPack(p)
- if(!slots[from])return false
- ;[slots[from],slots[to]]=[slots[to],slots[from]]
- return true
+export function hotbar(p) {
+  return syncPack(p).slice(0, 9)
 }
-export function offhand(p,k){
- if(k&&(!p.owned.includes(k)||k==='hand'||(!weapons[k]&&k!=='torch')))return false
- if(k===p.weapon)p.weapon='hand'
- p.offhand=k||null
- p.lit=k==='torch'
- syncPack(p)
- return true
+export function moveStack(p, from, to) {
+  if (![from, to].every((i) => Number.isInteger(i) && i >= 0 && i < 36)) return false
+  const slots = syncPack(p)
+  if (!slots[from]) return false
+  ;[slots[from], slots[to]] = [slots[to], slots[from]]
+  return true
 }
-export function selectWeapon(p,k){
- if(!p.owned.includes(k)||!weapons[k])return false
- if(p.offhand===k){
-   p.offhand=p.weapon==='hand'?null:p.weapon
-   p.lit=false
- }
- const slots=syncPack(p)
- const i=slots.indexOf(k)
- if(i>=9){
-   let dest=slots.slice(0,9).indexOf(null)
-   if(dest<0)dest=slots.slice(0,9).findLastIndex(a=>a!==p.weapon&&a!=='hand'&&a!=='rock')
-   moveStack(p,i,dest)
- }
- p.weapon=k
- return true
+export function offhand(p, k) {
+  if (k && (!p.owned.includes(k) || k === 'hand' || (!weapons[k] && k !== 'torch'))) return false
+  if (k === p.weapon) p.weapon = 'hand'
+  p.offhand = k || null
+  p.lit = k === 'torch'
+  syncPack(p)
+  return true
+}
+export function selectWeapon(p, k) {
+  if (!p.owned.includes(k) || !weapons[k]) return false
+  if (p.offhand === k) {
+    p.offhand = p.weapon === 'hand' ? null : p.weapon
+    p.lit = false
+  }
+  const slots = syncPack(p)
+  const i = slots.indexOf(k)
+  if (i >= 9) {
+    let dest = slots.slice(0, 9).indexOf(null)
+    if (dest < 0)
+      dest = slots.slice(0, 9).findLastIndex((a) => a !== p.weapon && a !== 'hand' && a !== 'rock')
+    moveStack(p, i, dest)
+  }
+  p.weapon = k
+  return true
 }
 export const charms = {
   fury: ['Primal fury', '40% more weapon damage'],
@@ -113,7 +118,7 @@ export const charms = {
   leech: ['Blood moon', 'Heal 4 HP per hit'],
 }
 export const awards = {
-  diy:['Some assembly required','Craft your first item.'],
+  diy: ['Some assembly required', 'Craft your first item.'],
   timber: ['Timber!', 'Fell a tree with a rock.'],
   loot: ['Finders keepers', 'Open a legendary chest.'],
   night: ['Scared of the dark', 'Light your torch at night.'],
@@ -143,8 +148,8 @@ export function craft(p, kind) {
   p.wood -= cost[0]
   p.stone -= cost[1]
   p.owned.push(kind)
-  if(kind==='torch')offhand(p,'torch')
-  if(kind==='chestplate')p.armor=true
+  if (kind === 'torch') offhand(p, 'torch')
+  if (kind === 'chestplate') p.armor = true
   if (weapons[kind]) selectWeapon(p, kind)
   return true
 }
@@ -170,13 +175,14 @@ export function makePlayer() {
     yaw: 0,
     pitch: 0,
     hp: 100,
-    stamina:100,exhausted:false,
+    stamina: 100,
+    exhausted: false,
     boat: false,
     weapon: 'rock',
     owned: ['rock', 'hand'],
-    slots:['hand','rock',...Array(34).fill(null)],
-    armor:false,
-    offhand:null,
+    slots: ['hand', 'rock', ...Array(34).fill(null)],
+    armor: false,
+    offhand: null,
     iron: 0,
     wood: 0,
     stone: 0,
