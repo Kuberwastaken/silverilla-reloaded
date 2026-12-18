@@ -81,3 +81,67 @@ export class Blocks {
     return mesh(parent,this.geometry())
   }
 }
+
+// Rings are [height, X-radius, Z-radius, Z-offset, X-offset]. Spiralling the
+// alternate rings breaks up highlights on broad muscle and leather surfaces.
+export class Sculpt extends Blocks {
+  state=947113
+  rand(){
+    this.state=(Math.imul(1664525,this.state)+1013904223)>>>0
+    return this.state/4294967296
+  }
+  face(c,a,b,d,shade=1) {
+    const n=this.positions.length/3
+    this.positions.push(a.x,a.y,a.z,b.x,b.y,b.z,d.x,d.y,d.z)
+    for(let i=0;i<3;i++) this.colors.push(c.r*shade,c.g*shade,c.b*shade)
+    this.indices.push(n,n+1,n+2)
+  }
+  shape(c,rings,n=9,transform=null,stagger=0) {
+    const color=new T.Color(c)
+    let prev
+    for(let k=0;k<rings.length;k++){
+      const [y,w,d,z=0,x=0]=rings[k]
+      const ring=[]
+      for(let i=0;i<n;i++){
+        const t=2*PI*(i+stagger*(k%2))/n
+        const p=new T.Vector3(x+sin(t)*w,y,z+cos(t)*d)
+        if(transform) transform(p)
+        ring.push(p)
+      }
+      if(k) for(let i=0;i<n;i++){
+        const j=(i+1)%n
+        const ao=.87+.15*k/(rings.length-1)
+        this.face(color,prev[i],prev[j],ring[i],ao+.07*this.rand())
+        this.face(color,ring[i],prev[j],ring[j],ao+.07*this.rand())
+      }
+      if(!k||k===rings.length-1) for(let i=1;i<n-1;i++) {
+        if(k) this.face(color,ring[0],ring[i],ring[i+1],1.06)
+        else this.face(color,ring[0],ring[i+1],ring[i],.72)
+      }
+      prev=ring
+    }
+    return this
+  }
+  oval(c,x,y,z,w,h,d,rz=0,rx=0,ry=0,n=8) {
+    const e=new T.Euler(rx,ry,rz), center=new T.Vector3(x,y,z)
+    const rings=[[-h,w*.21,d*.21],[-h*.6,w*.815,d*.815],[0,w,d],[h*.65,w*.78,d*.78],[h,w*.23,d*.23]]
+    return this.shape(c,rings,n,p=>p.applyEuler(e).add(center),.31)
+  }
+  shard(c,a,b,r,d=r*.71,n=4,tip=.04){
+    const u=new T.Vector3(...a), v=new T.Vector3(...b).sub(u)
+    const length=v.length(), q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize())
+    return this.shape(c,[[0,r,d],[length,r*tip,d*tip]],n,p=>p.applyQuaternion(q).add(u))
+  }
+  // Clumps lie along the surface tangent, with a few longer flyaways.
+  pelt(c,x,y,z,w,h,d,count,len=.34) {
+    for(let i=0;i<count;i++){
+      const t=this.rand()*2*PI, v=this.rand()*1.87-.88
+      const r=Math.sqrt(1-v*v), px=sin(t)*r, pz=cos(t)*r
+      const l=len*(.62+.91*this.rand())
+      const base=[x+w*px*.911,y+h*v*.927,z+d*pz*.919]
+      const tip=[base[0]+l*(px*.63+this.rand()*.29-.14),base[1]-l*(1-v*.75),base[2]+l*(pz*.6+this.rand()*.31-.155)]
+      this.shard(tint(c,.52+this.rand()*.96),base,tip,.22*l,.17*l,3)
+    }
+    return this
+  }
+}
