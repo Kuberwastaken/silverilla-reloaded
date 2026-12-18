@@ -52,6 +52,23 @@ function shape() {
       tri(a,b,[x,y-ry,z],col,.72)
     }
   }
+  // Layered lobes of foliage. Irregular shoulders keep the outer contour
+  // broken, while darker undersides give each bough its own pocket of shade.
+  function crown(x,y,z,w,h,tint,a,count=6) {
+    const base=[x,y-h*.77,z],top=[x-.16*w,y+h,z+.09*w]
+    function ring(t,rise,scale){
+      const r=w*scale*(1+.13*sin(t*3+a)+.08*cos(t*7+z))
+      return [x+r*cos(t),y+h*(rise+.19*sin(t*5+z)),z+r*sin(t)]
+    }
+    for(let i=0;i<count;i++) {
+      const t=a+i*tau/count,u=a+(i+1)*tau/count
+      const p=ring(t,-.36,1),q=ring(u,-.36,1)
+      const b=ring(u+.12,.44,.89),c=ring(t+.12,.44,.89)
+      tri(p,q,base,tint,.54)
+      quad(p,c,b,q,tint,i%2?.95:.82)
+      tri(c,top,b,tint,1.35)
+    }
+  }
   // Folded, toothed fronds. Broad rectangular tips let light through the crown.
   function leaf(x,y,z,angle,length,width,lift,sag,tints,detail) {
     function point(t,w,h=0) {
@@ -82,7 +99,7 @@ function shape() {
     projectUV(g)
     return g
   }
-  return {tri,quad,block,pole,gem,leaf,geometry}
+  return {tri,quad,block,pole,gem,leaf,crown,geometry}
 }
 
 function palm() {
@@ -96,7 +113,7 @@ function palm() {
   for(let i=0;i<10;i++){
     const t=tau*i/10
     const colors = i%2 ? [0x64c839,0x4da736] : [0x2caa4a,0x409735]
-    leaf(1.4,6,0,t,4.1+.23*sin(3.4*i),.69,2.45+.47*cos(4.3*i),4.1,colors,true)
+    leaf(1.4,6,0,t,4.1+.23*sin(3.4*i),.79,2.45+.47*cos(4.3*i),4.1,colors,true)
   }
   for(let i=0;i<6;i++) {
     const t=tau*i/6+.34
@@ -110,7 +127,7 @@ function palm() {
 }
 
 function silhouette(type) {
-  const {block,pole,leaf,geometry}=shape()
+  const {pole,leaf,crown,geometry}=shape()
   if(type==='palm') {
     pole([0,-.4,0],[1.4,6,0],.44,.22,5,0xb87841)
     for(let i=0;i<10;i++) {
@@ -123,9 +140,11 @@ function silhouette(type) {
     const low=dry?0xc4c341:wet?0x347f49:0x188448
     const high=dry?0xe2cc4a:wet?0x54ad4b:0x42b23d
     pole([0,-.4,0],[0,h,0],.51,.23,5,0x76432c)
-    block(0,h-.3,0,6.5,dry?1:2.1,4.7,low)
-    block(0,h+.23,0,4.65,dry?1:2.25,6.6,high)
-    if(!dry) block(0,h+1.72,0,3.67,1.85,3.63,high)
+    for(let i=0;i<4;i++) {
+      const t=i*tau/4
+      crown(1.75*cos(t),h+.46*sin(2*i),1.75*sin(t),2.23,dry?.77:1.68,i%2?low:high,t,4)
+    }
+    if(!dry) crown(0,h+1.61,0,2.39,1.48,high,.6,5)
   }
   return geometry()
 }
@@ -144,7 +163,7 @@ export function createPalm() {
 }
 
 function hardwood(style) {
-  const {block,pole,gem,geometry}=shape()
+  const {block,pole,gem,leaf,crown,geometry}=shape()
   const mangrove=style==='mangrove', dry=style==='acacia'
   const bark=mangrove ? 0x5d4230 : dry ? 0x985134 : 0x784432
   const y = dry?4: mangrove?4.6:6.8
@@ -161,8 +180,15 @@ function hardwood(style) {
     pole([0,y*.48,0],[x*r,h,z*r],.25,.14,5,bark)
     const size=2.76+.44*cos(i*2)
     const layer=(dry?.87:1.82)
-    block(x*r,h,z*r,size,layer,size,green[i%2])
-    block(x*r,h+layer*.59,z*r,size*.74,layer*.54,size*.75,green[1+i%2])
+    crown(x*r,h,z*r,size*.67,layer*.89,green[i%2],t)
+    crown(x*r*.86,h+layer*.56,z*r*.86,size*.5,layer*.62,green[1+i%2],t+.4)
+    crown(x*(r+1.29),h-layer*.05,z*(r+1.29),size*.32,layer*.47,green[i%3],t+.6,5)
+    if(!dry) for(let j=0;j<5;j++){
+      const angle=t+.52*j-1.08
+      const startX=x*r+cos(angle)*size*.56,startZ=z*r+sin(angle)*size*.56
+      leaf(startX,h+sin(j*3)*.54,startZ,angle,.84+.36*cos(j*7),.37,.44,.98+.54*sin(j*4+i),
+        [green[(i+j)%3],green[(i+j+1)%3]],2)
+    }
     if(mangrove) for(let j=0;j<3;j++) {
       const len=1.5+sin(3*i+j*2)
       block(x*(r+1)+j*.28-.28,h-len*.47-.73,z*(r+1)-j*.18,.16,len,.13,j===0?0x379c49:0x5ab133)
@@ -173,8 +199,8 @@ function hardwood(style) {
     }
   }
   if(!dry) {
-    block(0,y+1.27,0,3.86,2.1,3.51,green[1])
-    block(.25,y+2.47,-.2,2.46,.83,2.52,green[2])
+    crown(0,y+1.27,0,2.39,1.91,green[1],.6)
+    crown(.25,y+2.47,-.2,1.53,1.08,green[2],.11)
   }
   return geometry()
 }
@@ -220,6 +246,17 @@ function loot(type) {
     pole([-.57,.09,0],[.65,.14,.23],.135,.11,6,0xa56632,.4,true)
     pole([.04,.11,.14],[.23,.21,-.21],.09,.063,5,0xd2974c,.1,true)
     pole([.64,.14,.23],[.67,.14,.23],.087,.088,6,0xffcf7c,.4,true)
+  } else if(type==='mushroom') {
+    for(let i=0;i<3;i++) {
+      const x=.28*cos(tau*i/3),z=.28*sin(tau*i/3),h=.29+.095*i
+      pole([x,-.06,z],[x,h,z],.096,.075,5,0xfff8cc)
+      pole([x,h,z],[x,h+.09,z],.18,.235,7,0xffe8aa)
+      pole([x,h+.09,z],[x,h+.24,z],.235,.116,7,0xcf352c,.12,true)
+      for(let j=0;j<4;j++) {
+        const t=j*tau/4+.45
+        block(x+.164*cos(t),h+.17,z+.164*sin(t),.078,.061,.078,0xffeabd)
+      }
+    }
   } else if(type==='berry') {
     for(let i=0;i<4;i++) {
       const x=.18*cos(i*PI*.5),z=.18*sin(i*PI*.5)
@@ -255,7 +292,10 @@ export function populate(root,land,seed) {
   const rand=randomStream(seed ^ 0xb532ef), range=(a,b)=>a+(b-a)*rand()
   const batches = new Map(), trees=[],items=[]
   function place(type,x,y,z,scale,rotation=rand()*tau,object) {
-    if(object?.kind==='tree') land.shade(x,z,2.85*scale,.63)
+    if(object?.kind==='tree') {
+      land.shade(x,z,2.85*scale,.63)
+      land.shade(x,z,5*scale,.22)
+    }
     else if (object?.kind==='chest') land.shade(x,z,1.8,.72)
     else if (object || type==='rocks' || type==='cactus' || type==='fern') land.shade(x,z,1.28,.49)
     if(!batches.has(type)) batches.set(type,[])
@@ -301,12 +341,16 @@ export function populate(root,land,seed) {
   drop(-1.8,43.8,'stick')
   drop(2.5,44.7,'rock')
   drop(3.7,39.8,'chest','common')
-  drop(-6.2,42.3,'berry')
-  for(const [kind,count] of [['chest',28],['stick',96],['berry',52],['rock',88]]){
+  if(biome(-6.2,42.3)==='meadow') drop(-6.2,42.3,'berry')
+  else drop(-3.6,43,'berry')
+  for(const [kind,count] of [['chest',28],['stick',96],['berry',16],['mushroom',12],['rock',88]]){
     let n=0
     for(let i=0;i<800 && n<count;i++){
       const [x,z]=point(), y=height(x,z)
       if(y<.27 || y>10 || slope(x,z)>(kind==='chest'?.22:.36) || biome(x,z)==='lava' || hypot(x,z-47)<6 || kind==='chest' && sightline(x,z) || !clear(x,z,kind==='chest'?5.4:1.6)) continue
+      const area=biome(x,z)
+      if(kind==='berry' && area!=='meadow' && area!=='jungle') continue
+      if(kind==='mushroom' && area!=='swamp' && (area!=='jungle' || clear(x,z,3.7))) continue
       const rarity=kind==='chest' ? (n<4?'legendary':n<13?'rare':'common') : undefined
       drop(x,z,kind,rarity)
       n++
@@ -403,7 +447,10 @@ export function populate(root,land,seed) {
     const slot=links.get(obj)
     if (!slot) return
     obj.removed=true
-    if(obj.kind==='tree') land.shade(obj.x,obj.z,2.85*slot.scale,.63,true)
+    if(obj.kind==='tree') {
+      land.shade(obj.x,obj.z,2.85*slot.scale,.63,true)
+      land.shade(obj.x,obj.z,5*slot.scale,.22,true)
+    }
     else if(obj.kind==='chest') land.shade(obj.x,obj.z,1.8,.72,true)
     else land.shade(obj.x,obj.z,1.28,.49,true)
     dirty=true
