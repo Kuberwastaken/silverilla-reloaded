@@ -11,7 +11,7 @@ const tau = Math.PI * 2
 function makeSea(root, land, sky) {
   // Bake shoreline depth once. The shader can then trace the wave front around
   // any generated coastline, including the inland lake, without a depth pass.
-  const s = 198,
+  const s = 300,
     pixels = new Uint8Array(s * s * 4)
   for (let z = 0; z < s; z++)
     for (let x = 0; x < s; x++) {
@@ -51,8 +51,8 @@ function makeSea(root, land, sky) {
     void main(){
       vec2 p=floor(world.xz*5.)*.2;
       float dist=distance(cameraPosition,world);
-      float depth=texture2D(bed,(p+vec2(99.5))/198.).r*(255./42.)-3.;
-      depth=max(depth,length(p)*.085-8.1);
+      float depth=texture2D(bed,(p+vec2(150.5))/300.).r*(255./42.)-3.;
+      depth=max(depth,length(p)*.095-13.4);
       float wave=swell(p,clock);
       float chop=swell(p*3.4,-clock*1.8);
       float foam=depth+wave*.12+chop*.07;
@@ -105,7 +105,7 @@ function makeHorizon(root, random) {
     tint = new T.Color()
   for (let i = 0; i < 12; i++) {
     const angle = ((i + random() * 0.74) * tau) / 12
-    const r = 167 + random() * 50,
+    const r = 223 + random() * 72,
       h = 7 + random() * 33
     for (let j = 0; j < 4; j++) {
       const scale = 6 + random() * 14

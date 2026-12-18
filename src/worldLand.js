@@ -3,12 +3,10 @@ import * as T from 'three'
 import { paintedTile, randomStream } from './worldTexture.js'
 import { makeLava, makeVents } from './worldLava.js'
 
-const { sin, cos, hypot, atan2, floor, abs, min, max, PI } = Math
+import { relief } from './worldRelief.js'
+
+const { sin, cos, floor, abs, min, max } = Math
 const clamp = (t) => max(0, min(1, t))
-const smooth = (lo, hi, value) => {
-  const t = clamp((value - lo) / (hi - lo))
-  return t * t * (3 - 2 * t)
-}
 
 const palettes = {
   meadow: [0x83c84e, 0x57ad48, 0xacd750],
@@ -23,89 +21,9 @@ const palettes = {
 for (const palette of Object.values(palettes)) for (const i in palette) palette[i] = new T.Color(palette[i])
 
 export function buildLand(root, seed) {
-  const rand = randomStream(seed),
-    phase = () => rand() * 2 * PI
-  const a = phase(),
-    b = phase(),
-    c = phase(),
-    d = phase()
-  const volcano = { x: -16 + floor(17 * rand()), z: -45 + floor(10 * rand()), y: 27 + rand() * 4 }
-  const side = sin(c + b) > 0 ? 1 : -1
-  const lake = { x: side * (30 + rand() * 10), z: -8 + rand() * 33 }
-  const desert = { x: side * (-45 + rand() * 14), z: -7 + rand() * 37 }
-  const arms = Array.from({ length: 5 }, (_, i) => (i * 2 * PI) / 5 + rand() * 0.5 + 0.12)
-  // Always expose one dramatic cascade on the southern flank.
-  arms[1] = Math.atan2(47 - volcano.z, -volcano.x) + 0.26 * cos(a)
-  const channels = [26, 34, 50, 38, 23].map((n) => n + rand() * 5)
-
-  function surface(x, z) {
-    const angle = atan2(z, x)
-    const coast =
-      82 +
-      5 * sin(3 * angle + a) +
-      4 * cos(5 * angle + b) +
-      2 * sin(9 * angle + c) +
-      sin(x * 0.67 + d) * cos(z * 0.44 + a)
-    const shore = coast - hypot(x, z)
-    if (shore < -3) return [-3, 'water']
-
-    const wiggle =
-      sin(0.18 * x + b) * cos(0.21 * z + c) + 0.6 * cos(0.36 * z + a) + 0.28 * sin(0.72 * x + 0.39 * z + d)
-    const dry = hypot(x - desert.x, (z - desert.z) * 0.87) + 2 * wiggle
-    const lagoon = hypot((x - lake.x) * 0.84, z - lake.z) + wiggle
-    const ridge =
-      0.45 * sin(0.24 * x + c) * cos(0.17 * z + d) +
-      0.55 * sin(0.086 * z + a) +
-      0.65 * cos(0.1 * x - 0.09 * z + b)
-    const hill = smooth(8, 38, shore) * smooth(5, 28, abs(x) + 0.28 * abs(z - 29))
-    let h =
-      1.55 +
-      hill * (1.5 + ridge + 1.45 * sin(0.13 * x + d) * cos(z * 0.09 + b) + 4 * smooth(0.44, 1.4, ridge)) +
-      0.18 * wiggle
-    // Keep a broad sightline across the central plain from the south.
-    h = max(0.65, h)
-    let region =
-      shore < 10 + 2 * wiggle
-        ? 'beach'
-        : dry < 26
-          ? 'desert'
-          : lagoon < 25
-            ? 'swamp'
-            : z + 8 * wiggle < -5 || abs(x) > 29
-              ? 'jungle'
-              : 'meadow'
-    if (region === 'desert') h += 1.35 * smooth(27, 18, dry) * (0.9 + sin(0.25 * x + 0.21 * z))
-    const bank = smooth(9, 19, lagoon)
-    h = h * bank - 1.5 * (1 - bank)
-    h = min(h, shore * 0.22 + 0.12 * wiggle + 0.06 * sin(x * 0.73 + z * 0.92))
-    const vx = x - volcano.x,
-      vz = z - volcano.z,
-      dist = hypot(vx, vz),
-      theta = atan2(vz, vx)
-    const flank =
-      dist + clamp((dist - 4) / 14) * (1.4 * cos(6 * theta + a) + 1.3 * sin(9 * theta + b) + wiggle)
-    let melt = dist < 4.9
-    for (let i = 0; i < arms.length && !melt; i++) {
-      const delta = theta - arms[i] + 0.081 * sin(dist * 0.39 + i) + 0.032 * cos(dist * 0.66)
-      const width = (i === 1 ? 1.82 : 1.43) + 0.28 * sin(dist * 0.7)
-      if (dist < channels[i] && cos(delta) > 0 && abs(sin(delta) * dist) < width) melt = true
-    }
-    if (dist < 38) {
-      const summit = volcano.y + 0.92 * sin(4 * theta + a) + 0.66 * cos(7 * theta + d)
-      const cone = summit * (1 - smooth(1, 30, flank)) + 0.32 * wiggle
-      h = max(h, cone)
-      if (dist < 4.9) h = min(h, volcano.y - 4.2 + max(0, dist - 3.4) * 1.55)
-      if (flank < 26 + wiggle || h > 10) region = 'basalt'
-    }
-    if (melt) {
-      region = 'lava'
-      h -= 0.045
-    }
-    if (h < 0) region = 'water'
-    return [h, region]
-  }
-
-  const R = 98,
+  const rand = randomStream(seed)
+  const {a,b,d,spawn,bossSpawn,volcano,lake,desert,fall,karst,peaks,surface}=relief(rand)
+  const R=149,
     S = 2 * R + 1
   const heights = new Float32Array(S * S),
     regions = []
@@ -246,7 +164,7 @@ export function buildLand(root, seed) {
     lake,
     desert,
     shade,
-    spawn: { x: 0, z: 47 },
+    spawn,bossSpawn,fall,karst,peaks,
     updateMagma(t) {
       updateMagma(t)
       rise(t)

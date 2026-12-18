@@ -461,7 +461,7 @@ function crackedBark(shader) {
 }
 
 export function populate(root, land, seed) {
-  const { height, biome, spawn, volcano } = land
+  const { height, biome, spawn, bossSpawn, fall, volcano } = land
   const rand = randomStream(seed ^ 0xb532ef),
     range = (a, b) => a + (b - a) * rand()
   const batches = new Map(),
@@ -476,8 +476,15 @@ export function populate(root, land, seed) {
     if (!batches.has(type)) batches.set(type, [])
     batches.get(type).push({ x, y, z, scale, rotation, object })
   }
-  function sightline(x, z) {
-    return z < 50 && z > volcano.z && Math.abs(x - ((z - spawn.z) * volcano.x) / (volcano.z - spawn.z)) < 4.7
+  const fromSpawn=(x,z)=>hypot(x-spawn.x,z-spawn.z)
+  const fromBoss=(x,z)=>hypot(x-bossSpawn.x,z-bossSpawn.z)
+  function sightline(x,z){
+    if(fromBoss(x,z)<19) return true
+    if(z>fall.z-4 && z<spawn.z+4){
+      const u=(spawn.z-z)/(spawn.z-fall.z)
+      if(Math.abs(x-(spawn.x+(fall.x-spawn.x)*u))<6+u*4) return true
+    }
+    return z<bossSpawn.z+12 && z>volcano.z && Math.abs(x-bossSpawn.x)<7
   }
   const clear = (x, z, r) =>
     trees.every((tree) => (tree.x - x) ** 2 + (tree.z - z) ** 2 > r * r) &&
@@ -492,15 +499,17 @@ export function populate(root, land, seed) {
     place(type, x, y, z, scale, rotation, obj)
   }
   // A natural frame and reachable timber on every starting beach.
-  addTree(-5.85, 39.6, 'palm', 1.05, -0.5)
-  addTree(6.7, 38, 'palm', 1.16, 3.6)
-  addTree(-4.8, 51, 'palm', 0.83, 1.8)
+  addTree(spawn.x-4.9,spawn.z-5.3,'palm',range(.97,1.23),-.5)
+  addTree(spawn.x+6,spawn.z-6,'palm',range(1.05,1.34),3.6)
+  addTree(spawn.x-4.1,spawn.z+3.8,'palm',.83,1.8)
+  addTree(bossSpawn.x-12,bossSpawn.z-4,'palm',1.32,.3)
+  addTree(bossSpawn.x+14,bossSpawn.z-6,'palm',1.51,3.39)
   const point = () => {
-    const r = Math.sqrt(rand()) * 88,
+    const r = Math.sqrt(rand()) * 138,
       t = rand() * tau
     return [r * cos(t), r * sin(t)]
   }
-  for (let i = 0; i < 1300 && trees.length < 245; i++) {
+  for (let i = 0; i < 5200 && trees.length < 510; i++) {
     const [x, z] = point(),
       y = height(x, z),
       area = biome(x, z)
@@ -509,7 +518,7 @@ export function populate(root, land, seed) {
       area === 'basalt' ||
       area === 'lava' ||
       sightline(x, z) ||
-      hypot(x, z - 47) < 8 ||
+      fromSpawn(x,z)<9 ||
       slope(x, z) > 0.55 ||
       !clear(x, z, 4.9)
     )
@@ -530,30 +539,30 @@ export function populate(root, land, seed) {
       obj = { x, y, z, kind }
     if (rarity) obj.rarity = rarity
     items.push(obj)
-    place(rarity || kind, x, y, z, 1, rarity ? range(-0.75, 0.75) : rand() * tau, obj)
+    obj.rotation=rarity?range(-.75,.75):rand()*tau
+    place(rarity || kind, x, y, z, 1, obj.rotation, obj)
   }
-  drop(-1.8, 43.8, 'stick')
-  drop(2.5, 44.7, 'rock')
-  drop(3.7, 39.8, 'chest', 'common')
-  if (biome(-6.2, 42.3) === 'meadow') drop(-6.2, 42.3, 'berry')
-  else drop(-3.6, 43, 'berry')
+  drop(spawn.x-1.11,spawn.z-1.69,'stick')
+  drop(spawn.x+1.16,spawn.z-1.47,'rock')
+  drop(spawn.x+3.56,spawn.z-6.4,'chest','common')
+  drop(spawn.x-5.84,spawn.z-2.35,'berry')
   for (const [kind, count] of [
-    ['chest', 28],
-    ['stick', 96],
-    ['berry', 16],
-    ['mushroom', 12],
-    ['rock', 88],
+    ['chest', 44],
+    ['stick', 152],
+    ['berry', 35],
+    ['mushroom', 24],
+    ['rock', 135],
   ]) {
     let n = 0
-    for (let i = 0; i < 800 && n < count; i++) {
+    for (let i = 0; i < 3500 && n < count; i++) {
       const [x, z] = point(),
         y = height(x, z)
       if (
         y < 0.27 ||
-        y > 10 ||
+        y > 24 ||
         slope(x, z) > (kind === 'chest' ? 0.22 : 0.36) ||
         biome(x, z) === 'lava' ||
-        hypot(x, z - 47) < 6 ||
+        fromSpawn(x,z)<8 || fromBoss(x,z)<7 ||
         (kind === 'chest' && sightline(x, z)) ||
         !clear(x, z, kind === 'chest' ? 5.4 : 1.6)
       )
@@ -566,11 +575,11 @@ export function populate(root, land, seed) {
       n++
     }
   }
-  for (let i = 0; i < 6100; i++) {
+  for (let i = 0; i < 15700; i++) {
     const [x, z] = point(),
       y = height(x, z),
       area = biome(x, z)
-    if (y < 0.06 || area === 'lava' || hypot(x, z - 47) < 2) continue
+    if (y < 0.06 || area === 'lava' || fromSpawn(x,z)<2) continue
     const p = rand()
     let type = 'grass'
     if (area === 'basalt' || area === 'beach') {

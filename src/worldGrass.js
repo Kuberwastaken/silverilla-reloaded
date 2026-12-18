@@ -124,8 +124,8 @@ export function meadow(root, land, seed) {
     v = new T.Vector3()
   const tint = new T.Color()
   const phase = rand() * Math.PI * 2
-  for (let i = -98; i <= 98; i++)
-    for (let j = -98; j <= 98; j++) {
+  for (let i = -174; i <= 174; i++)
+    for (let j = -174; j <= 174; j++) {
       const x = (i + rand() * 0.96) * spacing,
         z = (j + rand() * 0.96) * spacing
       const area = biome(x, z)

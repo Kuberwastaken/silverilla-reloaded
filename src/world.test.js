@@ -19,8 +19,8 @@ test('seed controls terrain, vegetation, chest rarity and forage across restarts
     assert.ok(w.items.some((i) => i.rarity === 'legendary'))
     const fruit = w.items.filter((i) => i.kind === 'berry'),
       caps = w.items.filter((i) => i.kind === 'mushroom')
-    assert.equal(fruit.length, 17)
-    assert.equal(caps.length, 12)
+    assert.equal(fruit.length, 36)
+    assert.equal(caps.length, 24)
     assert.ok(fruit.every((i) => ['meadow', 'jungle'].includes(where(i))))
     assert.ok(caps.every((i) => ['swamp', 'jungle'].includes(where(i))))
     w.dispose()
