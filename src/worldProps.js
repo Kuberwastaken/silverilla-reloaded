@@ -477,7 +477,32 @@ export function populate(root,land,seed) {
     cuts.visible=cuts.count>0
     if(cuts.visible) cuts.instanceMatrix.needsUpdate=true
   }
+  // A cinematic camera can fly through a crown. Keep combat collisions and
+  // harvesting intact, hiding only the instance along the current sightline.
+  const occluded=[],belowIsland=new T.Matrix4().makeTranslation(0,-300,0)
+  function clearSight(camera,boss) {
+    const dx=boss.x-camera.x,dz=boss.z-camera.z
+    const d2=dx*dx+dz*dz || .001
+    for(const obj of trees) {
+      if(obj.removed) continue
+      const px=obj.x-camera.x,pz=obj.z-camera.z
+      const t=T.MathUtils.clamp((px*dx+pz*dz)/d2,0,1)
+      const y=camera.y+(boss.y+2.45-camera.y)*t
+      const slot=links.get(obj)
+      if(y>obj.y+10*slot.scale+1 || y<obj.y-2.2) continue
+      const radius=(y>obj.y+2.7*slot.scale ? 4.1 : 2.8)*slot.scale
+      if((px-t*dx)**2+(pz-t*dz)**2>radius**2) continue
+      slot.mesh.setMatrixAt(slot.index,belowIsland)
+      slot.mesh.instanceMatrix.needsUpdate=true
+      occluded.push(slot)
+    }
+  }
   function updateDetail(time,viewer=spawn,dt=0) {
+    for(const slot of occluded) {
+      slot.mesh.setMatrixAt(slot.index,slot.matrix)
+      slot.mesh.instanceMatrix.needsUpdate=true
+    }
+    occluded.length=0
     wind.value=time*1.37
     const {x,z}=viewer?.position ?? viewer ?? spawn
     playerX=x
@@ -522,5 +547,5 @@ export function populate(root,land,seed) {
     dirty=true
     links.delete(obj)
   }
-  return {trees,items,chop,remove,updateDetail}
+  return {trees,items,chop,remove,updateDetail,clearSight}
 }
