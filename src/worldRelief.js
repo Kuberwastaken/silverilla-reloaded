@@ -20,17 +20,17 @@ export function relief(rand) {
   const spawnLevel=between(6,11)
   const bossLevel=between(3.4,6)
   const volcano={
-    x:round(bossSpawn.x+between(-29,13)),
+    x:round(bossSpawn.x+between(-51,-27)),
     z:round(bossSpawn.z-between(43,54)),
-    y:between(42,56)
+    y:between(70,90)
   }
   // Keep the vent inside a full coastal apron even on deeply scalloped seeds.
-  volcano.x=max(-43,min(43,volcano.x))
+  volcano.x=max(-53,min(53,volcano.x))
   volcano.z=max(-94,volcano.z)
   if(hypot(volcano.x-bossSpawn.x,volcano.z-bossSpawn.z)<39) volcano.x+=bossSpawn.x<0?24:-24
   const ridgeZ=round(between(2,13))
   const ridgeX=round(mix(spawn.x,bossSpawn.x,(ridgeZ-spawn.z)/(bossSpawn.z-spawn.z)))
-  const fall={x:ridgeX,z:ridgeZ,y:between(23,34),width:between(5,10)}
+  const fall={x:ridgeX,z:ridgeZ,y:between(36,49),width:between(8,13)}
   const lake={x:ridgeX,z:ridgeZ+15,r:between(11.5,15)}
   const desert={x:round(side*between(61,87)),z:round(between(-29,43)),r:between(32,46)}
   const karst={x:-side*between(59,82),z:between(-7,38)}
@@ -49,18 +49,18 @@ export function relief(rand) {
   }
   for(let i=0;i<14;i++){
     const angle=phase(),r=between(6,36)
-    peak(karst.x+cos(angle)*r,karst.z+sin(angle)*r,between(6,14),between(13,43),'karst')
+    peak(karst.x+cos(angle)*r,karst.z+sin(angle)*r,between(8,17),between(35,70),'karst')
   }
   for(let i=0;i<11;i++){
     const angle=phase(),r=between(9,desert.r-3)
-    peak(desert.x+cos(angle)*r,desert.z+sin(angle)*r,between(7,17),between(9,26),'mesa')
+    peak(desert.x+cos(angle)*r,desert.z+sin(angle)*r,between(7,17),between(17,38),'mesa')
   }
   for(let i=0;i<15;i++){
     const angle=phase(),r=between(65,115)
-    peak(cos(angle)*r,sin(angle)*r,between(11,24),between(10,28),'hill')
+    peak(cos(angle)*r,sin(angle)*r,between(11,24),between(14,33),'hill')
   }
   for(const dir of [-1,1]) {
-    peak(fall.x+dir*between(13,23),fall.z-between(3,12),between(9,16),fall.y+between(-5,13),'karst')
+    peak(fall.x+dir*between(13,23),fall.z-between(3,12),between(11,18),fall.y+between(-4,16),'karst')
   }
   // Bin the terrain generators once; sampling a cell only needs its neighbours.
   const bins=new Map()
@@ -123,7 +123,11 @@ export function relief(rand) {
     }
     if(shelf*face>.001) h=max(h,shelfHeight*shelf*face)
     if(dz>=4 && dz<=12 && abs(dx)<fall.width) h=mix(h,-1.58,smooth(4,6,dz)*smooth(fall.width,fall.width*.66,abs(dx)))
-    if(dz>=-1 && dz<4 && abs(dx)<fall.width*.53) h=shelfHeight*face
+    if(dz>=-9 && dz<=8 && abs(dx)<fall.width*.8){
+      const path=smooth(fall.width*.8,fall.width*.54,abs(dx))*smooth(-9,-5,dz)*smooth(8,6,dz)
+      h=mix(h,fall.y*smooth(5,0,dz)-smooth(4,6,dz)*1.58,path)
+      region='swamp'
+    }
     // The randomly positioned southern overlook retains a downhill view of
     // the waterfall. This also leaves two free approaches around the ridge.
     const u=clamp((z-lake.z)/(spawn.z-lake.z))
@@ -131,7 +135,7 @@ export function relief(rand) {
     if(z>=lake.z) h=mix(h,min(h,1.5+u*spawnLevel+.49*ripple),smooth(21,8,lane))
     const vx=x-volcano.x,vz=z-volcano.z,theta=atan2(vz,vx)
     let melt=dist<6.1
-    if(dist<56) {
+    if(dist<59) {
       const flank=dist+clamp((dist-5)/19)*(2.46*cos(6*theta+a)+1.97*sin(9*theta+b)+wiggle)
       for(let i=0;i<arms.length&&!melt;i++){
         const delta=theta-arms[i]+.081*sin(dist*.31+i)+.032*cos(dist*.66)
@@ -139,11 +143,11 @@ export function relief(rand) {
         if(dist<channels[i]&&cos(delta)>0&&abs(sin(delta)*dist)<width) melt=true
       }
       const summit=volcano.y+1.63*sin(4*theta+a)+.91*cos(7*theta+d)
-      h=max(h,summit*(1-smooth(1,42,flank))+.47*wiggle)
+      h=max(h,summit*(1-smooth(1,47,flank))+.47*wiggle)
       if(dist<6.1) h=min(h,volcano.y-5.2+max(0,dist-4)*1.65)
-      if(flank<36+wiggle||h>13) region='basalt'
+      if(flank<42+wiggle||h>13) region='basalt'
     }
-    h=min(h,shore*.24+.15*wiggle+.08*sin(x*.73+z*.92)+smooth(7,18,shore)*53)
+    h=min(h,shore*.24+.15*wiggle+.08*sin(x*.73+z*.92)+smooth(7,18,shore)*92)
     const playerDist=hypot(x-spawn.x,z-spawn.z)
     const bossDist=hypot(x-bossSpawn.x,z-bossSpawn.z)
     if(playerDist<19) {

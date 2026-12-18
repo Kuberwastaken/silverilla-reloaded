@@ -71,6 +71,8 @@ export function buildLand(root, seed) {
     rgb = [],
     uv = [],
     color = new T.Color()
+  const limestone=new T.Color(0x827d70),sandstone=new T.Color(0xb76039)
+  const lightRock=new T.Color(0xb1b29b),darkRock=new T.Color(0x384151)
   const lavaIndices = new Map(),
     sources = []
   for (let i = 0; i < heights.length; i++) {
@@ -94,9 +96,29 @@ export function buildLand(root, seed) {
     }
     if (type === 'lava') color.lerp(palettes.lava[1], 0.38)
     if (abs(y) < 0.6 && type !== 'basalt') color.lerp(palettes.beach[1], 0.68)
+    const sx=(heights[i+1]-heights[i-1])*.5 || 0
+    const sz=(heights[i+S]-heights[i-S])*.5 || 0
+    const steep=clamp((Math.hypot(sx,sz)-.52)*1.56)
+    if(y>.15 && steep>0 && type!=='lava'){
+      const stone=type==='desert'?sandstone:limestone
+      const strata=floor(y*.77+.62*sin(x*.41+z*.29))
+      const shade=.65+.25*sin(strata*5.72+d)+.22*cos(strata*1.03+a)
+      if(type!=='basalt') color.lerp(stone,steep*.96)
+      if(type==='basalt') color.lerp(darkRock,steep*.4)
+      if(steep>.66 && type!=='desert') color.lerp(lightRock,.14+shade*.18)
+      color.multiplyScalar(1-steep*(1-shade)*.7)
+    }
+    if(y>0 && type!=='lava') {
+      // Shaded hollows around cliffs and ridgelines. Bake only static terrain.
+      let occlusion=0
+      for(const step of [4,-4,4*S,-4*S,3+3*S,3-3*S,-3+3*S,-3-3*S]){
+        occlusion+=clamp(((heights[i+step]??y)-y)*.14)
+      }
+      color.multiplyScalar(1-occlusion*.066)
+    }
     pos.push(x, y, z)
     rgb.push(color.r, color.g, color.b)
-    uv.push(0.15 * x, 0.15 * z + 0.09 * y)
+    uv.push(0.15 * x +.11*y, 0.15 * z + 0.14 * y)
   }
   function magma(i) {
     if (!lavaIndices.has(i)) {

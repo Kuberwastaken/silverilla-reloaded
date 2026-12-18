@@ -4,6 +4,7 @@ import { randomStream } from './worldTexture.js'
 import { populate } from './worldProps.js'
 import { makeSky } from './worldSky.js'
 import { meadow } from './worldGrass.js'
+import { makeFalls } from './worldFalls.js'
 export { createPalm } from './worldProps.js'
 
 const tau = Math.PI * 2
@@ -208,12 +209,14 @@ export function createWorld(scene, seed) {
   const updateGrass = meadow(root, land, seed)
   const sky = makeSky(root, scene, random)
   const sea = makeSea(root, land, sky)
+  const cascade=makeFalls(root,land,random,sky)
   makeHorizon(root, random)
   const animate = makeAtmosphere(root, random, land, props.items)
   scene.add(root)
   function update(dt, elapsed, daylight = 1, player, phase = daylight * 0.5) {
     sky.update(elapsed, daylight, phase)
     sea.update(elapsed, daylight)
+    cascade(elapsed,daylight)
     props.updateDetail(elapsed, player, dt)
     updateGrass(elapsed, player)
     animate(elapsed, daylight, player)

@@ -536,7 +536,7 @@ export function populate(root, land, seed) {
     if(fromBoss(x,z)<19) return true
     if(z>fall.z-4 && z<spawn.z+4){
       const u=(spawn.z-z)/(spawn.z-fall.z)
-      if(Math.abs(x-(spawn.x+(fall.x-spawn.x)*u))<6+u*4) return true
+      if(Math.abs(x-(spawn.x+(fall.x-spawn.x)*u))<7+u*7 || Math.abs(x-spawn.x)<9 && u<.44) return true
     }
     return z<bossSpawn.z+12 && z>volcano.z && Math.abs(x-bossSpawn.x)<7
   }
@@ -586,7 +586,7 @@ export function populate(root, land, seed) {
           : area === 'beach' || rand() < (area === 'meadow' ? 0.7 : 0.26)
             ? 'palm'
             : 'jungle'
-    addTree(x, z, type, range(0.69, 1.22), rand() * tau)
+    addTree(x, z, type, range(.88,1.53)*(area==='jungle' && rand()<.21 ? 1.54 : 1), rand() * tau)
   }
   function drop(x, z, kind, rarity) {
     const y = height(x, z),
@@ -607,7 +607,7 @@ export function populate(root, land, seed) {
   const ledges=[]
   for(let x=-124;x<=124;x+=2) for(let z=-124;z<=124;z+=2){
     const y=height(x,z)
-    if(y<7 || fromSpawn(x,z)<48 || fromBoss(x,z)<24 || slope(x,z)>.39 || biome(x,z)==='lava')continue
+    if(y<7 || Math.abs(x-fall.x)<fall.width*.67 && Math.abs(z-fall.z)<9 || fromSpawn(x,z)<48 || fromBoss(x,z)<24 || slope(x,z)>.39 || biome(x,z)==='lava')continue
     if(!clear(x,z,2.27))continue
     const near=([dx,dz])=>height(x+dx,z+dz)
     if([[1,0],[0,1],[-1,0],[0,-1]].some(d=>Math.abs(near(d)-y)>.55)) continue
@@ -618,7 +618,7 @@ export function populate(root, land, seed) {
     let best=-Infinity,position
     for(const p of ledges){
       if(mythics.some(q=>hypot(p.x-q.x,p.z-q.z)<26)) continue
-      const score=p.y-.41*hypot(p.x-target.x,p.z-target.z)
+      const score=Math.min(38,p.y)-.44*hypot(p.x-target.x,p.z-target.z)
       if(score>best){best=score;position=p}
     }
     if(position){
