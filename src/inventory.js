@@ -73,7 +73,7 @@ export function belt(p) {
         tile(
           k,
           p[k],
-          k ? 'data-press="slot" data-index="' + i + '"' : 'disabled',
+          'data-press="slot" data-index="' + i + '"',
           (selectedSlot(p) === i ? 'selected ' : '') + (supplies.includes(k) ? 'material' : '')
         ).replace('</button>', '<small>' + (i + 1) + '</small></button>')
       )
@@ -237,8 +237,10 @@ export function inventory(panel, game, resume, audio) {
   wrap.addEventListener('slot', ({ detail: index }) => {
     if (drag) return
     const from = Number(wrap.querySelector('[data-cell]:hover')?.dataset.cell)
-    if (from >= 9 && p.slots[from]) moveStack(p, from, index)
-    game.interact('slot', index)
+    if (from >= 9 && p.slots[from]) {
+      moveStack(p, from, index)
+      audio.fx('slot', 0.6)
+    } else game.interact('slot', index)
     feedback = labels[p.slots[index]] || 'Empty hand'
     refresh(null)
   })

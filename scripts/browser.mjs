@@ -27,6 +27,14 @@ async function offline(mobile = false, coldPortrait = false) {
   // Instrument the offline build from the test so an undecodable or missing
   // recording bank fails the test even on a silent headless device.
   await page.addInitScript(() => {
+    const source = AudioContext.prototype.createMediaElementSource
+    AudioContext.prototype.createMediaElementSource = function (el) {
+      window.score = el
+      const node = source.call(this, el)
+      window.meter = this.createAnalyser()
+      node.connect(window.meter)
+      return node
+    }
     const decode = AudioContext.prototype.decodeAudioData
     AudioContext.prototype.decodeAudioData = async function (bytes, ...args) {
       const decoded = await decode.call(this, bytes, ...args)
@@ -103,6 +111,11 @@ try {
   )
   await desktop.waitForSelector('#belt .socket')
 
+  await desktop.waitForFunction(() => {
+    const levels = new Uint8Array(window.meter.frequencyBinCount)
+    window.meter.getByteFrequencyData(levels)
+    return window.score.duration > 180 && !window.score.paused && Math.max(...levels) > 12
+  })
   assert.equal(await desktop.textContent('#health'), '100')
   assert.ok(await desktop.isVisible('#gorillaPin svg'))
   assert.ok(await desktop.isVisible('#rageMeter'))
@@ -115,6 +128,11 @@ try {
   await desktop.waitForFunction(() =>
     ['#wood', '#stone'].some((k) => Number(document.querySelector(k).textContent) > 0)
   )
+  // Use both the number row and keypad, including a stack and empty hand.
+  for (const key of ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Numpad3']) {
+    await desktop.keyboard.press(key)
+    await desktop.waitForSelector('#belt .selected[data-index="' + (Number(key.at(-1)) - 1) + '"]')
+  }
   await desktop.keyboard.press('c')
   await desktop.waitForFunction(() => Number(document.querySelector('#energy').textContent) < 100)
   await desktop.keyboard.press('e')
@@ -127,8 +145,12 @@ try {
   assert.equal(await desktop.locator('#playerPortrait canvas').count(), 1)
   await desktop.locator('[data-cell="1"]').dragTo(desktop.locator('[data-cell="13"]'))
   assert.equal(await desktop.getAttribute('[data-cell="13"]', 'aria-label'), 'Rock')
+  assert.ok(await desktop.evaluate(() => window.score.paused))
+  await desktop.hover('[data-cell="13"]')
+  await desktop.keyboard.press('9')
+  assert.equal(await desktop.getAttribute('[data-cell="8"]', 'aria-label'), 'Rock')
   await desktop.click('[data-gear=offhand]')
-  await desktop.click('[data-cell="13"]')
+  await desktop.click('[data-cell="8"]')
   assert.equal(await desktop.getAttribute('[data-gear=offhand]', 'aria-label'), 'Rock')
   await desktop.click('[data-gear=offhand]')
   assert.ok(await desktop.isVisible('.recipeDrawer'))
@@ -197,6 +219,8 @@ try {
   assert.ok(await mobile.isVisible('#unlock.recipe .badge svg'))
   assert.match(await mobile.textContent('#unlock.recipe'), /New recipes unlocked/)
   assert.ok(await mobile.isVisible('#shipPin svg'))
+  await mobile.tap('#belt [aria-label="Wood"]')
+  await mobile.waitForSelector('#belt .selected[aria-label="Wood"]')
   await mobile.tap(button('craft'))
   assert.ok((await mobile.locator('.packGrid [aria-label=Wood] strong').innerText()) !== '0')
   await mobile.tap('.packGrid [aria-label=Wood]')
