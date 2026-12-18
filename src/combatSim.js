@@ -169,7 +169,7 @@ export function createBattle(world, player, seed, events) {
         boss.raging = false
         boss.rage = boss.rageLeft = 0
       }
-      events.kill(a, source)
+      events.kill(a, source, sourceKind)
     }
     return true
   }

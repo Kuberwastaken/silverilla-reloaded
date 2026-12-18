@@ -253,3 +253,22 @@ test('after his first boulder the silverback intercepts the predicted sailing li
   battle.update(1.7)
   assert.ok(battle.boss.z > 100)
 })
+
+test('a finishing arrow keeps ranged credit while the player switches weapons', () => {
+  const kills = []
+  const battle = createBattle(
+    { spawn: { x: 0, z: 47 }, height: () => 1, biome: () => 'meadow', trees: [] },
+    { x: 0, y: 1, z: 47, hp: 100, weapon: 'rock' },
+    230,
+    {
+      damage() {},
+      kill(a, source, kind) {
+        kills.push([a.kind, source, kind])
+      },
+      fx() {},
+    }
+  )
+  battle.shootArrow(0, 0, -1, 5000, true)
+  battle.update(0.6)
+  assert.deepEqual(kills, [['gorilla', 'player', 'arrow']])
+})
