@@ -42,7 +42,7 @@ export function chaseCamera(camera, settings) {
     const delta = atan2(sin(targetAngle - heading), cos(targetAngle - heading))
     heading += damp(0, delta, 7, dt)
     const wide = smoothstep(camera.aspect, 1.72, 2.2)
-    const radius = 11.54 + wide * 0.63 + (motion ? turbo * 0.66 : 0)
+    const radius = 13.4 + wide * 0.63 + (motion ? turbo * 0.66 : 0)
     const offset = 3.02 + intro * 3.5 + wide * 0.35
     const height = 9.42 + danger * 1.19 - intro * 2.15
     const sx = sin(heading),
@@ -55,10 +55,10 @@ export function chaseCamera(camera, settings) {
     const guide = gate ? smoothstep(gate.s - v.progress, 4, 16) * 0.24 : 0
     const lane = v.offset * 0.69 + (gate ? gate.lane * guide : 0)
     const ahead = v.course.sample(v.progress + distance, lane)
-    target.set(ahead.x, -0.88 - wide * 1.32 + intro * 0.99, ahead.z)
+    target.set(ahead.x, 2.1 - wide * 0.92 + intro * 0.99, ahead.z)
     camera.lookAt(target)
     if (motion) camera.rotateZ(0.026 * turn + shake * 0.074)
-    camera.fov = 63 + wide * 2 + (motion ? turbo * 7 + hit * 2 : 0)
+    camera.fov = 72 + wide * 2 + (motion ? turbo * 7 + hit * 2 : 0)
     camera.updateProjectionMatrix()
     return { turn, turbo, danger, hit }
   }

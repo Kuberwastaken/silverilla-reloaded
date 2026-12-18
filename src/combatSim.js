@@ -836,7 +836,10 @@ export function createBattle(world, player, seed, events) {
     }
     const gap = dist(boss, player)
     if (elapsed >= shoreStep && (gap > 88 || nextThrow - elapsed > 1.81)) {
-      const lead = predicted(2.6)
+      // Bound ahead along the bend. A short linear lead leaves the giant
+      // behind the stern for almost the entire pursuit.
+      const voyage = player.voyage
+      const lead = voyage ? voyage.course.sample(Math.min(218, voyage.progress + 92)) : predicted(2.6)
       const shore = footing.nearest(lead.x, lead.z, 3.8 * boss.size, 155, 3)
       shoreStep = nextThrow
       if (shore && dist(shore, boss) > 12) {

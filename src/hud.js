@@ -241,6 +241,7 @@ export function createHud(p) {
   function animate(text, kind) {
     const node = document.createElement('span')
     if (kind === 'gain') {
+      if (p.boat) $('numbers').querySelector('.gain')?.remove()
       const existing = $('numbers').querySelectorAll('.gain')
       existing.forEach((other, i) => (other.style.translate = '0 -' + (existing.length - i) * 1.18 + 'em'))
       if (existing.length > 2) existing[0].remove()
@@ -294,9 +295,11 @@ export function createHud(p) {
       el.style.left = 50 + 50 * point.x + '%'
       el.style.top = 50 - 50 * point.y + '%'
       const message = talking ? h.shout : h.goal || h.state
-      if (el.dataset.msg !== h.name + message) {
-        el.dataset.msg = h.name + message
-        el.innerHTML = '<span>' + h.name + ' · ' + (h.strategy || h.personality) + '</span>' + message
+      const health = h.hp < h.maxHp ? ' · ' + Math.ceil(h.hp) + ' HP' : ''
+      if (el.dataset.msg !== h.name + message + health) {
+        el.dataset.msg = h.name + message + health
+        el.innerHTML =
+          '<span>' + h.name + ' · ' + (h.strategy || h.personality) + health + '</span>' + message
       }
       if (count === bubbles.length) break
     }
