@@ -1,3 +1,4 @@
+import { createVolcanicImpact } from './volcanicImpact.js'
 import { fruitGeometry } from './worldProps.js'
 import * as T from 'three'
 import { createForearm } from './models.js'
@@ -87,7 +88,26 @@ export function effects(scene) {
   const particles = [],
     matrix = new T.Matrix4(),
     c = new T.Color()
-  const ring = new T.RingGeometry(0.94, 1, 36)
+  let hazards, land
+  function bindVolcano(world, battle, player, cracks, damage, seed) {
+    hazards?.dispose()
+    land = world
+    hazards = createVolcanicImpact(scene, world, battle, player, cracks, damage, seed, burst)
+  }
+  const ring = new T.RingGeometry(0.937, 1, 80).rotateX(-Math.PI / 2)
+  const rim = ring.attributes.position
+  function mark(rock) {
+    const { circle, x, z, size } = rock
+    const positions = circle.geometry.attributes.position
+    for (let i = 0; i < positions.count; i++) {
+      const px = x + rim.getX(i) * size * 4
+      const pz = z + rim.getZ(i) * size * 4
+      positions.setXYZ(i, px, Math.max(0, land?.height(px, pz) ?? rock.y) + 0.132, pz)
+    }
+    positions.needsUpdate = true
+    circle.geometry.computeBoundingSphere()
+    rock.revision = land?.impacts?.revision
+  }
   const warning = new T.MeshBasicMaterial({
     color: 0xff4d18,
     side: T.DoubleSide,
@@ -95,8 +115,24 @@ export function effects(scene) {
     opacity: 0.87,
     depthWrite: false,
   })
-  const fire = new T.IcosahedronGeometry(0.68, 0),
-    hot = new T.MeshBasicMaterial({ color: 0xff7021 })
+  const fire = new T.IcosahedronGeometry(0.695, 1)
+  const hot = new T.ShaderMaterial({
+    vertexShader: `
+      varying vec3 facet;
+      void main(){
+        facet=position;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader: `
+      varying vec3 facet;
+      void main(){
+        vec3 p=floor(facet*18.)/18.;
+        float fissure=abs(sin(p.x*7.+cos(p.y*8.))+sin(p.z*9.+p.y*4.));
+        vec3 c=mix(vec3(1.,.87,.18),vec3(1.,.065,.002),smoothstep(.02,.44,fissure));
+        gl_FragColor=vec4(mix(c,vec3(.096,.011,.009),smoothstep(.71,.93,fissure)),1.);
+        #include <colorspace_fragment>
+      }`,
+  })
   const stones = [],
     all = []
   scene.add(pool)
@@ -105,13 +141,14 @@ export function effects(scene) {
     chop: [0xb66635, 0xffcb80],
     loot: [0xffd842, 0xffffef],
     slam: [0xffad46, 0xd1814e],
+    trail: [0xff5818, 0xffde5c],
     fire: [0xff4708, 0xffbc22],
     splash: [0x89eeff, 0xffffff],
   }
   function burst(type, x, y, z) {
     const colors = palette[type]
     if (!colors) return
-    for (let i = 0; i < (type === 'fire' ? 42 : 15) && particles.length < 400; i++) {
+    for (let i = 0; i < (type === 'fire' ? 42 : type === 'trail' ? 2 : 15) && particles.length < 400; i++) {
       particles.push({
         x,
         y,
@@ -119,13 +156,14 @@ export function effects(scene) {
         dx: (random() - 0.5) * 8,
         dy: random() * 6,
         dz: (random() - 0.5) * 8,
-        life: 0.33 + random() * 0.46,
-        size: 0.08 + random() * 0.14,
+        life: type === 'trail' ? 0.27 : 0.33 + random() * 0.46,
+        size: type === 'trail' ? 0.911 : 0.08 + random() * 0.14,
         color: colors[i % 2],
       })
     }
   }
   function update(dt) {
+    hazards?.update(dt)
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i]
       p.life -= dt
@@ -148,33 +186,49 @@ export function effects(scene) {
     if (pool.instanceColor) pool.instanceColor.needsUpdate = true
     for (let i = stones.length - 1; i >= 0; i--) {
       const rock = stones[i],
-        { mesh, circle, x, y, z, v, onHit } = rock
+        { mesh, circle, x, z, v, onHit } = rock
       rock.age += dt
-      const f = rock.age / rock.duration
-      mesh.position.set(v.x + (x - v.x) * f, v.y + (y - v.y) * f + 136 * f * (1 - f), v.z + (z - v.z) * f)
-      circle.scale.setScalar(3.85 + 0.24 * sin(f * 36))
-      if (random() < 0.36) burst('slam', mesh.position.x, mesh.position.y, mesh.position.z)
+      const f = Math.min(1, rock.age / rock.duration)
+      const ground = Math.max(0, land?.height(x, z) ?? rock.y)
+      mesh.position.set(
+        v.x + (x - v.x) * f,
+        v.y + (ground - v.y) * f + 136 * f * (1 - f),
+        v.z + (z - v.z) * f
+      )
+      mesh.rotation.set(rock.age * 3.61, rock.age * 2.94, f * 4.34)
+      if (land?.impacts?.revision !== rock.revision) mark(rock)
+      circle.material.opacity = 0.77 + 0.219 * sin(31 * f + f * f * 11)
+      rock.trail += dt
+      if (rock.trail >= 0.064) {
+        rock.trail %= 0.064
+        burst('trail', mesh.position.x, mesh.position.y, mesh.position.z)
+      }
       if (f >= 1) {
         mesh.visible = circle.visible = false
         stones.splice(i, 1)
-        burst('fire', x, y, z)
-        onHit(x, y, z)
+        const wet = hazards?.impact(x, z, rock.size) ?? ground <= 0
+        burst(wet ? 'splash' : 'fire', x, ground, z)
+        onHit(x, ground, z, rock.size, wet)
       }
     }
   }
-  function lava(v, x, y, z, duration, onHit) {
+  function lava(v, x, y, z, duration, onHit, size = 1) {
     let pair = all.find((a) => !a.mesh.visible)
     if (!pair) {
       const mesh = new T.Mesh(fire, hot),
-        circle = new T.Mesh(ring, warning)
-      circle.rotation.x = -Math.PI / 2
+        circle = new T.Mesh(ring.clone(), warning.clone())
+      circle.geometry.attributes.position.setUsage(T.DynamicDrawUsage)
       scene.add(mesh, circle)
       pair = { mesh, circle }
       all.push(pair)
     }
     pair.mesh.visible = pair.circle.visible = true
-    pair.circle.position.set(x, y + 0.22, z)
-    stones.push({ ...pair, age: 0, v, x, y, z, duration, onHit })
+    pair.mesh.position.set(v.x, v.y, v.z)
+    pair.mesh.scale.setScalar(size)
+    pair.circle.material.color.setHex(size >= 1.18 ? 0xff2918 : 0xff8b17)
+    const rock = { ...pair, age: 0, trail: 0, v, x, y, z, duration, onHit, size }
+    mark(rock)
+    stones.push(rock)
   }
   const prototype = new T.Mesh(
     fruitGeometry(),
@@ -206,9 +260,12 @@ export function effects(scene) {
     }
   }
   function clear() {
+    hazards?.dispose()
+    hazards = land = null
+    pool.count = 0
     particles.length = stones.length = 0
     all.forEach((p) => (p.mesh.visible = p.circle.visible = false))
     apples.clear()
   }
-  return { burst, update, lava, clear, apple }
+  return { burst, update, lava, clear, apple, bindVolcano }
 }
