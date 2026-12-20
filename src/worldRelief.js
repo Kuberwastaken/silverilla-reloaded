@@ -46,6 +46,7 @@ export function relief(rand) {
   const landingAngle = bearing + hand * between(0.48, 0.63)
   const wreck = { ...polar(landingAngle, between(114, 122)) }
   wreck.yaw = atan2(wreck.x, wreck.z)
+  wreck.dryRadius = 30
   const wx = sin(wreck.yaw),
     wz = cos(wreck.yaw)
   const pathLength = distance(spawn, wreck)
@@ -373,10 +374,24 @@ export function relief(rand) {
       h = mix(h, track, smooth(12, 3.5, approach) * smooth(9, 14, playerDist))
       if (approach < 10) melt = false
     }
+    // Wind strips the headland around the wreck. Vary the inland edge with
+    // the seed, keeping wet sand along the water and the approach grade intact.
+    const wreckDistance = hypot(x - wreck.x, z - wreck.z)
+    if (wreckDistance < 42 && !melt) {
+      const edge = wreck.dryRadius + 6 + 2 * wiggle + 2 * ripple
+      if (wreckDistance < max(wreck.dryRadius + 2, edge)) {
+        const beachLine = 5.8 + 1.3 * wiggle
+        type = h < 0.72 || wreckDistance < beachLine ? 'beach' : 'desert'
+        const wind = along * 0.57 + 0.68 * sin(berth * 0.32 + geology)
+        const sand = smooth(5, 12, wreckDistance) * smooth(edge, 22, wreckDistance)
+        const open = smooth(3.5, 8, approach) * smooth(0.4, 1.4, h)
+        h += open * sand * (0.58 + 0.43 * sin(wind) + 0.13 * cos(wind * 2))
+      }
+    }
     if (landing > 0) {
       h = mix(h, min(2.4, 0.14 - 0.185 * along), landing)
       if (landing > 0.8) {
-        type = 'beach'
+        type = along < -5.5 ? 'desert' : 'beach'
         melt = false
       }
     }

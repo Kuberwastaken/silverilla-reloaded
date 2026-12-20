@@ -320,8 +320,35 @@ function hardwood(style) {
 }
 
 function tuft(type) {
-  const { tri, pole, block, leaf, gem, geometry } = shape()
-  if (type === 'fern') {
+  const { tri, pole, block, leaf, gem, crown, geometry } = shape()
+  if (type === 'chalk') {
+    crown(0, 0.18, 0, 0.78, 0.57, 0xead4ac, 0.11, 6)
+    crown(0.61, 0.09, 0.27, 0.44, 0.34, 0xc79771, 0.73, 5)
+    gem(-0.51, 0.07, -0.49, 0.4, 0.24, 0.32, 0xffebc1, 5)
+    gem(0.33, 0.06, -0.72, 0.23, 0.17, 0.28, 0xcaa580, 5)
+  } else if (type === 'scrub') {
+    for (let i = 0; i < 11; i++) {
+      const t = (i * tau) / 11,
+        r = 0.44 + 0.14 * sin(i * 4.3),
+        h = 0.43 + 0.24 * cos(i * 4.67)
+      const x = cos(t),
+        z = sin(t)
+      const tint = [0x8c9741, 0xcb9e3b, 0xeac95a, 0xbe8038][i % 4]
+      tri([-0.09 * z, -0.07, 0.09 * x], [0.09 * z, -0.07, -0.09 * x], [r * x, h, r * z], tint)
+      tri(
+        [0.19 * x - 0.05 * z, 0.08, 0.19 * z + 0.05 * x],
+        [0.19 * x + 0.05 * z, 0.08, 0.19 * z - 0.05 * x],
+        [r * 1.33 * x, h * 0.65, r * 1.33 * z],
+        tint
+      )
+    }
+    for (const t of [0.42, 2.3, 4.61]) {
+      const x = 0.23 * cos(t),
+        z = 0.23 * sin(t)
+      pole([0, -0.04, 0], [x, 0.57, z], 0.032, 0.021, 3, 0xa66635)
+      gem(x, 0.58, z, 0.076, 0.126, 0.071, 0xffd773, 4)
+    }
+  } else if (type === 'fern') {
     for (let i = 0; i < 8; i++)
       leaf(
         0,
@@ -592,7 +619,8 @@ export function populate(root, land, seed) {
   const fx = -sin(spawn.yaw),
     fz = -cos(spawn.yaw)
   const local = (front, side) => [spawn.x + front * fx - side * fz, spawn.z + front * fz + side * fx]
-  const reserved = (x, z) => hypot(x - wreck.x, z - wreck.z) < 11 || trail(x, z) < 2.25
+  const fromWreck = (x, z) => hypot(x - wreck.x, z - wreck.z)
+  const reserved = (x, z) => fromWreck(x, z) < 11 || trail(x, z) < 2.25
   const sightline = (x, z) => {
     const u = (x - spawn.x) * fx + (z - spawn.z) * fz
     const v = Math.abs((x - spawn.x) * fz - (z - spawn.z) * fx)
@@ -658,6 +686,7 @@ export function populate(root, land, seed) {
       area === 'basalt' ||
       area === 'lava' ||
       sightline(x, z) ||
+      fromWreck(x, z) < wreck.dryRadius + 2 ||
       fromSpawn(x, z) < 9 ||
       slope(x, z) > 0.55 ||
       !clear(x, z, 4.9)
@@ -760,6 +789,7 @@ export function populate(root, land, seed) {
       if (
         y < 7 ||
         !reached(x, z) ||
+        fromWreck(x, z) < wreck.dryRadius ||
         fromSpawn(x, z) < 48 ||
         fromBoss(x, z) < 24 ||
         slope(x, z) > 0.39 ||
@@ -827,7 +857,8 @@ export function populate(root, land, seed) {
     ['rock', 38, 9],
   ]) {
     let n = 0
-    for (let i = 0; i < 6500 && n < count; i++) {
+    const attempts = kind === 'mushroom' ? 14500 : 6500
+    for (let i = 0; i < attempts && n < count; i++) {
       const [x, z] = point(),
         y = height(x, z)
       if (
@@ -836,6 +867,8 @@ export function populate(root, land, seed) {
         slope(x, z) > (kind === 'chest' ? 0.22 : 0.36) ||
         biome(x, z) === 'lava' ||
         fromSpawn(x, z) < 16 ||
+        // Every chest also grants wood, including ones broken by hand.
+        ((kind === 'stick' || kind === 'chest') && fromWreck(x, z) < wreck.dryRadius) ||
         reserved(x, z) ||
         fromBoss(x, z) < 7 ||
         (kind === 'chest' && sightline(x, z)) ||
@@ -877,6 +910,25 @@ export function populate(root, land, seed) {
     const scale = range(0.51, type === 'rocks' ? 0.86 : 1.22)
     const rotation = rand() * tau
     if (type !== 'grass') place(type, x, y, z, scale, rotation)
+  }
+  // Local detail uses its own stream so decorative counts cannot change
+  // the positions of salvage, the worker cache or the ship's escape lane.
+  const drift = randomStream(seed ^ 0x53aabd4)
+  const dx = sin(wreck.yaw),
+    dz = cos(wreck.yaw)
+  for (let i = 0; i < 194; i++) {
+    const t = drift() * tau,
+      r = 5 + drift() * 25
+    const x = wreck.x + r * sin(t),
+      z = wreck.z + r * cos(t)
+    const across = (x - wreck.x) * dz - (z - wreck.z) * dx
+    if (Math.abs(across) < 4.4 || trail(x, z) < 2.5 || !clear(x, z, 1.6)) continue
+    const y = height(x, z)
+    if (y < 0.23 || slope(x, z) > 0.52 || biome(x, z) === 'lava') continue
+    const rock = drift() < 0.29
+    const scale = (0.53 + drift() * 0.74) * (rock && r < 11 ? 0.69 : 1)
+    place(rock ? 'chalk' : 'scrub', x, y, z, scale, t + drift())
+    land.shade(x, z, 0.85 * scale, rock ? 0.46 : 0.32)
   }
   const signal = beacons(
     root,
