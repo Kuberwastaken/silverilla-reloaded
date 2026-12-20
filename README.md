@@ -21,7 +21,7 @@ Silverilla Reloaded is a single-player, first-person survival game built with Th
 | On the island | Off the island |
 | --- | --- |
 | [![First-person view of the starting camp](docs/landing.jpg)](docs/playing.md#your-first-run) | [![Third-person boat chase past the gorilla](docs/chase.jpg)](docs/playing.md#repair-the-wreck) |
-| Gather supplies, craft weapons and watch the eleven squads work out who’s going first. | Thread six repair gates while dodging sharks and boulders on a 260-metre sprint to open water. |
+| Gather supplies, craft weapons and watch the eleven squads work out who’s going first. | Take one of three 260-metre escape routes. Dodge sharks, boulders and the occasional giant banana. |
 
 ## Pick your landing
 
@@ -31,11 +31,13 @@ Each link opens the game with that island selected. Hit **Play** to start.
 
 Try the [meadow on seed 89](https://kuber.studio/silverilla-reloaded/?seed=89) for a first run. Watch the two contestants near camp. One chops down a tree and makes an axe. The other opens a chest and builds a spear. Take their supplies first and see what happens.
 
+The seed also picks your escape route. Try [Reef Run](https://kuber.studio/silverilla-reloaded/?seed=87), [Riptide Bend](https://kuber.studio/silverilla-reloaded/?seed=88) or [Banana Strait](https://kuber.studio/silverilla-reloaded/?seed=89). On Banana Strait, a giant banana skips across the water before it hits. Follow the yellow arrows to dodge.
+
 ## Make it out alive
 
 - **On foot** · Move with WASD, hold Shift to sprint, and hold Space to climb. Left-click to swing. Press F to interact, E to craft and M to expand the map.
 - **On mobile** · Move with the left stick and drag to aim. Hold the crossed swords to attack or gather. Tap the backpack to craft.
-- **At the wreck** · Bring **36 planks, 3 iron and 3 food**. You can make multiple trips. Save about 24 seconds for the chase.
+- **At the wreck** · Bring **36 planks, 3 iron and 3 food** from inland. Stay near the ship for eight seconds after the last delivery, then allow about 24 seconds to sail out.
 
 The [field guide](docs/playing.md) covers the full controls, all ten recipes, the rage cycle and the escape route. There are 24 achievements. For *Rock beats gorilla*, land the final blow with your starting rock.
 

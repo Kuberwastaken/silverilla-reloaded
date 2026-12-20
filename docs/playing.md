@@ -66,11 +66,27 @@ Common chests carry supplies. Rare and legendary chests can grant charms. Look f
 | 3 iron    | Mine one orange-veined ore deposit with a pickaxe.                                                         |
 | 3 food    | Gather berries in meadows and jungles, mushrooms in swamps and forests, or apples from felled trees.       |
 
-Bring supplies to the wreck and use **Fix** as often as you like. Partial deliveries stay installed. The counter includes installed supplies and what you’re carrying. You must craft the planks before you can install them. Eating one food restores 30 HP, so remember to check the cargo after healing.
+Gather timber inland. The last 30 metres around the wreck are dry sand and scrub, with no harvestable trees, loose sticks or chests. Craft the planks before you deliver them. Each food heals 30 HP, so check your cargo after eating.
+
+Press **F** or tap **Fix** to deposit supplies. Partial deliveries are safe. The counter includes delivered supplies and what you’re carrying. Once the last item is in, **stay near the ship for eight seconds** as the hull, rails, mast and sails go up. You can still move and fight. Step away to pause construction and return to resume. A direct volcanic hit costs up to two seconds of work. Your supplies stay at the wreck.
 
 Allow about 24 seconds for the crossing at cruising speed. Choose **Sail** to launch. The camera pulls back behind the ship and the gorilla starts hunting you. Steer through pairs of green flags to repair up to 18 hull points and recharge boost. When a shark or boulder targets your course, change lanes after the warning appears. Cross the checkered line before the blast.
 
+The seed screen names the escape route for your island.
+
+| Route                                                              | What to watch for                                                                                                                                                                                 |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Reef Run](https://kuber.studio/silverilla-reloaded/?seed=87)      | Follow the coastline and alternate between left and right gates.                                                                                                                                  |
+| [Riptide Bend](https://kuber.studio/silverilla-reloaded/?seed=88)  | Sail the opposite way around the island. Some consecutive gates stay on the same side.                                                                                                            |
+| [Banana Strait](https://kuber.studio/silverilla-reloaded/?seed=89) | The gorilla locks onto your lane and throws a giant banana. Steer in the direction of the gold chevrons until the warning clears. The fruit skips once before impact. A hit costs 36 hull points. |
+
+![A giant banana skipping across the water beside the ship](banana-strait.png)
+
 ![The gorilla pursuing the ship along the coast between repair gates](chase.jpg)
+
+## Survive an eruption
+
+Move out of the warning rings. Large red rings mark rocks that can leave a pool of lava on land. A blast can crack or break a tree, chest or ore deposit. Pools spread for about three seconds and burn anyone standing on them for the first seven seconds. Wait for the glow to die down before crossing. Rocks hitting water splash without leaving a pool.
 
 ## Fight the gorilla
 

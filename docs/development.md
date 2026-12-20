@@ -26,13 +26,14 @@ The seed determines the terrain, resource layout and initial cast. Daylight and 
 | [world.js](../src/world.js), [worldRelief.js](../src/worldRelief.js) and [worldProps.js](../src/worldProps.js) | A seed generates the land and its resources. If the layout cannot support required placements, generation tries another deterministic candidate.      |
 | [combatSim.js](../src/combatSim.js) and [npcStrategy.js](../src/npcStrategy.js)                                | The simulation chooses targets, updates squads and resolves hits. [combatSquads.js](../src/combatSquads.js) schedules work and interruptions.         |
 | [engine.js](../src/engine.js) and [combat.js](../src/combat.js)                                                | The renderer updates sunlight, shadows and animation. A separate camera draws the first-person hands. The menu camera watches a demonstration battle. |
-| [voyage.js](../src/voyage.js), [sea.js](../src/sea.js) and [seaCamera.js](../src/seaCamera.js)                 | Repairs persist between deliveries. Launch starts a coastal course with a separate chase camera and helm controls.                                    |
+| [voyage.js](../src/voyage.js), [sea.js](../src/sea.js) and [seaCamera.js](../src/seaCamera.js)                 | An eight-second build follows the last delivery. The seed picks one of three courses in [seaRoutes.js](../src/seaRoutes.js).                          |
 | [hud.js](../src/hud.js), [mobile.css](../src/mobile.css) and [landscape.js](../src/landscape.js)               | The HUD tracks health, inventory and threats. Rotation pauses a run and the landscape layout reserves room for both thumbs.                           |
 
-### Three details worth preserving
+### Details worth preserving
 
 - **Terrain has to agree with collision.** A crater changes what the player sees and where they can stand. [worldCraters.js](../src/worldCraters.js) updates the ground and surface marks together. Nearby props settle onto the new height.
 - **One chest pays out once.** The player can reach a claimed chest before an NPC opens it. The worker checks the object again at the end of the action. [NPC work tests](../tests/npcWork.test.js) exercise interruptions and inventory costs.
+- **Lava follows the ground.** [Blast and pool tests](../tests/volcanicImpact.test.js) cover breakage, overlapping heat, cooling and water. [Wreck tests](../tests/voyage.test.js) cover the separate supply and construction stages.
 - **The chase needs a clear view.** The gorilla jumps to dry ground ahead of the boat, while the sail fades when a hazard is incoming. [Camera tests](../tests/sea-camera.test.js) check the rider, gate framing and reduced-motion behavior.
 
 ## Build and test
@@ -44,7 +45,7 @@ The seed determines the terrain, resource layout and initial cast. Daylight and 
 | `npm run test:browser` | Opens the standalone build in Chrome through Playwright with networking disabled. Run the build first.     |
 | `npm run build:pages`  | Builds both editions and prepares the publishable project site in `dist/pages/`.                           |
 
-The browser test uses local Chrome by default. It checks audio playback, a round on desktop, inventory keys, touch interactions, portrait blocking and seven landscape layouts. If Chrome is unavailable, install the Playwright Chromium browser with `npx playwright install chromium` and use `BROWSER_CHANNEL=chromium npm run test:browser`.
+The browser test uses local Chrome by default. It checks that closing inventory restores mouse look even if the browser refuses to lock the pointer. It checks audio playback, a round on desktop, inventory keys, touch interactions, portrait blocking and seven landscape layouts. If Chrome is unavailable, install the Playwright Chromium browser with `npx playwright install chromium` and use `BROWSER_CHANNEL=chromium npm run test:browser`.
 
 To share an offline copy, send just the standalone HTML file. To serve the root web build locally, use `npm run preview`. Browser settings, records and achievements are stored locally and may differ between the hosted and offline versions.
 
