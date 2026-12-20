@@ -45,6 +45,19 @@ export function advanceBuild(p, wreck, dt) {
   return true
 }
 
+// A direct strike knocks off a section but never erases delivered stores.
+// The player can always rebuild, even if the local supply of wood is gone.
+export function wreckImpact(p, wreck, x, z, size) {
+  if (p.boat || !p.buildTime) return false
+  const dx = x - wreck.x,
+    dz = z - wreck.z
+  const side = dx * Math.cos(wreck.yaw) - dz * Math.sin(wreck.yaw)
+  const along = dx * Math.sin(wreck.yaw) + dz * Math.cos(wreck.yaw)
+  if (Math.hypot(side / (1.9 + size), along / (4.8 + size)) > 1) return false
+  p.buildTime = max(0, p.buildTime - buildSeconds / 4)
+  return true
+}
+
 export function sailing(p, wreck, route) {
   let lateral = 0,
     offset = 0,

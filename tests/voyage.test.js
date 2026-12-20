@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { makePlayer, craft } from '../src/rules.js'
 import {
   advanceBuild,
+  wreckImpact,
   bill,
   buildSeconds,
   shipReady,
@@ -125,4 +126,18 @@ test('the final delivery starts an eight-second build that pauses away from the 
     assert.equal(ship.launch(), true)
     assert.equal(ship.launch(), false)
   }
+})
+
+test('volcanic damage interrupts the build but preserves a route out of the island', () => {
+  const p = Object.assign(makePlayer(), wreck, bill)
+  provision(p)
+  advanceBuild(p, wreck, buildSeconds)
+  assert.equal(wreckImpact(p, wreck, 10, 119, 1.4), false)
+  assert.equal(wreckImpact(p, wreck, 0, 115, 1.4), true)
+  assert.equal(shipReady(p), false)
+  assert.deepEqual(p.fitted, bill)
+  assert.equal(p.buildTime, 6)
+  assert.ok(advanceBuild(p, wreck, 2))
+  assert.ok(sailing(p, wreck, chart(wreck, 89)).launch())
+  assert.equal(wreckImpact(p, wreck, 0, 119, 1.4), false)
 })

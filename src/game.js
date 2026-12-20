@@ -1,4 +1,13 @@
-import { advanceBuild, atWreck, bill, buildSeconds, completeness, provision, shipReady } from './voyage.js'
+import {
+  advanceBuild,
+  atWreck,
+  bill,
+  buildSeconds,
+  completeness,
+  provision,
+  shipReady,
+  wreckImpact,
+} from './voyage.js'
 import { discovery } from './discovery.js'
 import { runner } from './traversal.js'
 import * as T from 'three'
@@ -108,6 +117,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     force
   )
   const { boss, sharks } = battle
+  fx.bindVolcano(world, battle, p, cracks, damage, seed)
   const movement = runner(p, world, boss, camera, settings, audio, damage)
   hands.userData.reset()
   hands.userData.equip(heldItem(p))
@@ -552,6 +562,21 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     }
     for (const a of drops) if (!a.removed && a.update(t, p)) pickup(a)
   }
+  function volcanicHit(x, y, z, size, wet) {
+    if (ending || done) return
+    const radius = 4 * size
+    const d = hypot(x - p.x, y - p.y, z - p.z)
+    audio.fx(wet ? 'splash' : 'slam', max(0, 1 - d / 32))
+    if (wet) return
+    if (Math.abs(world.wreck.y - y) < 3 && wreckImpact(p, world.wreck, x, z, size)) {
+      fx.burst('chop', x, y + 1, z)
+      audio.fx('timber', max(0, 1 - d / 32))
+      notice('Ship hit! Supplies saved • Rebuild the damaged section')
+    }
+    if (!p.boat && d < radius) damage(45, 'Volcanic bomb', 0, 0, 5)
+    for (const a of [boss, ...battle.humans])
+      if (hypot(x - a.x, y - a.y, z - a.z) < radius) battle.hit(a, 59, 'Volcanic bomb')
+  }
   function erupt() {
     eruption = t + 15 + random() * 39
     volcanoWarning = t + 4.2
@@ -559,19 +584,17 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     shake = 0.36
     const v = world.volcano
     const count = 12 + Math.floor(random() * 14)
+    const bearing = random() * PI * 2
     for (let i = 0; i < count; i++) {
-      const angle = random() * PI * 2,
-        r = random() * 120
-      const x = i < 3 ? p.x + random() * 10 - 5 : r * sin(angle)
-      const z = i < 3 ? p.z + random() * 10 - 5 : r * cos(angle)
-      const y = max(0, world.height(x, z))
-      fx.lava(v, x, y, z, 2.6 + random() * 2.8, (x, y, z) => {
-        const d = dist({ x, z }, p)
-        audio.fx('slam', max(0, 1 - d / 28))
-        if (d < 4) damage(45, 'Volcanic bomb', 0, 0, 5)
-        for (const a of [boss, ...battle.humans])
-          if (dist({ x, z }, a) < 4) battle.hit(a, 59, 'Volcanic bomb')
-      })
+      // Fan the three nearby targets apart so there's a route out between
+      // markers. The rest of the eruption can land anywhere on the island.
+      const near = i < 3
+      const angle = near ? bearing + i * ((2 * PI) / 3) : random() * PI * 2
+      const r = near ? (i === 0 ? 2 + random() * 2 : 6 + random() * 4) : Math.sqrt(random()) * 126
+      const x = (near ? p.x : 0) + r * sin(angle)
+      const z = (near ? p.z : 0) + r * cos(angle)
+      const size = i === 1 || (!near && random() < 0.29) ? 1.2 + random() * 0.45 : 0.78 + random() * 0.36
+      fx.lava(v, x, max(0, world.height(x, z)), z, 2.6 + random() * 2.8, volcanicHit, size)
     }
   }
   let warnedThrow
