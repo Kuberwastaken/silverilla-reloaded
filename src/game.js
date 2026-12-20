@@ -574,21 +574,37 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       })
     }
   }
+  let warnedThrow
   function objectives() {
     if (p.boat) {
       const v = p.voyage
       const gate = v.course.gates.find((g) => !g.state)
       objective = !gate
         ? 'Sail through the finish flags!'
-        : v.age < 4
-          ? 'Steer between green flags to repair'
-          : (gate.lane > v.offset + 4.5
-              ? 'Steer right ››'
-              : gate.lane < v.offset - 4.5
-                ? '‹‹ Steer left'
-                : 'On course') +
-            ' • Gate ' +
-            (v.course.gates.indexOf(gate) + 1)
+        : v.age < 2.6
+          ? v.course.name +
+            (v.course.variant === 'banana' ? ' • Dodge the bananas!' : ' • Find the green gates')
+          : v.age < 4
+            ? 'Steer between green flags to repair'
+            : (gate.lane > v.offset + 4.5
+                ? 'Steer right ››'
+                : gate.lane < v.offset - 4.5
+                  ? '‹‹ Steer left'
+                  : 'On course') +
+              ' • Gate ' +
+              (v.course.gates.indexOf(gate) + 1)
+      const fruit = boss.telegraph
+      if (fruit?.type === 'banana') {
+        if (warnedThrow !== fruit) {
+          warnedThrow = fruit
+          audio.fx('banana', 0.83, fruit.dodge * 0.62)
+        }
+        // Gate guidance must never direct the player back into the splash.
+        const clear = abs(v.offset - fruit.lane) > fruit.radius + 0.7
+        objective = clear ? 'Lane clear • Hold course' : 'Giant banana incoming!'
+        alert = clear ? '' : fruit.dodge < 0 ? '‹‹ DODGE LEFT' : 'DODGE RIGHT ››'
+        if (!clear) return
+      }
       const hazards = [boss, ...sharks]
         .map((a) => a.telegraph)
         .filter((w) => w && (w.type === 'boulder' || w.type === 'bite'))

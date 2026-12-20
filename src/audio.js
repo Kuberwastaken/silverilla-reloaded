@@ -292,6 +292,10 @@ export function soundSystem(options) {
       case 'tick':
         tone('square', 880, 880, 0.09, 0.18 * v)
         break
+      case 'banana':
+        notes([660, 988, 1320], 0.085)
+        sound(pick('swings'), v * 0.46, 0.72, false, 0.34)
+        break
       case 'alarm':
         for (let i = 0; i < 3; i++) tone('sawtooth', 220, 552, 0.71, v * 0.24, i * 0.74)
         break

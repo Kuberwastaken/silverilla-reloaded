@@ -25,7 +25,8 @@ export function chaseCamera(camera, settings) {
     const lead = v.course.sample(v.progress + 4)
     const gate = v.course.gates.find((g) => !g.state)
     const threat =
-      battle?.boss?.telegraph?.type === 'boulder' || battle?.sharks?.some((s) => s.telegraph?.type === 'bite')
+      ['banana', 'boulder'].includes(battle?.boss?.telegraph?.type) ||
+      battle?.sharks?.some((s) => s.telegraph?.type === 'bite')
     if (previous < 0) {
       heading = v.heading
       turbo = turn = danger = hit = 0

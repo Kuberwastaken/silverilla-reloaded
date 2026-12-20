@@ -343,3 +343,22 @@
 #buildBar::-moz-progress-bar {
   background: #ffc345;
 }
+
+#hud.sailing #alert.bananaWarning {
+  --glass-tone: 87 38 12;
+  --tint: 0.88;
+  display: flex;
+  align-items: center;
+  gap: 0.42em;
+  padding: 0.23em 0.66em;
+  color: #fff19c;
+  border-color: #ffcf50;
+  white-space: nowrap;
+}
+#hud.sailing #alert.bananaWarning::before {
+  content: '';
+  width: 1.55em;
+  height: 1.32em;
+  background: url('/banana.png') center/contain no-repeat;
+  image-rendering: pixelated;
+}

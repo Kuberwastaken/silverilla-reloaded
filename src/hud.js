@@ -74,7 +74,7 @@ function makeMap(world) {
     const boss = battle.boss
     if (p.boat) {
       ctx.beginPath()
-      for (let s = p.voyage.progress; s < 260; s += 2) {
+      for (let s = p.voyage.progress; s < p.voyage.course.length; s += 2) {
         const pt = p.voyage.course.sample(s)
         ctx.lineTo(pt.x, pt.z)
       }
@@ -402,6 +402,10 @@ export function createHud(p) {
     $('time').classList.toggle('critical', nuked && left <= 10)
     $('time').classList.toggle('danger', nuked)
     set('alert', alert)
+    $('alert').classList.toggle(
+      'bananaWarning',
+      p.boat && boss.telegraph?.type === 'banana' && !!alert && alert.includes('DODGE')
+    )
     set('sunTime', (daylight > 0.42 ? '☀ ' : '☾ ') + dayTime(phase))
     for (const k of ['wood', 'stone', 'iron', 'berries']) set(k, p[k])
     let hint = '',

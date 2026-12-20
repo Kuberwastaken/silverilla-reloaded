@@ -6,6 +6,7 @@ import { createEngine } from './engine.js'
 import { soundSystem } from './audio.js'
 import { controls, numberSlot } from './input.js'
 import { runGame } from './game.js'
+import { routeForSeed, routeNames } from './seaRoutes.js'
 import { inventory } from './inventory.js'
 import { showCredits, awardFeed } from './rewards.js'
 import { awards, clock } from './rules.js'
@@ -338,7 +339,7 @@ function guide() {
     'How to play',
     `<p>You’re one of 100 men. <strong>Kill the gorilla</strong> together or <strong>escape by boat</strong> before the nuke lands.</p>
     <div class="guide">${list.map(([a, b]) => '<div class="row"><strong>' + a + '</strong><span>' + b + '</span></div>').join('')}</div>
-    <p>Open chests or smash them. Swing a pickaxe at orange ore for iron. Use Recipes and take the result. Drag slots to rearrange them. Tap the lower slot by your portrait, then tap a spare weapon. </p><p>Follow the gold ship marker. Bring <strong>36 planks, 3 iron and 3 food</strong>. At the wreck, use F or FIX to install whatever you have. Craft 4 planks from 2 wood in your inventory. After the last delivery, stay within reach for 8 seconds to build. Step away to pause, then return to finish and launch.</p><p>Steer with A/D or the stick. Dodge sharks and boulders. Sail through green gates to repair your hull and recharge boost. Space or the dash button gives a burst of speed.</p>
+    <p>Open chests or smash them. Swing a pickaxe at orange ore for iron. Use Recipes and take the result. Drag slots to rearrange them. Tap the lower slot by your portrait, then tap a spare weapon. </p><p>Follow the gold ship marker. Bring <strong>36 planks, 3 iron and 3 food</strong>. At the wreck, use F or FIX to install whatever you have. Craft 4 planks from 2 wood in your inventory. After the last delivery, stay within reach for 8 seconds to build. Step away to pause, then return to finish and launch.</p><p>Steer with A/D or the stick. Dodge sharks and boulders. On Banana Strait, change lanes when the gorilla throws a giant banana. Sail through green gates to repair your hull and recharge boost. Space or the dash button gives a burst of speed.</p>
     <p>Move uphill and hold jump to scramble. Sheer rock needs a detour. Keep your distance to avoid drawing the gorilla into a fight. Its rage meter turns red as it grows to four times its size. Jump over the outer shockwaves. Watch for stray spears and falling lava. Eat wild food to heal 30 HP. A torch lights the night.</p>
     <p>Tap the map or press M to expand it. Follow the face to the gorilla. White dots are contestants and orange dots are sharks. Chest colors indicate <strong>common</strong>, <span style="color:cyan">rare</span> <span style="color:#ff97fb">legendary</span> and <span style="color:#ff6974">mythic</span> loot. Follow the pink beacons for enchanted weapons.</p>
     ${button('back', 'Got it', true)}`
@@ -395,7 +396,7 @@ function changeSeed() {
  <div class="chartDetails"><div id="chart"></div>
  <div><small>Landing site</small><h3>${regions[w.region]}</h3>
  <p>${w.lakes.length} lake${w.lakes.length === 1 ? '' : 's'} · ${w.rivers.length} river${w.rivers.length === 1 ? '' : 's'}${w.fall ? ' · Falls' : ''}</p>
- <p>White marks your start. Gold marks the shipwreck.</p></div></div>
+ <p>White marks your start. Gold marks the wreck.<br>Escape route • ${routeNames[routeForSeed(seed)]}</p></div></div>
  <form><input inputmode="numeric" type="text" pattern="[0-9]{1,10}" maxlength="10" value="${seed}" required aria-label="Island seed"><button class="action primary">Load island</button></form>
  <small>Try a different landing</small>
  <div class="landings">${trials.map(([name, id]) => '<button data-go="preset" data-value="' + id + '">' + name + ' · ' + id + '</button>').join('')}</div>`
