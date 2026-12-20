@@ -123,7 +123,7 @@ export function createVolcanicImpact(scene, world, battle, player, cracks, damag
   const matrix = new T.Matrix4(),
     color = new T.Color()
   scene.add(terrain.mesh, sparks)
-  const { height } = world
+  const height = (x, z) => world.height(x, z)
   let time = 0,
     revision = -1,
     dirty = false,
