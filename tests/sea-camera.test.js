@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { makeHero } from '../src/cutaway.js'
 import { fleet } from '../src/sea.js'
+import { advanceBuild, bill, buildSeconds } from '../src/voyage.js'
 import { makePlayer } from '../src/rules.js'
 
 function fixture(aspect, motion = true) {
@@ -14,7 +15,12 @@ function fixture(aspect, motion = true) {
   const sea = fleet(scene, camera, hero, { motion })
   const wreck = { x: 110, z: 49, y: 0.14, yaw: Math.atan2(110, 49) }
   sea.wrecked(wreck, p, 89)
-  sea.launch()
+  Object.assign(p, wreck)
+  Object.assign(p.fitted, bill)
+  assert.equal(sea.launch(), false)
+  assert.equal(hero.body.visible, false)
+  advanceBuild(p, wreck, buildSeconds)
+  assert.equal(sea.launch(), true)
   return { scene, hero, camera, p, sea, wreck }
 }
 

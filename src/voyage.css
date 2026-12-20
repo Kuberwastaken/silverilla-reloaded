@@ -315,3 +315,31 @@
     visibility: hidden;
   }
 }
+
+#shipWork > div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9em;
+  margin: 0.18em 0;
+}
+#buildLeft {
+  color: #ffdc65;
+}
+#buildBar {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 0.56em;
+  border: 1px solid #171123;
+  background: #281b28;
+  accent-color: #ffc345;
+}
+#buildBar::-webkit-progress-bar {
+  background: #281b28;
+}
+#buildBar::-webkit-progress-value {
+  background: linear-gradient(#fff8a8 28%, #ffc345 28% 70%, #c67431 70%);
+}
+#buildBar::-moz-progress-bar {
+  background: #ffc345;
+}

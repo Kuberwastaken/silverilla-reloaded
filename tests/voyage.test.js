@@ -1,7 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { makePlayer, craft } from '../src/rules.js'
-import { provision, completeness, chart, sailing, atWreck } from '../src/voyage.js'
+import {
+  advanceBuild,
+  bill,
+  buildSeconds,
+  shipReady,
+  provision,
+  completeness,
+  chart,
+  sailing,
+  atWreck,
+} from '../src/voyage.js'
 import { discovery } from '../src/discovery.js'
 const wreck = { x: 0, z: 119, y: 0.1, yaw: 0 }
 test('a recipe is announced only on first availability; multi-unlocks have the actual item keys', () => {
@@ -54,7 +64,10 @@ test('the helm follows a seeded route and steering through flags repairs hull da
     const p = makePlayer(),
       route = chart(wreck, 89),
       control = sailing(p, wreck, route)
-    control.launch()
+    Object.assign(p, wreck)
+    Object.assign(p.fitted, bill)
+    advanceBuild(p, wreck, buildSeconds)
+    assert.ok(control.launch())
     p.hull = 22
     assert.ok(!atWreck(p, wreck))
     let passes = 0
@@ -80,5 +93,36 @@ test('the helm follows a seeded route and steering through flags repairs hull da
     assert.equal(passes, p.voyage.passed)
     assert.equal(p.hull, steer ? 100 : 22)
     assert.ok(Math.hypot(p.x, p.z) > 181)
+  }
+})
+
+test('the final delivery starts an eight-second build that pauses away from the wreck', () => {
+  for (const fps of [24, 60, 144]) {
+    const p = Object.assign(makePlayer(), wreck, bill)
+    const ship = sailing(p, wreck, chart(wreck, 0))
+    p.berries--
+    assert.ok(provision(p))
+    assert.equal(advanceBuild(p, wreck, 12), false)
+    assert.equal(p.buildTime, 0)
+    p.berries++
+    assert.ok(provision(p))
+    assert.equal(ship.launch(), false)
+    for (let i = 0; i < fps * 3; i++) advanceBuild(p, wreck, 1 / fps)
+    const kept = p.buildTime
+    p.x += 12
+    assert.equal(advanceBuild(p, wreck, 10), false)
+    assert.equal(p.buildTime, kept)
+    p.x -= 12
+    assert.equal(provision(p), false)
+    for (let i = 1; i < fps * 5; i++) advanceBuild(p, wreck, 1 / fps)
+    assert.equal(shipReady(p), false)
+    assert.equal(advanceBuild(p, wreck, 1 / fps), true)
+    assert.equal(advanceBuild(p, wreck, 1), false)
+    assert.equal(shipReady(p), true)
+    p.x += 12
+    assert.equal(ship.launch(), false)
+    p.x -= 12
+    assert.equal(ship.launch(), true)
+    assert.equal(ship.launch(), false)
   }
 })

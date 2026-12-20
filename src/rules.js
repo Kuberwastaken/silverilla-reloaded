@@ -209,6 +209,7 @@ export function makePlayer() {
     exhausted: false,
     boat: false,
     planks: 0,
+    buildTime: 0,
     fitted: { planks: 0, iron: 0, berries: 0 },
     hull: 100,
     weapon: 'rock',

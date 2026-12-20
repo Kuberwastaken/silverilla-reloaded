@@ -1,6 +1,6 @@
 import { MathUtils } from 'three'
-const { sin, cos, atan2, hypot, min, max, PI } = Math
-const { clamp, lerp, damp } = MathUtils
+const { atan2, min, max, PI } = Math
+const { clamp, damp } = MathUtils
 
 // Only finished planks fit the hull. Extra provisions stay in the bag.
 export const boostCooldown = 3.8
@@ -27,39 +27,24 @@ export function atWreck(p, wreck) {
   return !p.boat && Math.abs(p.y - wreck.y) < 4 && Math.hypot(p.x - wreck.x, p.z - wreck.z) < 7.4
 }
 
-// Integrate the route in metres. The first bend clears the shoals, the long
-// section follows the coast and the final bend turns through the outer gate.
-export function chart(wreck, seed) {
-  const start = hypot(wreck.x, wreck.z)
-  const coast = 145 - start
-  let angle = atan2(wreck.x, wreck.z),
-    radius = start
-  const points = []
-  for (let i = 0; i <= 275; i++) {
-    const turn = MathUtils.smoothstep(i, coast, coast + 22) * (1 - MathUtils.smoothstep(i, 220, 244))
-    const a = angle + turn * PI * 0.5
-    points.push({ x: sin(angle) * radius, z: cos(angle) * radius, a })
-    radius += cos(turn * PI * 0.5)
-    angle += sin(turn * PI * 0.5) / radius
-  }
-  const length = 260
-  function sample(s, offset = 0) {
-    const i = clamp(Math.floor(s), 0, points.length - 2),
-      t = clamp(s - i, 0, 1)
-    const p = points[i],
-      q = points[i + 1],
-      a = lerp(p.a, q.a, t)
-    return { x: lerp(p.x, q.x, t) - cos(a) * offset, z: lerp(p.z, q.z, t) + sin(a) * offset, a }
-  }
-  const gates = []
-  const sign = seed % 2 === 0 ? 1 : -1
-  for (let i = 0; i < 6; i++) {
-    const s = coast + 30 + i * 32
-    const lane = sign * (i % 2 === 0 ? -1 : 1) * (5 + ((seed >>> (i * 4)) % 4))
-    gates.push({ s, lane, ...sample(s, lane), state: 0 })
-  }
-  return { length, sample, gates, coast }
+export { chart } from './seaRoutes.js'
+
+export const buildSeconds = 8
+export function shipReady(p) {
+  return p.buildTime >= buildSeconds && completeness(p) === 1
 }
+
+// Deliveries are permanent. Work advances only on active gameplay ticks
+// within reach of the wreck, leaving both hands free for combat.
+export function advanceBuild(p, wreck, dt) {
+  if (p.buildTime >= buildSeconds || completeness(p) < 1 || !atWreck(p, wreck) || p.hp <= 0 || !(dt > 0))
+    return false
+  p.buildTime += dt
+  if (p.buildTime < buildSeconds - 1e-8) return false
+  p.buildTime = buildSeconds
+  return true
+}
+
 export function sailing(p, wreck, route) {
   let lateral = 0,
     offset = 0,
@@ -77,6 +62,7 @@ export function sailing(p, wreck, route) {
     age: 0,
   }
   function launch() {
+    if (!shipReady(p) || !atWreck(p, wreck) || p.hp <= 0) return false
     p.boat = true
     p.lit = false
     p.hull = 100
@@ -88,6 +74,7 @@ export function sailing(p, wreck, route) {
     p.yaw = wreck.yaw + PI
     p.dashCool = 0
     p.voyage = mode
+    return true
   }
   function advance(dt, input) {
     dt = max(dt, 0.00001)

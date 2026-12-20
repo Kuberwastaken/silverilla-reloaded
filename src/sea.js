@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { createShip } from './models-ship.js'
 import { Sculpt } from './models-mesh.js'
-import { chart, completeness, sailing } from './voyage.js'
+import { chart, buildSeconds, sailing } from './voyage.js'
 import { chaseCamera } from './seaCamera.js'
 import { seaWake } from './seaWake.js'
 import { racingLine } from './seaMarkers.js'
@@ -77,7 +77,7 @@ export function fleet(scene, camera, hero, settings = {}) {
     line.setup(route)
   }
   function launch() {
-    courseRun.launch()
+    if (!courseRun?.launch()) return false
     column.visible = gem.visible = false
     course.visible = true
     ship.userData.repair(1)
@@ -86,10 +86,11 @@ export function fleet(scene, camera, hero, settings = {}) {
     hero.body.rotation.set(0, 0, 0)
     hero.body.scale.setScalar(0.95)
     hero.body.visible = true
+    return true
   }
   function update(p, t, battle) {
     if (!p.boat) {
-      const progress = completeness(p)
+      const progress = p.buildTime / buildSeconds
       ship.userData.repair(progress)
       ship.userData.animate(t, 0)
       const d = Math.hypot(p.x - ship.position.x, p.z - ship.position.z)

@@ -1,4 +1,4 @@
-import { atWreck, bill, completeness, provision } from './voyage.js'
+import { advanceBuild, atWreck, bill, buildSeconds, completeness, provision, shipReady } from './voyage.js'
 import { discovery } from './discovery.js'
 import { runner } from './traversal.js'
 import * as T from 'three'
@@ -355,10 +355,9 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
   }
   function use() {
     if (atWreck(p, world.wreck)) {
-      if (completeness(p) >= 1) {
+      if (shipReady(p) && sea.launch()) {
         attack = null
         tip = null
-        sea.launch()
         audio.track('chase')
         ui.unlocks.clearHints()
         audio.fx('splash')
@@ -366,6 +365,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
         hud.sail()
         return
       }
+      if (completeness(p) === 1) return
       if (!provision(p)) {
         notice(
           p.fitted.planks < bill.planks
@@ -377,12 +377,35 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
       audio.fx('craft', 1, 0, 'boat')
       fx.burst('loot', world.wreck.x, 2, world.wreck.z)
       if (completeness(p) >= 1) {
-        award('shipwright')
-        notice('Ship ready! Launch to begin the chase.')
-      } else notice('Repairs saved • Bring the missing supplies')
+        notice('Stay near the ship for ' + buildSeconds + ' seconds')
+      } else notice('Supplies stored • Bring the rest')
     } else if (contact && !contact.removed) {
       if (contact.kind === 'tree' || contact.kind === 'ore') swing()
       else pickup(contact)
+    }
+  }
+  function buildShip(dt) {
+    const w = world.wreck
+    const before = p.buildTime
+    const finished = advanceBuild(p, w, dt)
+    if (before === p.buildTime) return
+    const strike = Math.floor(p.buildTime * 1.5)
+    if (strike !== Math.floor(before * 1.5)) {
+      const side = strike % 2 ? 1 : -1
+      const along = (strike % 5) - 2
+      fx.burst(
+        'chop',
+        w.x + side * cos(w.yaw) + along * sin(w.yaw),
+        w.y + 1.25,
+        w.z - side * sin(w.yaw) + along * cos(w.yaw)
+      )
+      audio.fx(strike % 3 ? 'bind' : 'craft', 0.65, side * 0.3, 'boat')
+    }
+    if (finished) {
+      award('shipwright')
+      fx.burst('loot', w.x, w.y + 3, w.z)
+      audio.fx('loot')
+      notice('Ship ready! Launch to begin the chase.')
     }
   }
   function swing(toss = false) {
@@ -586,7 +609,17 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
     else if (p.climbing === 'ready') objective = 'Hold jump and move uphill'
     else if (p.climbing) objective = 'Climbing'
     else if (atWreck(p, world.wreck))
-      objective = completeness(p) === 1 ? 'Ship ready • Escape by sea' : 'Shipwreck • Supply the repairs'
+      objective = shipReady(p)
+        ? 'Ship ready • Escape by sea'
+        : completeness(p) === 1
+          ? 'Stay near the ship to build'
+          : 'Shipwreck • Deliver supplies'
+    else if (completeness(p) === 1)
+      objective =
+        (shipReady(p) ? 'Return to sail' : 'Return to resume building') +
+        ' • ' +
+        Math.round(dist(p, world.wreck)) +
+        ' m'
     else if (bossFight) objective = 'Bring down the gorilla'
     else if (daylight < 0.32 && !p.lit)
       objective = has('torch') ? 'Light your torch' : 'Craft a torch • 1 wood'
@@ -695,6 +728,7 @@ export function runGame(engine, seed, settings, audio, ui, force = false) {
         }
       } else hands.userData.animate(t, p.speed ? 'run' : 'idle', 0, p.speed, pose)
     }
+    if (!p.boat) buildShip(dt)
     sea.update(p, t, battle)
     if (t >= eruption && !p.boat) erupt()
     if (

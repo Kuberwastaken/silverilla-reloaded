@@ -1,4 +1,4 @@
-import { bill, boostCooldown, completeness } from './voyage.js'
+import { bill, boostCooldown, buildSeconds, completeness, shipReady } from './voyage.js'
 import { dashCost } from './traversal.js'
 import { belt } from './inventory.js'
 import { Vector3 } from 'three'
@@ -216,8 +216,20 @@ export function createHud(p) {
       dz = site.z - p.z
     set('wreckRange', Math.round(Math.hypot(dx, dz)) + 'm')
     $('wreckDir').style.transform = 'rotate(' + (Math.atan2(dx, -dz) + p.yaw) + 'rad)'
-    const done = completeness(p) === 1
-    set('wreckName', done ? 'Ready to sail' : 'Shipwreck')
+    const done = shipReady(p)
+    const building = !done && completeness(p) === 1
+    show($('parts'), !building && !done)
+    show($('shipWork'), building)
+    set('wreckName', done ? 'Ready to sail' : building ? (dock ? 'Building' : 'Paused') : 'Shipwreck')
+    if (building) {
+      const step = Math.floor((p.buildTime * 4) / buildSeconds)
+      set('workStage', ['Hull', 'Rails', 'Mast', 'Sails'][step])
+      set('buildLeft', Math.ceil(buildSeconds - p.buildTime) + 's')
+      $('buildBar').max = buildSeconds
+      $('buildBar').value = p.buildTime
+      set('dockHint', dock ? 'Stay close to build' : 'Return to resume')
+      return
+    }
     for (const [k, need] of Object.entries(bill)) {
       const available = p.fitted[k] + p[k]
       const el = $('supply-' + k)
@@ -397,9 +409,9 @@ export function createHud(p) {
       enable = false,
       tint = '#fff2bf'
     if (dock) {
-      const ready = completeness(p) === 1
-      hint = ready ? 'Launch ship • Start the chase' : 'Repair ship • Fit supplies'
-      enable = true
+      const ready = shipReady(p)
+      enable = ready || completeness(p) < 1
+      hint = ready ? 'Launch ship • Start the chase' : enable ? 'Deliver supplies' : ''
       label = ready ? 'SAIL' : 'FIX'
     } else if (contact && !contact.removed) {
       if (contact.kind === 'tree') {
