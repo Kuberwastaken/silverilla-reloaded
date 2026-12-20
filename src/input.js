@@ -70,12 +70,19 @@ export function controls(canvas, options, action, active) {
       (e.target.tagName === 'INPUT' && e.code !== 'Escape')
     )
       return
-    if (e.code === 'Escape' && !active()) return action('back')
+    if (e.code === 'Escape' && !active()) {
+      e.preventDefault()
+      if (!e.repeat) action('back')
+      return
+    }
     if (!active()) return
     e.preventDefault()
     pressed.add(e.code)
     if (!e.repeat) {
       if (['KeyW', 'KeyS', 'KeyD', 'KeyA'].includes(e.code)) {
+        // Some browsers won't grant a lock on Escape. Retry on the next
+        // movement key without consuming the player's movement or attack.
+        if (!document.pointerLockElement) lock()
         if (performance.now() - (tapped.get(e.code) ?? -1000) < 240) action('dash')
         tapped.set(e.code, performance.now())
       }
@@ -90,14 +97,23 @@ export function controls(canvas, options, action, active) {
   })
   canvas.addEventListener('contextmenu', (e) => e.preventDefault())
   document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement === canvas && !active()) {
+      document.exitPointerLock()
+      return
+    }
     if (!document.pointerLockElement && lockRequested && active()) action('pause')
     lockRequested = document.pointerLockElement === canvas
   })
   function lock() {
-    if (!document.body.classList.contains('mobile') && !document.pointerLockElement) {
-      try {
-        canvas.requestPointerLock?.()?.catch(() => {})
-      } catch {}
+    if (document.body.classList.contains('mobile')) return
+    canvas.focus({ preventScroll: true })
+    if (document.pointerLockElement || !canvas.requestPointerLock) return
+    try {
+      canvas.requestPointerLock()?.catch(() => {
+        // Mouse look remains available on the focused canvas.
+      })
+    } catch {
+      // Older implementations can reject synchronously.
     }
   }
   window.addEventListener('pointerdown', (e) => {
@@ -131,7 +147,12 @@ export function controls(canvas, options, action, active) {
     if (!active()) return
     let x = 0,
       y = 0
-    if (e.pointerType === 'mouse' && (document.pointerLockElement || (e.buttons && e.target === canvas))) {
+    if (
+      e.pointerType === 'mouse' &&
+      (document.pointerLockElement === canvas ||
+        document.activeElement === canvas ||
+        (e.buttons && e.target === canvas))
+    ) {
       x = e.movementX * 0.0022
       y = e.movementY * 0.0022
     } else if (e.pointerId === look?.id) {

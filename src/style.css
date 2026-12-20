@@ -71,6 +71,10 @@ button {
   justify-content: center;
   gap: 0.4em;
 }
+body[data-mode='play'] #view:focus {
+  outline: none;
+  cursor: none;
+}
 button:focus-visible,
 select:focus-visible {
   outline: 3px solid white;

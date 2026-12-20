@@ -226,13 +226,10 @@ function drop() {
   if (portrait()) return
   $('#intro').hidden = true
 
-  input.lock()
   audio.track('island')
   unlocks.reset()
   game = runGame(engine, seed, settings, audio, { notice, award, touch, over, unlocks, death }, !!game)
-  setMode('play')
-  canvas.focus()
-  last = performance.now()
+  resume()
 }
 function pause() {
   if (!game || game.ending) return

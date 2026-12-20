@@ -159,6 +159,38 @@ try {
   assert.ok(await desktop.isDisabled('.buildLine [data-go=make]'))
   await desktop.keyboard.press('e')
   await desktop.waitForSelector('body[data-mode=play]')
+  const checkLook = async () => {
+    await desktop.waitForFunction(() => document.activeElement === document.querySelector('#view'))
+    // The stationary ship bearing changes only when the player moves or turns.
+    await desktop.mouse.move(330, 330)
+    await desktop.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    )
+    const before = await desktop.locator('#wreckDir').evaluate((el) => el.style.transform)
+    await desktop.mouse.move(760, 360, { steps: 4 })
+    await desktop.waitForFunction(
+      (bearing) => document.querySelector('#wreckDir').style.transform !== bearing,
+      before
+    )
+  }
+  await checkLook()
+  await desktop.keyboard.press('i')
+  await desktop.click('[data-item=torch]')
+  await desktop.click('.buildLine [data-go=make]')
+  await desktop.waitForSelector('[data-gear=offhand][aria-label=Torch]')
+  await desktop.evaluate(() => {
+    document.querySelector('#view').requestPointerLock = () =>
+      Promise.reject(new DOMException('Denied', 'NotAllowedError'))
+  })
+  await desktop.keyboard.press('Escape')
+  await desktop.waitForSelector('body[data-mode=play]')
+  await checkLook()
+  await desktop.evaluate(() => {
+    delete document.querySelector('#view').requestPointerLock
+  })
+  await desktop.keyboard.press('e')
+  await desktop.click('.packClose')
+  await checkLook()
   await desktop.keyboard.press('p')
   await desktop.waitForSelector('[data-sheet=pause]')
   assert.match(await desktop.textContent('[data-sheet=pause] small'), /Meadow/)
