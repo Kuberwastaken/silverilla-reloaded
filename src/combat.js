@@ -1,3 +1,4 @@
+import { giantBanana } from './combatBanana.js'
 import { createImpacts, createAura } from './combatImpacts.js'
 import * as T from 'three'
 import { createDebris } from './combatDebris.js'
@@ -11,7 +12,8 @@ const scarlet = new T.Color(0xff243d),
   amber = new T.Color(0xffb51b)
 const white = new T.Color(0xfff5b2),
   black = new T.Color(0x1d1242)
-const aqua = new T.Color(0x64f5ff)
+const aqua = new T.Color(0x64f5ff),
+  lemon = new T.Color(0xffee23)
 
 // One dynamic draw for terrain-following warning lines, shadows and shockwaves.
 function createDecals(root, world) {
@@ -96,6 +98,24 @@ function createDecals(root, world) {
     arc(w, r - 0.26, 0.12, white, 0.8, 32, y, start, len, true)
     arc(w, r * p, 0.18, amber, 0.85, 48, y, start, len)
     arc(w, r, 0.75, c, 0.19 + 0.13 * Math.cos(t * 16), 48, y, start, len)
+    if (w.type === 'banana') {
+      arc(w, r, r, scarlet, 0.22, 48, 0.16)
+      arc(w, r, 0.56, lemon, 0.99, 24, 0.2, t * 1.3, TAU, true)
+      arc(w, r * (1 - p), 0.29, white, 0.98, 32, 0.25)
+      // Twin gold chevrons point toward the viable side of the course.
+      const dx = -Math.cos(w.heading) * w.dodge,
+        dz = Math.sin(w.heading) * w.dodge
+      for (let i = 0; i < 2; i++) {
+        const push = ((t * 3) % 1) + i * 1.9
+        const x = w.x + push * dx,
+          z = w.z + push * dz
+        for (const side of [-1, 1]) {
+          point(x + dx * 1.55, z + dz * 1.55, 0.3, lemon, 1)
+          point(x + side * dz * 1.64, z - side * dx * 1.64, 0.3, lemon, 1)
+          point(x + dx * 0.39, z + dz * 0.39, 0.3, lemon, 1)
+        }
+      }
+    }
     if (w.type === 'jump') {
       const ring = Math.min(r * 0.85, 4.5 * w.size) + Math.sin(t * 18) * 0.41
       arc(w, ring, ring, black, 0.42, 36, y)
@@ -205,7 +225,8 @@ export function createCombat(scene, world, player, seed, events) {
     new T.MeshLambertMaterial({ color: 0x736466, flatShading: true })
   )
   boulder.scale.y = 0.87
-  root.add(boulder)
+  const banana = giantBanana()
+  root.add(boulder, banana)
   function drawShots(t, dt) {
     let count = 0,
       arrowCount = 0
@@ -228,7 +249,8 @@ export function createCombat(scene, world, player, seed, events) {
     for (; arrowCount < arrows.length; arrowCount++) arrows[arrowCount].visible = false
     const w = boss.telegraph
     boulder.visible = w?.type === 'boulder'
-    if (boulder.visible) {
+    banana.visible = w?.type === 'banana'
+    if (boulder.visible || banana.visible) {
       const scale = Math.sqrt(w.size)
       boulder.scale.set(scale, 0.87 * scale, scale)
       const p = Math.max(0, (1 - w.left / w.duration - 0.32) / 0.68)
@@ -236,6 +258,27 @@ export function createCombat(scene, world, player, seed, events) {
         if (grip) grip.localToWorld(release.set(-0.3, -0.55, 0.74))
         else release.set(w.fromX, w.fromY + 5, w.fromZ)
         w.released = p > 0
+      }
+      if (banana.visible) {
+        const dx = Math.sin(w.heading),
+          dz = Math.cos(w.heading)
+        const arc = Math.min(1, p / 0.6),
+          skip = Math.max(0, (p - 0.6) / 0.4)
+        // Skip once in front of the pilot, then spin down onto the fixed
+        // impact marker. The second arc stays below the camera horizon.
+        v.set(w.x + dx * 9, w.y + 1.1, w.z + dz * 9)
+        banana.position
+          .copy(release)
+          .lerp(v, arc)
+          .lerp(v.set(w.x, w.y, w.z), skip)
+        banana.position.y += 4 * w.apex * arc * (1 - arc) + 28 * skip * (1 - skip)
+        banana.rotation.set(0.1 * Math.sin(t * 5), w.heading, Math.PI * (4 * p - 0.16), 'YXZ')
+        if (p > 0) trails.peel(banana.position, dt)
+        if (skip > 0 && !w.skipped) {
+          trails.splashdown({ x: w.x + dx * 9, y: w.y, z: w.z + dz * 9 })
+          w.skipped = true
+        }
+        return
       }
       boulder.position.copy(release).lerp(v.set(w.x, w.y, w.z), p)
       boulder.position.y += (w.apex ? 4 * w.apex : 44) * p * (1 - p)

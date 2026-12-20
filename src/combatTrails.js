@@ -126,6 +126,22 @@ export function createTrails(root, seed, world) {
       )
     }
   }
+  function peel(point, dt) {
+    for (let i = 0; i < Math.min(22, dt * 360); i++) {
+      puff(
+        point.x + 2 * (rand() - 0.5),
+        point.y + 1.4 * (rand() - 0.5),
+        point.z + 2 * (rand() - 0.5),
+        rand() * 3 - 1.5,
+        rand() * 4,
+        rand() * 3 - 1.5,
+        0.17 + rand() * 0.55,
+        0.24 + rand() * 0.16,
+        rand() < 0.65 ? 0xffdf0e : 0xfffea0,
+        11
+      )
+    }
+  }
   function cinders(point, dt) {
     for (let i = 0; i < Math.min(14, dt * 240); i++)
       puff(
@@ -334,5 +350,5 @@ export function createTrails(root, seed, world) {
     debris.count = count
     if (count) debris.instanceMatrix.needsUpdate = debris.instanceColor.needsUpdate = true
   }
-  return { tick, timber, splashdown, cinders, work }
+  return { tick, timber, splashdown, cinders, peel, work }
 }

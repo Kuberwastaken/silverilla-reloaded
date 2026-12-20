@@ -730,7 +730,7 @@ export function createBattle(world, player, seed, events) {
         strike(a, 70, 'Gorilla charge', Math.sin(w.yaw), Math.cos(w.yaw), 16, 6)
         fx('swing', a)
       }
-    } else if (w.type === 'boulder') {
+    } else if (w.type === 'boulder' || w.type === 'banana') {
       boss.phase = clamp(p * 1.68)
       if (p >= 0.32 && !w.thrown) {
         w.thrown = true
@@ -742,7 +742,8 @@ export function createBattle(world, player, seed, events) {
           fx('splash', w)
           events.splashdown?.(w)
         } else groundImpact('boulder', 0, 4.3, w)
-        splash(w, w.radius, w.naval ? 35 : 55, 'Flying boulder', w.naval ? 2.4 : 9, w.naval ? 0 : 5)
+        if (w.type === 'banana') splash(w, w.radius, 36, 'Giant banana', 2.4, 0)
+        else splash(w, w.radius, w.naval ? 35 : 55, 'Flying boulder', w.naval ? 2.4 : 9, w.naval ? 0 : 5)
       }
     } else if (w.type === 'swipe') {
       boss.phase = 0.5 * p
@@ -821,16 +822,35 @@ export function createBattle(world, player, seed, events) {
       boss.phase = clamp(boss.phase + dt * 2)
       return
     }
-    if (elapsed >= nextThrow) {
-      const aim = predicted(1.97)
-      const rock = warn(boss, 'boulder', aim.x, aim.z, 4.75, 2)
-      rock.naval = true
-      rock.apex = Math.min(56, 12 + dist(boss, aim) * 0.16)
-      boss.yaw = rock.yaw
+    const voyage = player.voyage
+    const fruit = voyage?.course.variant === 'banana'
+    // Wait until even a slow ship will have a full-width lane to dodge in.
+    if (elapsed >= nextThrow && (!fruit || voyage.progress >= voyage.course.coast + 3)) {
+      let missile
+      if (fruit) {
+        // Snapshot the current lane, never the future helm input. Using
+        // chart coordinates keeps the target in the channel through bends.
+        const duration = 1.68
+        const speed = clamp(player.speed * 11, 8.2, 15)
+        const s = voyage.progress + speed * duration
+        const lane = voyage.offset
+        const aim = voyage.course.sample(s, lane)
+        const gate = voyage.course.gates.find((g) => !g.state)
+        const preferred = gate && Math.abs(gate.lane - lane) > 6 ? gate.lane - lane : -lane
+        missile = warn(boss, 'banana', aim.x, aim.z, 5.65, duration)
+        Object.assign(missile, { s, lane, heading: aim.a, dodge: preferred >= 0 ? 1 : -1 })
+        missile.apex = Math.min(39, 7 + dist(boss, aim) * 0.13)
+      } else {
+        const aim = predicted(1.97)
+        missile = warn(boss, 'boulder', aim.x, aim.z, 4.75, 2)
+        missile.apex = Math.min(56, 12 + dist(boss, aim) * 0.16)
+      }
+      missile.naval = true
+      boss.yaw = missile.yaw
       boss.action = 'throw'
-      nextThrow = elapsed + 4.63
-      nextBite = Math.max(nextBite, elapsed + 2.14)
-      shoreStep = elapsed + 2.28
+      nextThrow = elapsed + (fruit ? 4.31 : 4.63)
+      nextBite = Math.max(nextBite, elapsed + missile.duration + 0.14)
+      shoreStep = elapsed + missile.duration + 0.28
       fx('roar', boss)
       return
     }
@@ -838,7 +858,6 @@ export function createBattle(world, player, seed, events) {
     if (elapsed >= shoreStep && (gap > 88 || nextThrow - elapsed > 1.81)) {
       // Bound ahead along the bend. A short linear lead leaves the giant
       // behind the stern for almost the entire pursuit.
-      const voyage = player.voyage
       const lead = voyage ? voyage.course.sample(Math.min(218, voyage.progress + 92)) : predicted(2.6)
       const shore = footing.nearest(lead.x, lead.z, 3.8 * boss.size, 155, 3)
       shoreStep = nextThrow
